@@ -1,0 +1,13 @@
+/* the rules card before each minigame. It fills the space under the score row and scrolls if it must */
+[data-ph=intro] #panel{top:calc((100% + var(--top,100px))/2);width:min(520px,calc(100% - 24px));max-height:calc(100% - var(--top,100px) - 16px);box-sizing:border-box;padding:18px 22px}
+[data-ph=intro] h2{font-size:42px;line-height:1.05;margin:4px 0 10px}
+.rules{margin:0 0 10px;text-align:left}.rules dt{color:var(--go2);font-weight:600;font-size:14px;margin:0 0 1px}.rules dd{margin:0 0 9px;font-size:17px;line-height:1.35}
+.rules .ctl{background:var(--well);border:1px solid var(--line);border-radius:4px;padding:8px 10px;margin:3px 0 0}
+[data-ph=intro] .pot{margin:8px 0}[data-ph=intro] .pot b{font-size:32px;display:inline;margin-left:4px;vertical-align:-3px}
+.rdy{width:100%;margin-top:12px}[data-ph=intro] #rdn{margin:6px 0 0}
+/* the button stays in view when a long card has to scroll */
+[data-ph=intro] #panel>:last-child{position:sticky;bottom:-18px;background:var(--panel);padding-bottom:18px;margin-bottom:-18px}
+@media(max-width:640px){[data-ph=intro] #panel{padding:10px 14px}[data-ph=intro] #panel>:last-child{bottom:-10px;padding-bottom:10px;margin-bottom:-10px}[data-ph=intro] .kind{display:none}[data-ph=intro] .pot{margin:4px 0}.rdy{margin-top:8px}.rules .ctl{padding:6px 9px}[data-ph=intro] h2{font-size:32px;margin:2px 0 6px}.rules dd{font-size:16px;margin-bottom:7px}[data-ph=intro] .pot b{font-size:26px}}
+/* a phone held sideways: rules on the left, pot and button on the right */
+@media(max-height:560px) and (min-width:560px){[data-ph=intro] #panel{width:min(820px,calc(100% - 24px));display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:0 18px;padding:10px 16px;align-items:center}
+[data-ph=intro] .kind{display:none}[data-ph=intro] #panel>:last-child{position:static;padding:0;margin:0}[data-ph=intro] h2{font-size:26px;margin:0 0 2px}.rules{margin:0}.rules dt{font-size:13px}.rules dd{font-size:15px;line-height:1.28;margin-bottom:5px}[data-ph=intro] .pot b{display:block;margin:0}}
