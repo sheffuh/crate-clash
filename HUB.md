@@ -1,0 +1,112 @@
+# Adding to the central hub
+
+The skin lobby is now a hub: a middle of 210 by 210 metres inside a wall (`Hub.INNER` from the centre), and a ring of streets
+up to `Hub.SIZE` (`public/brooklyn.js`), joined by four gates (`Hub.GATES`). `public/hub.js` is the map and the tools, `public/showroom.js` walks
+people around, and `public/hub-spots.js` is a short working example of everything below.
+
+Put your part in its own file, `public/<part>.js`, and add its script tag to `index.html` **between `hub.js` and `showroom.js`**.
+Code at the top of your file runs when the page loads. `Hub.me`, `Hub.view` and `Hub.share` need the player to be in the hub.
+
+## Plots
+
+| id | place | size (wide x deep) | for |
+|---|---|---|---|
+| `casino` | north | 52 x 46 | crash, roulette, blackjack, wheel |
+| `poker` | beside the casino | 24 x 30 | poker |
+| `court` | north east | 46 x 46 | basketball |
+| `range` | east | 46 x 52 | practice range |
+| `park` | south east | 50 x 50 | ramps, open ground to ride on |
+| `garage` | south | 52 x 46 | boards, cars, bikes, mounts, dragons |
+| `lounge` | south west | 46 x 46 | beer pong at x below 2, chess at x above 2 |
+| `duel` | west | 46 x 52 | 1v1 |
+| `garden` | north west | 46 x 46 | pets at x below 0, vapes and bongs at x above 0 |
+| `play` | south, beside the garage | 24 x 30 | start, join or watch a match |
+| `stage` | middle | 24 x 24 | live case openings |
+| `track` | outside the wall, west | 140 x 72 | race track |
+| `trivia`, `shop` | booths on the plaza | 7 x 5 | daily trivia, case shop |
+
+A ring road runs around the plaza, 35 to 47 from the middle (`Hub.ROAD`).
+Every plot has its own space: `0,0` is its centre, `x` runs left to right, `+z` points at the entrance. One unit is a metre,
+a person is about 1.8 tall. Until a section is added, the plot shows "Opening soon". Several files may add to one plot.
+
+```js
+Hub.section('lounge', {
+  setup(p) { },        // once, when the page loads: walls and things to use
+  still(p) { },        // drawn once and kept. Put everything that never moves here
+  draw(p, tm) { },     // every frame while the camera is within `range` metres (62 unless you say so)
+  words(p, tm) { },    // 2D text over the scene, within 40 metres
+  step(p, dt) { },     // every frame, wherever the player is
+  floor(p, x, z, y) { },    // height of the floor at x, z in the plot (ramps), or 0
+  enter(p) { }, leave(p) { }   // the player walks in or out
+});
+```
+
+`p` has:
+
+- `p.draw(shape, x, y, z, w, h, d, colour, glow, turn, tilt, roll)`, shapes `box rbox ball cyl cone ring`; `y` is the middle
+- `p.glow('beam', x, y, z, w, h, d, colour, strength)`: light, moving parts only
+- `p.solid(x, z, w, d, height, fromY, turn)`: people bump into it, and can stand on it. Set `.off = true` on the result to open it
+- `p.thing({ id, x, z, r, y, label, use, show })`: something to use. A button appears nearby, or press E
+- `p.say(text, x, y, z, size, colour)`, `p.sub(x, z, turn)` for a smaller space such as one table, `p.at(x, z)` to world, `p.local(X, Z)` back
+
+`Hub.world({ draw, step, words, floor(x, z, y) })` is for scenery that belongs to no plot, in world coordinates, and
+`Hub.spots.id = [name, x, z, direction]` adds a place to the map.
+
+## Taking over the camera and controls
+
+```js
+const m = Hub.take({
+  move(me, input, dt) { },      // instead of walking. input: x, z (-1..1), jump, run, keys. Change me.x y z ang vx vz
+  aim(me, view) { Gfx.cam.eye = [...]; Gfx.cam.at = [...]; },   // instead of the camera behind the player
+  draw(tm) { }, words(tm) { }, hud: () => 'HTML',   // buttons in it with data-hub="deal" call click('deal', button)
+  click(id, button) { }, key(code, down) { }, pointer(kind, e) { },   // return true to keep the event
+  buttons: [{ id: 'fire', label: 'Fire', key: 'Space', press() { } }],   // Hub.held.fire is true while it is down. They work on phones
+  pitch: [-1, 1], hideMe: true, bare: true, noStick: true, exit: 'Get off', noExit: true,
+  covers: true,   // only if your own panel hides the whole hub: the hub is then not drawn behind it
+  leave() { }   // always called at the end, also when the player leaves the hub. Give back your state here
+});
+Hub.release(m);
+```
+
+`Hub.ground(x, z, y)`, `Hub.collide({ x, y, z }, radius, height)` and `Hub.sight(from, to)` do floors, walls and lines of sight for
+vehicles, balls and bullets. `Hub.sheet(title, html, click)` opens a panel. `Hub.onLeave(f)` runs when the player leaves the hub.
+
+`Hub.button({ id, label, key: 'KeyG', press, show })` adds a button beside "My skins" for while people walk around. Taken keys:
+WASD and arrows, Shift, Space, E, F, M, Z, X, and from `emotes.js` G, H and the number keys. `Hub.mode` is set while the player is seated, riding or playing something.
+
+To animate a whole body yourself, return `{ hide: true }` from `pose` and draw your own in `draw` (see `Hub.wear` below).
+
+## Sharing with the others
+
+There is no host and the server keeps nothing. Each person's page shares its own values:
+
+- `Hub.share('pong', value)`: everyone sees it, also people who come later. `null` removes it. Under 700 characters if it changes
+  often, never over 2600, and all parts of one person together stay under 6600. Use one key for each part.
+- `Hub.peers('pong')`: everyone sharing that key, in the same order for all: `[{ id, me, a, n, v }]`, `a` is the person
+- `Hub.lead('pong')`: the one of them who decides (deals, rolls, moves the ball). If they leave, the next one takes over
+- `Hub.emit('goal', data)` and `Hub.on('goal', (data, person) => { })`: something that happens once. You do not hear your own
+- Position, direction, speed and held skin are already shared. Do not send them again
+
+Clocks differ between players, so send "started, 3 seconds long", not a time of day. **Check everything that others share**: it can be anything.
+
+- `Hub.wear('ride', { draw(a, value, tm) { }, pose(a, value) { return { lift: .5, run: 0 }; } })` draws something with each person who shares
+  that key. An optional `step(a, value, dt)` runs every frame for each of them, after they moved, for things that follow. `pose` can return `hide`, `lift`, `run`, `air`, `cheer`, `tilt`, `roll`, `empty` (no skin in hand)
+- `Hub.model('skateboard', (row, x, y, z, size, turn, glow) => { })` draws SKINS of a type that is not a gun, on stands, in hands and in openings
+
+## Coins and skins
+
+`Shop.coins`, `Shop.earn(n)`, `Shop.spend(n)` (false if there are not enough), `Shop.buyCase(crate)`, and `Inventory.all()`, `.add(...)`, `.remove(id)`.
+
+## Keep it smooth on phones
+
+- Use `still` for what does not move, and few `ball`, `cyl` and `rbox`; `box` is by far the cheapest
+- Guns and crates are costly: at most about ten in sight. Check `Hub.near(x, z, 25)` and `Hub.inView(x, z, radius)` for small things
+- Heights up to 45 are allowed for flying
+
+## Rides, items and the button bar
+
+- `public/items.js` explains how to add cases with things that are not weapon skins, `public/riding.js` how to make something that can be ridden or flown
+- `public/smoke-hub.js` is the vapes, the bongs and their lounge. A `pose` with `hand` from 0 to 1 raises the arm on the +x side to the mouth. When several parts pose the same person, their poses are combined and `hide` wins
+- `Hub.button` adds a button beside My skins while walking. Its R key is taken by rides
+- `Hub.wear('ride', ...)` in `garage.js` draws whatever people ride. A person on a ride has `a.rd`, its key
+- `public/play.js` is the match hall. People who watch a match have `v` and no `j` in their presence; `G.watch` is set on their page and `G.S.me` is empty, so a minigame must draw without it. One that shows a single player's view uses `S.me || S.eye || S.A[0]` and goes in `FOLLOW` in `main.js`

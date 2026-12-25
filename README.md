@@ -1,0 +1,162 @@
+# Crate Clash
+
+A 3D multiplayer party game for up to ten friends, played in the browser. Everyone opens a crate, one minigame decides who keeps every skin that came out, and the richest player at the end wins.
+
+**Play:** https://crate-clash.onrender.com
+
+There is nothing to install and no account to make. It works with a keyboard and mouse or on a phone. All money, coins and skins are pretend: they can't be bought or cashed out.
+
+## How a match works
+
+1. Pick a name, colour and hat, then press **Create a room** or **Play vs bots**.
+2. Send friends the invite link, or have them type your four-letter room code.
+3. Each round, every player opens a crate. All the skins go into one pot.
+4. A rules card explains the minigame. It starts when everyone presses **Ready** or the timer runs out.
+5. The winner of the minigame takes the whole pot.
+6. After the last round, the player with the most money in skins wins the match.
+
+Up to eight more people can watch a match that is running: type the room code and press **Watch**, or go to the Match hall in the hub. A watcher can take a free seat, which starts at once in the lobby and otherwise when the round ends.
+
+The host chooses 1, 3, 5, 7 or 10 rounds, which crates and minigames to use, how good the bots are, and how many seats bots fill.
+
+## Minigames
+
+There are 27, and the host can switch any of them off.
+
+| Kind | Games |
+|---|---|
+| 3D arena | Loose floor, Spin cycle, Payday, Bumper brawl, Colour call, Breakthrough, Wall rush, Pass the bomb, Paint job, Snow fight |
+| 2D skill and luck | Jetpack gap, Safecracker, Spot the fake, Quick draw, Split the loot, Copycat, Head count |
+| Writing, drawing and guessing | Last word, Name that skin, Tall tale, Bad sketch, Read the room, Price check, Mystery sketch, Line it up, Sneaky bid |
+| Trivia | Killhouse quiz |
+
+In the 3D games, move with WASD or the arrow keys and press Space or click for the action. On a phone, drag on the left side to move and tap the button on the right. Every other game shows its controls on its rules card.
+
+## Skins and crates
+
+There are 71 weapon skins, 15 of them knives, in eight crates: Alley, Arcade, Canopy, Frost, Neon, Inferno, Dragon and Vault. Prices follow rarity, so any skin is worth more than every skin of the rarity below it.
+
+| Rarity | Worth about | Chance in a shop case |
+|---|---|---|
+| Mil-spec | $14 to $28 | 74.5% |
+| Restricted | $31 to $54 | 18% |
+| Classified | $54 to $91 | 5.6% |
+| Covert | $93 to $146 | 1.5% |
+| Knife | $147 to $189 | 0.4% |
+
+Matches have better odds than the shop, and knives get likelier every round. A knife can bring someone back into a match without deciding it alone.
+
+Skins you win are kept in your **inventory**. They don't carry over into the money of your next match.
+
+## Coins and the case shop
+
+Coins buy cases outside matches. Everyone starts with 400, and you earn more by:
+
+- selling skins, at 10 coins for each dollar of value
+- finishing challenges: three new ones each day, plus eight that can be done once
+- playing the daily trivia, five questions for 500 coins
+
+Besides the weapon crates, the shop sells 12 cases of things to use in the hub:
+
+- **Rides:** Skateboard, Bavarian (sports cars), JDM, Motorcycle, Dragon rider and Fantasy mount
+- **Pets:** Alley Cats, Good Dogs, Mini Dragons and Fantasy Friends
+- **Smokes:** Cloud Chaser (vapes) and Blown Glass (bongs)
+
+## The hub
+
+The hub is a large 3D world where up to ten people walk around, show off skins and play together. Players in a match lobby can go there without typing a code, and the match brings them back when it starts.
+
+| Place | What you can do |
+|---|---|
+| Plaza | Show your skins on your own stand, open a case live in front of everyone, visit the case shop and daily trivia |
+| Match hall | Start a full match or a single minigame, or watch a match that is running in your hub or with a friend |
+| Casino | Bet skins or coins on crash, roulette, blackjack and the wheel of fortune. The odds are shown on every game |
+| Poker room | Three Texas hold'em tables for up to six. Play for coins, skins or fun, against friends or bots. The last player with chips wins. Between friends, everyone stakes skins and the winner takes them all |
+| 1v1 arena | First-person duels, first to 5 rounds, against a friend or a bot |
+| Practice range | Try your guns on targets |
+| Basketball court | Arcade games from 1v1 to 5v5, with bots in the empty places |
+| Game lounge | Beer pong, with skin bets if both players want, and chess |
+| Garage and ride park | Choose a ride and take it over the ramps |
+| Race track | West of the hub: 3 laps for up to 10 drivers. Bots fill the grid to 5, and people without a ride get a loaner. All rides are equally fast there. Winning pays no coins |
+| Mini Brooklyn | A road around the outside of the hub to drive, with the bridge and the skyline |
+| Garden | Pets and the Cloud Lounge |
+
+You can also trade skins (both sides must confirm), add friends and invite them, react to openings with emoji, dance, and dap up another player.
+
+### Hub controls
+
+| Key | Action |
+|---|---|
+| WASD or arrow keys | Walk |
+| Shift | Run, or boost on a ride |
+| Space | Jump, or climb on a flying ride |
+| Drag the mouse, or Z and X | Look around |
+| E | Use what is in front of you |
+| F | Show off the skin in your hand |
+| M | Map |
+| R | Get on or off your ride |
+| G | Emotes |
+| H | Dap up |
+| C | Smoke, or go down on a flying ride |
+| V | Watch a live opening |
+
+On a phone, drag on the left side to walk and use the buttons on screen.
+
+## What is saved, and where
+
+There are no accounts and no database. Your inventory, coins, challenges and friends list are saved in your own browser. They don't move to another device, and clearing the site's data deletes them. Rooms exist only in the server's memory.
+
+## Run it on your computer
+
+You need [Node.js](https://nodejs.org) 20 or newer.
+
+```sh
+git clone https://github.com/sheffuh/crate-clash.git
+cd crate-clash
+npm ci
+npm start
+```
+
+Then open http://localhost:3000. To try multiplayer by yourself, open the invite link in a second browser or a private window.
+
+| Setting | What it does |
+|---|---|
+| `PORT` | The port to listen on. The default is 3000 |
+| `ADMIN_PASSWORD` | Turns on the admin panel. Without it, nobody can be an admin. Set it on the server only and never commit it |
+
+## Put it online
+
+`render.yaml` describes the site for [Render](https://render.com)'s free plan: it installs with `npm ci --omit=dev`, starts with `node server.js` and checks `/healthz`.
+
+- Run only one copy of the server, because rooms are kept in its memory.
+- A free Render site goes to sleep after 15 minutes without visitors, so the first visit can take about a minute.
+- A restart disconnects everyone for a moment. Their pages reconnect by themselves.
+
+## How the code is laid out
+
+The game is plain JavaScript with its own WebGL 2 renderer. There is no build step, and the only dependency is `ws`, for the server's WebSockets.
+
+| File | What it does |
+|---|---|
+| `server.js` | Serves the game and passes messages between the people in a room |
+| `friends-server.js`, `swap.js`, `admin-server.js` | Who is online, trades and skin bets, admin powers |
+| `public/main.js` | Matches, rooms, lobby and results |
+| `public/gfx.js`, `public/armory.js` | The renderer, and the gun and crate models |
+| `public/skins.js` | Skins, crates, prices and odds |
+| `public/games.js`, `games2.js`, `games3.js`, `trivia.js` | The minigames |
+| `public/rules.js` | The text on each minigame's rules card |
+| `public/shop.js`, `inventory.js`, `items.js` | Coins and cases, saved skins, and items for the hub |
+| `public/hub.js`, `public/showroom.js` | The hub's map, and walking around in it |
+| `public/casino.js`, `poker.js`, `race.js`, `brooklyn.js`, `play.js`, `hoops.js`, `pong.js`, `chess.js`, `arena.js` | The places in the hub |
+
+The order of the script tags in `public/index.html` matters. To add something to the hub, read [HUB.md](HUB.md). Never rename a skin or item, because saved inventories find them by name.
+
+## Tests
+
+The tests play the real game in a browser, so they need [Playwright](https://playwright.dev) installed globally. Run one file at a time, for example:
+
+```sh
+node test/release.js
+```
+
+The comment at the top of most test files says what it checks and which options it takes.

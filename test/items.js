@@ -1,0 +1,15 @@
+/* hub items and their cases with the real shop and inventory: node test/items.js. SHOTS=folder saves pictures */
+const { open, page } = require('./run.js'), dir = process.env.SHOTS; let bad = 0; const ok = (v, t) => { console.log(v ? 'ok  ' : 'FAIL', t); if (!v) bad = 1; };
+(async () => {
+  const { b, c } = await open(), p = await page(c, 'A');
+  const o = await p.evaluate(() => { const keys = Items.cases.flatMap(c => c.pool.flat()), guns = new Set(SKINS.map(s => s[0])); let wrong = 0; for (const c of Items.cases) for (let i = 0; i < 4000; i++) { const d = Shop.open1(c.id); if (!c.pool[d.k].includes(d.key) || !(d.v > 0)) wrong++; } return { n: keys.length, wrong, clash: keys.filter(k => guns.has(k.split('/')[0])).length, price: Items.cases.map(c => [c.id, Shop.price[c.id]]), blank: keys.filter(k => Items.icon(k).length < 2000) }; });
+  console.log(JSON.stringify(o.price)); ok(!o.wrong, 'openings give what the case lists'); ok(!o.clash, 'no item type is also a gun type'); ok(o.price.every(q => q[1] >= 50), 'every case has a price'); ok(!o.blank.length, 'every item has a picture ' + o.blank);
+  await p.evaluate(() => { const s = JSON.parse(localStorage.ccShop); s.coins = 9000; localStorage.ccShop = JSON.stringify(s); const g = SKINS[0]; Inventory.add({ key: g[0] + '/' + g[1], k: 0, w: 1, v: 9 }); Inventory.add({ key: g[0] + '/' + g[1], k: 0, w: 2, v: 9 }); });
+  await p.click('[data-open=shop]'); const id = await p.evaluate(() => Items.cases[0].id); if (dir) { await p.evaluate(() => document.querySelector('#shop h3').scrollIntoView()); await p.screenshot({ path: dir + '/shop.png' }); }
+  await p.click(`[data-case=${id}]`); if (dir) await p.screenshot({ path: dir + '/case.png' }); await p.click('[data-shop=open]'); if (dir) { await p.waitForTimeout(900); await p.screenshot({ path: dir + '/spin.png' }); } await p.click('[data-shop=skip]'); if (dir) await p.screenshot({ path: dir + '/won.png' });
+  const got = await p.evaluate(() => Items.mine('ride')); ok(got.length === 1 && got[0].s === -1, 'the item is in the inventory'); await p.click('[data-shop=cases]'); await p.click('[data-tab=sell]'); await p.click('[data-shop=low]'); await p.click('[data-shop=low]');
+  ok(await p.evaluate(() => Inventory.all().length === 1 && Items.mine().length === 1), 'selling all Mil-spec skins keeps the ride'); await p.keyboard.press('Escape'); await p.click('#bag'); await p.click('[data-inv=use]'); if (dir) await p.screenshot({ path: dir + '/inv.png' });
+  ok(await p.evaluate(() => Items.active('ride').key) === got[0].key, 'it can be put to use'); await p.reload(); await p.waitForTimeout(600); ok(await p.evaluate(() => (Items.active('ride') || {}).key) === got[0].key, 'and stays in use after a reload');
+  await p.evaluate(() => Inventory.remove(Items.active('ride').id)); ok(await p.evaluate(() => Items.active('ride')) === null, 'a sold item is no longer in use');
+  await b.close(); process.exit(bad);
+})().catch(e => { console.log('FAIL', e.message); process.exit(1); });
