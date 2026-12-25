@@ -1,7 +1,7 @@
 /* Crate Clash server: hands out the game's files and runs its rooms. In a room, every player's state is passed on to
    the others. Nothing is stored, so a restart only means that everyone's page connects again by itself. */
 'use strict';
-const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto'), { WebSocketServer } = require('ws');
+const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto'), { WebSocketServer } = require('ws'), swap = require('./swap.js');
 
 const PORT = process.env.PORT || 3000, MAX_PEOPLE = 14, MAX_ROOMS = 200, MAX_BYTES = 8192, TICK = 50, QUIET = 25000;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
@@ -23,20 +23,26 @@ const server = http.createServer((q, s) => {
 const rooms = new Map(), sockets = new WebSocketServer({ noServer: true, maxPayload: MAX_BYTES, perMessageDeflate: { threshold: 300, serverMaxWindowBits: 12, serverNoContextTakeover: false, zlibDeflateOptions: { level: 3, memLevel: 6 }, concurrencyLimit: 4 } }), obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const send = (ws, o) => { if (ws.readyState === 1) ws.send(typeof o === 'string' ? o : JSON.stringify(o)); };
 
+/* who is online, for the friends list (friends-server.js) */
+const friends = require('./friends-server.js')(code => { const r = rooms.get('clash-' + code.toLowerCase()); return r ? r.people.size : 0; }, (ws, q, m) => admin.order(ws, adminServer.ipOf(q), m));
+const adminServer = require('./admin-server.js'), admin = adminServer(rooms, code => friends.socketOf(code));
+
 server.on('upgrade', (q, sock, head) => {
   const no = (code, why) => { sock.end(`HTTP/1.1 ${code} ${why}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`); }; sock.on('error', () => { });
   let u, from = ''; try { u = new URL(q.url, 'http://x'); from = new URL(q.headers.origin).host; } catch { return no(400, 'Bad Request'); }
+  if (u.pathname === '/swap') return from === q.headers.host ? swap.upgrade(q, sock, head) : no(403, 'Forbidden'); /* trades and wagers, see swap.js */
+  if (u.pathname === '/friends') return from === q.headers.host ? sockets.handleUpgrade(q, sock, head, friends.enter) : no(403, 'Forbidden');
   const name = (/^\/room\/([a-z0-9][a-z0-9_.-]{0,47})$/.exec(u.pathname) || [])[1], id = u.searchParams.get('id') || '', key = u.searchParams.get('key') || '';
   if (!name || !/^[a-z0-9]{16}$/.test(id) || !/^[a-z0-9]{16}$/.test(key)) return no(400, 'Bad Request');
   if (from !== q.headers.host) return no(403, 'Forbidden'); /* only this site's own page may use the rooms */
-  sockets.handleUpgrade(q, sock, head, ws => enter(ws, name, id, key));
+  sockets.handleUpgrade(q, sock, head, ws => enter(ws, name, id, key, adminServer.ipOf(q)));
 });
 
-function enter(ws, name, id, key) {
-  ws.on('error', () => { }); let r = rooms.get(name); const old = r && r.people.get(id);
+function enter(ws, name, id, key, ip) {
+  ws.on('error', () => { }); if (admin.banned(name, id, ip)) return ws.close(4005, 'removed'); let r = rooms.get(name); const old = r && r.people.get(id);
   if (old && old.key !== key) return ws.close(4003, 'taken'); if (r ? !old && r.people.size >= MAX_PEOPLE : rooms.size >= MAX_ROOMS) return ws.close(4001, 'full');
   if (!r) rooms.set(name, r = { name, people: new Map(), out: new Map(), timer: null });
-  if (old) old.ws.terminate(); flush(r); const me = { ws, key, state: old ? old.state : null, heard: Date.now(), n: 0 }; r.people.set(id, me);
+  if (old) old.ws.terminate(); flush(r); const me = { ws, key, ip, state: old ? old.state : null, heard: Date.now(), n: 0 }; r.people.set(id, me);
   send(ws, { all: Object.fromEntries([...r.people].filter(([k, p]) => k !== id && p.state).map(([k, p]) => [k, p.state])) });
   ws.on('message', (raw, bin) => {
     if (r.people.get(id) !== me || bin) return; me.heard = Date.now(); const text = raw.toString(); if (text === 'ping') return send(ws, 'pong'); if (++me.n > 400) return ws.close(4004, 'too fast');
@@ -59,4 +65,4 @@ function flush(r) {
 setInterval(() => { const t = Date.now(); for (const r of [...rooms.values()]) for (const [id, p] of [...r.people]) { p.n = 0; if (t - p.heard > QUIET) { p.ws.terminate(); if (r.people.get(id) === p) leave(r, id); } } }, 5000).unref();
 
 server.listen(PORT, '0.0.0.0', () => console.log('Crate Clash is running on port ' + PORT));
-process.on('SIGTERM', () => { for (const r of rooms.values()) for (const p of r.people.values()) p.ws.close(1012, 'restarting'); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref(); });
+process.on('SIGTERM', () => { swap.close(); for (const ws of sockets.clients) ws.close(1012, 'restarting'); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref(); });

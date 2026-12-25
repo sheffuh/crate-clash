@@ -1,5 +1,5 @@
 /* Crate Clash case shop: open cases outside matches with coins. Load last, after inventory.js.
-   Coins come only from selling skins and from challenges. They never touch the money that decides a match.
+   Coins come only from selling skins, from challenges and from the daily trivia (daily.js, through Shop.earn). They never touch the money that decides a match.
    Skins live in Inventory (inventory.js); coins, counters and claimed challenges live here, in localStorage.ccShop.
    Nothing in here is sent to a room. */
 'use strict';
@@ -7,7 +7,7 @@ const Shop = (() => {
   /* ---------- odds and prices ---------- */
   /* chance of each rarity in a shop case. Every rarity above Mil-spec is rarer than in any match */
   const HARD = [.745, .18, .056, .015, .004];
-  const RATE = 10, BACK = .7, WELCOME = 300; /* coins for one dollar of skin, share of a case's price its skins sell for on average, coins to start with */
+  const RATE = 10, BACK = .7, WELCOME = 400; /* coins for one dollar of skin, share of a case's price its skins sell for on average, coins to start with */
   /* roll() decides the rarity from its first numbers, so hand it ones that land on k; skin, wear and value stay its own business */
   function pull(c, k, r) { let n = 0, q = 0; for (let i = 0; i < k; i++) q += ODDS[i] || 0; q += (ODDS[k] || 0) / 2; return roll(() => (n++, n === 1 ? 0 : n === 2 && k !== KNIFE ? q : r()), c, k === KNIFE ? 1 : 0); }
   function open1(c, r = Math.random) { let q = r(), k = 0; while (k < 4 && q >= HARD[k]) q -= HARD[k++]; if (typeof c === 'string') return Items.roll(Items.caseOf(c), k, r); const d = pull(c, k, r), s = SKINS[d.s]; return { ...d, key: s[0] + '/' + s[1] }; }
@@ -72,7 +72,7 @@ const Shop = (() => {
   function caseHTML() {
     const c = sel, p = price[c], short = p - S.coins, h = hub(c), own = h && new Set(Inventory.all().map(q => q.key)), odds = h ? RAR.map((_, k) => h.pool[k].length ? HARD[k] + (k < 4 && !h.pool[k + 1].length ? HARD[k + 1] : 0) : 0) : HARD;
     return `<button class="back" data-shop="cases">All cases</button><div class="one"><div>${pic(c)}<h2>${title(c)}</h2>${h ? `<p class="lead">${h.blurb}</p>` : ''}
-    <button class="big" data-shop="open" ${short > 0 ? 'disabled' : ''}>Open for ${num(p)} coins</button>${short > 0 ? `<p class="fine">You need ${num(short)} more coins. Sell a skin or finish a challenge.</p>` : ''}
+    <button class="big" data-shop="open" ${short > 0 ? 'disabled' : ''}>Open for ${num(p)} coins</button>${short > 0 ? `<p class="fine">You need ${num(short)} more coins. Sell a skin, finish a challenge or play the daily trivia.</p>` : ''}
     <table><thead><tr><th>Rarity</th><th>This case</th>${h ? '' : '<th>In a match</th>'}</tr></thead><tbody>${RAR.map((r, k) => odds[k] ? `<tr style="--c:${r[1]}"><th>${h ? Items.RARE[k] : r[0]}</th><td>${pct(odds[k])}</td>${h ? '' : `<td>${pct(inMatch[k])}</td>`}</tr>` : '').join('')}</tbody></table>${h ? '' : '<p class="fine">Good skins are rarer here than in a match. The match column is halfway through a four-player match.</p>'}</div>
     <div><h3>What can be inside</h3><ul class="inside">${(h ? h.pool.flat().map(key => Items.of(key)) : POOLS[c].flatMap((l, k) => l.map(s => ({ key: SKINS[s][0] + '/' + SKINS[s][1], k })))).reverse().map(d => `<li>${gun(d)}<b>${esc(nameOf(d))}</b><small>${rare(d)}${h ? ', ' + usd(d.v) + (own.has(d.key) ? ', owned' : '') : ''}</small></li>`).join('')}</ul></div></div>`;
   }
@@ -102,7 +102,8 @@ const Shop = (() => {
   }
   /* not a modal dialog, because those would cover the game's own notices */
   const behind = on => { for (const id of ['panel', 'tools', 'hud']) $(id).inert = on; };
-  function show() { if (G.g || box.open) return; photos(); tab = 'cases'; got = null; sure = ''; behind(true); box.show(); draw(); }
+  /* c: a case to open the shop at */
+  function show(c) { if (G.g || box.open) return; photos(); tab = c === undefined ? 'cases' : (sel = c, 'one'); got = null; sure = ''; behind(true); box.show(); draw(); }
   function close() { if (busy) finishSpin(); got = null; box.close(); }
 
   /* ---------- buying: the coins go and the skin is saved before the reel moves, so closing the page loses nothing ---------- */
@@ -125,6 +126,9 @@ const Shop = (() => {
   function finishSpin() { const b = busy; busy = null; got = b; clearTimeout(b.end); Snd.land(b.d.k); if (b.d.k === KNIFE) Snd.knife(); if (b.d.k >= 3) buzz(150); }
   function sell(id) { const it = Inventory.remove(id); if (!it) return 0; const n = worth(it.v); load(); S.coins += n; save(); return n; }
 
+  /* coins from outside the shop, such as the daily trivia */
+  function earn(n) { load(); S.coins += Math.max(0, Math.floor(n) || 0); save(); if (box.open && !busy) draw(true); return S.coins; }
+
   let sureT = 0; const ask = k => { sure = k; clearTimeout(sureT); sureT = setTimeout(() => { if (sure === k) { sure = ''; if (box.open && !busy) draw(true); } }, 3000); draw(true); };
   box.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset, was = sure; if (d.shop !== 'low' && !d.sell) sure = '';
@@ -145,7 +149,7 @@ const Shop = (() => {
   load(); if (!G.g) ui(true);
   /* for the hub. earn(n) adds coins; spend(n) takes them and says whether there were enough; buyCase(c) pays for one case, a number for weapon
       cases or the id of a hub case, and saves what was in it, returning { c, d: the item, id: its place in the inventory }, or null */
-  const earn = n => { load(); S.coins += Math.max(0, Math.floor(n) || 0); save(); return S.coins; }, spend = n => { n = Math.ceil(n); load(); if (!(n >= 0) || S.coins < n) return false; S.coins -= n; save(); return true; };
+  const spend = n => { n = Math.ceil(n); load(); if (!(n >= 0) || S.coins < n) return false; S.coins -= n; save(); return true; };
   const buyCase = take;
-  return { show, get coins() { return load().coins; }, price, HARD, open1, take, title, earn, spend, buyCase };
+  return { show, pic: c => (photos(), pic(c)), get coins() { return load().coins; }, worth, price, HARD, open1, take, title, earn, spend, buyCase };
 })();

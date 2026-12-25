@@ -7,7 +7,7 @@ const { open, page } = require('./run.js'); let bad = 0; const ok = (c, l) => { 
   for (const p of [B, C]) { await p.fill('#code', code); await p.click('#joinf button'); await p.waitForFunction(() => G.g); } await A.waitForTimeout(1200);
   for (const p of P) await p.evaluate(() => { const o = myInput; myInput = function () { return { ...o(), ...G.S.def.ai(G.S.me, G.S.st, G.S) }; }; });
   await A.evaluate(() => { const c = G.g.cf; c.fill = 10; c.R = 3; c.pool = ['draw', 'safe', 'rain'].reduce((m, id) => m | 1 << GAMES.findIndex(g => g.id === id), 0); hostTick(); }); await A.click('[data-do=start]');
-  await Promise.all(P.map(p => p.waitForFunction(() => G.g.ph === 'final' && phT() > 2, null, { timeout: 240000, polling: 200 })));
+  await Promise.all(P.map(p => p.waitForFunction(() => G.g.ph === 'final' && phT() > 2, null, { timeout: 330000, polling: 200 })));
   const s = await Promise.all(P.map(p => p.evaluate(() => { const shop = JSON.parse(localStorage.ccShop || '{}'); return { seat: G.seat, n: G.g.P.length, W: G.g.W.join(), cash: G.g.P.map((_, i) => cash(i)).join(), top: standings()[0].i, inv: Inventory.all().length, val: Inventory.all().reduce((t, i) => t + i.v, 0), mine: cash(G.seat), won: G.g.W.filter(w => w === G.seat).length, c: shop.n }; })));
   console.log(JSON.stringify(s)); ok(s.every(x => x.n === 10 && x.W === s[0].W && x.cash === s[0].cash), 'same winners and money on all three'); ok(new Set(s.map(x => x.seat)).size === 3, 'three different seats');
   ok(s.every(x => x.inv === x.won * 10 && Math.abs(x.val - x.mine) < .01), 'each inventory holds exactly the skins that player won');

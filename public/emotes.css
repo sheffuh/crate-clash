@@ -1,0 +1,8 @@
+/* the emote menu (emotes.js) */
+.emotes{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:8px}
+.emotes button{display:grid;justify-items:center;gap:2px;min-height:112px;padding:6px 4px;font-size:15px;line-height:1.1}
+.emotes svg{width:64px;height:72px;stroke:var(--go);fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.emotes svg rect{fill:var(--go);stroke:none}
+.emotes i{font-style:normal;color:var(--soft)}
+/* two more buttons: keep them off the key hints, and off the stick on phones */
+@media(max-width:1180px){.showkeys{display:none}}
+@media(max-width:640px){.showacts{left:146px}}

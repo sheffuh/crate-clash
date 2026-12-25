@@ -1,6 +1,7 @@
 # Adding to the central hub
 
-The skin lobby is now a hub about 210 by 210 metres. `public/hub.js` is the map and the tools, `public/showroom.js` walks
+The skin lobby is now a hub: a middle of 210 by 210 metres inside a wall (`Hub.INNER` from the centre), and a ring of streets
+up to `Hub.SIZE` (`public/brooklyn.js`), joined by four gates (`Hub.GATES`). `public/hub.js` is the map and the tools, `public/showroom.js` walks
 people around, and `public/hub-spots.js` is a short working example of everything below.
 
 Put your part in its own file, `public/<part>.js`, and add its script tag to `index.html` **between `hub.js` and `showroom.js`**.
@@ -20,6 +21,7 @@ Code at the top of your file runs when the page loads. `Hub.me`, `Hub.view` and 
 | `duel` | west | 46 x 52 | 1v1 |
 | `garden` | north west | 46 x 46 | pets at x below 0, vapes and bongs at x above 0 |
 | `stage` | middle | 24 x 24 | live case openings |
+| `track` | outside the wall, west | 140 x 72 | race track |
 | `trivia`, `shop` | booths on the plaza | 7 x 5 | daily trivia, case shop |
 
 A ring road runs around the plaza, 35 to 47 from the middle (`Hub.ROAD`).
@@ -46,6 +48,9 @@ Hub.section('lounge', {
 - `p.thing({ id, x, z, r, y, label, use, show })`: something to use. A button appears nearby, or press E
 - `p.say(text, x, y, z, size, colour)`, `p.sub(x, z, turn)` for a smaller space such as one table, `p.at(x, z)` to world, `p.local(X, Z)` back
 
+`Hub.world({ draw, step, words, floor(x, z, y) })` is for scenery that belongs to no plot, in world coordinates, and
+`Hub.spots.id = [name, x, z, direction]` adds a place to the map.
+
 ## Taking over the camera and controls
 
 ```js
@@ -65,7 +70,7 @@ Hub.release(m);
 vehicles, balls and bullets. `Hub.sheet(title, html, click)` opens a panel. `Hub.onLeave(f)` runs when the player leaves the hub.
 
 `Hub.button({ id, label, key: 'KeyG', press, show })` adds a button beside "My skins" for while people walk around. Taken keys:
-WASD and arrows, Shift, Space, E, F, M, Z, X. `Hub.mode` is set while the player is seated, riding or playing something.
+WASD and arrows, Shift, Space, E, F, M, Z, X, and from `emotes.js` G, H and the number keys. `Hub.mode` is set while the player is seated, riding or playing something.
 
 To animate a whole body yourself, return `{ hide: true }` from `pose` and draw your own in `draw` (see `Hub.wear` below).
 
@@ -99,5 +104,6 @@ Clocks differ between players, so send "started, 3 seconds long", not a time of 
 ## Rides, items and the button bar
 
 - `public/items.js` explains how to add cases with things that are not weapon skins, `public/riding.js` how to make something that can be ridden or flown
+- `public/smoke-hub.js` is the vapes, the bongs and their lounge. A `pose` with `hand` from 0 to 1 raises the arm on the +x side to the mouth. When several parts pose the same person, their poses are combined and `hide` wins
 - `Hub.button` adds a button beside My skins while walking. Its R key is taken by rides
 - `Hub.wear('ride', ...)` in `garage.js` draws whatever people ride. A person on a ride has `a.rd`, its key
