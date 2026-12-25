@@ -117,7 +117,7 @@ async function enter(code, host, again) {
     if (host) { G.host = true; G.g = freshG(); keepRoom(code); pub(true); say(''); }
     else {
       /* the host may be changing over right now, so wait longer while other people are in the room */
-      for (const t = performance.now(); !G.g && G.room === r && performance.now() - t < (r.peers().some(p => !p.sameTab) ? 12000 : 3500);) await new Promise(f => setTimeout(f, 250));
+      for (const t = performance.now(); !G.g && G.room === r && performance.now() - t < (r.peers().some(p => !p.sameTab) ? 12000 : 3500);) { if (window.Show && Show.adopt(r, code)) return; /* the code belongs to a skin lobby */ await new Promise(f => setTimeout(f, 250)); }
       if (G.room === r) { if (G.g) { keepRoom(code); say(''); await new Promise(f => setTimeout(f, 1500)); if (G.room === r && G.g && !G.host && roomFull()) leave('Room ' + code + ' is full. It holds ' + MAXP + ' players.'); } else leave(again ? 'Room ' + code + ' has closed.' : 'Nobody is hosting room ' + code + '. Check the code, or create a room.'); }
     }
   } catch (e) { if (G.joining === tk) { G.room = null; say(shut(e) ? NEEDS : 'Could not join the room. Try again in a moment.'); } }
@@ -338,6 +338,7 @@ function homeHTML() {
   <div class="row2"><div><span class="lb">Colour</span><div class="sw">${COLORS.map(([n, c], i) => `<button data-col="${i}" aria-label="${n}" aria-pressed="${i === Me.c}" style="--c:${c}"></button>`).join('')}</div></div>
   <div><span class="lb">Hat</span><div class="hat"><button data-hat="-1" aria-label="Previous hat">&#8249;</button><b>${HATS[Me.h]}</b><button data-hat="1" aria-label="Next hat">&#8250;</button></div></div></div>
   <div class="acts"><button class="big" data-do="create" ${netState === 'on' ? '' : 'disabled'}>Create a room</button><button class="big alt" data-do="solo">Play vs bots</button></div>
+  <button class="golobby" data-show="go">Skin lobby</button>
   <p id="msg" role="status">${esc(msg || (netState === 'wait' ? 'Connecting to online rooms...' : netState === 'slow' ? 'Still connecting. ' + NEEDS : netState === 'off' ? NEEDS : invited() ? 'You are invited to room ' + invited() + '. Pick a name, then press Join.' : ''))}</p>
   <label for="code">Join a friend's room</label><form id="joinf"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" value="${invited()}" placeholder="4-letter code" aria-label="Room code"><button>Join</button></form>
   ${rs.length ? `<span class="lb">Open rooms</span><ul class="rooms">${rs.map(r => `<li><span><b>${esc(r.n)}</b> ${r.k} of ${MAXP} players${r.ph ? ', in a match' : ''}</span><button data-join="${r.code}">Join ${r.code}</button></li>`).join('')}</ul>` : ''}
