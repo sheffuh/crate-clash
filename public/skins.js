@@ -41,7 +41,7 @@ const POOLS = CRATES.map((_, c) => RAR.map((_, k) => SKINS.map((_, i) => i).filt
 /* The comeback rule: a knife is worth about $260, more than any gun and roughly what a leader holds late in a match, so winning
    one brings a trailing player back into it without settling the match. The chance that a round has a knife in it grows from the
    first round to the last, and is the same for any number of players */
-const knifeChance = (rd, R, n) => 1 - Math.pow(1 - lerp(.1, .25, R > 1 ? rd / (R - 1) : 1), 1 / Math.max(1, n));
+const knifeChance = (rd, R, n) => 1 - Math.pow(1 - lerp(.1, .25, R > 1 ? Math.min(1, rd / (R - 1)) : 1), 1 / Math.max(1, n));
 /* one opened skin: s skin, k rarity, w wear, v dollars. r: seeded random numbers, c: crate, knife: chance of a knife */
 function roll(r, c, knife) {
   let k = 0; if (r() < knife) k = KNIFE; else { let q = r(); while (k < 3 && q > ODDS[k]) q -= ODDS[k++]; }
