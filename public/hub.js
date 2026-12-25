@@ -108,7 +108,8 @@ const Hub = window.Hub = (() => {
   function model(type, f) { models[type] = f; }
   function item(row, x, y, z, s, ry, em) { models[row[0]] ? models[row[0]](row, x, y, z, s, ry, em) : drawGun3D(row[0], row[2], row[3], x, y, z, s, ry, 0, em); }
   /* a button beside My skins while walking around, with a key of its own: { id, label, key: 'KeyG', press(), show() (optional) } */
-  const buttons = []; function button(o) { buttons.push(o); } const action = o => button({ ...o, press: () => o.use() });
+  const buttons = []; function button(o) { buttons.push(o); }
+  const action = o => button({ ...o, press: o.use }); /* the same with use() in place of press(), for files written before button */
   const press = q => { const b = buttons.find(o => (o.id === q || o.key === q) && (!o.show || o.show())); if (!b) return false; try { b.press(); } catch (e) { console.error(e); } if (who) who.redraw(); return true; };
   function go(id) { const p = plots[id], me = who.me; release(); if (!p || id === 'stage') { me.x = 0; me.z = 15; me.ang = Math.PI; } else { [me.x, me.z] = p.at(0, p.d / 2 + (p.w < 10 ? 4 : 6)); me.ang = Math.atan2(-p.s, -p.c); } me.y = me.vx = me.vy = me.vz = 0; who.view.yaw = me.ang; who.push(true); }
 
