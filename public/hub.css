@@ -13,6 +13,7 @@
 @media(min-width:961px){.showkeys{max-width:calc(100% - 640px)}}
 @media(max-width:900px){.showkeys{display:none}}
 .showtop .short{display:none}
+.hubhud{width:max-content}.racers{list-style:none;padding:0;margin:0 0 10px}.racers li{display:grid;grid-template-columns:52px 1fr auto;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line)}.racers .me{background:var(--raise2)}.racers em{font-style:normal;font-variant-numeric:tabular-nums}.racers small{color:var(--soft)}.hubhud button{margin-top:8px}
 @media(max-width:960px){.showtop{max-width:calc(100% - 70px)}.showtop .long{display:none}.showtop .short{display:inline}}
 
 /* the pet list */
