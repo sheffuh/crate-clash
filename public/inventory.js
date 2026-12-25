@@ -1,4 +1,5 @@
 /* Crate Clash inventory: every skin you win is kept in this browser (localStorage.ccInv), across matches.
+   For someone who is logged in, account-store.js copies it to their account.
    It is a collection only: nothing here feeds into the money of a match.
    A skin is saved as "type/Name", never by its index, so adding or reordering SKINS keeps old wins valid.
    Load after main.js. */
@@ -60,7 +61,7 @@ const Inventory = (() => {
     dlg.innerHTML = `<header><div><h2 id="invh">Inventory</h2><p>${l.length ? `${many(l.length, l)} worth <b>${usd(sum(l))}</b>` : now ? 'Nothing won this match yet' : 'No skins yet'}</p></div><button data-inv="close" autofocus>Close</button></header>
     <div class="invf">${match ? `<div class="seg" role="group" aria-label="Show">${[['match', 'This match'], ['all', 'All']].map(([v, t]) => `<button data-inv="view" data-v="${v}" aria-pressed="${v === view}">${t}</button>`).join('')}</div>` : ''}${gs.length ? `<div class="seg" role="group" aria-label="Kind">${[['', 'All'], ['skin', 'Weapon skins'], ...gs.map(g => [g.id, g.name])].map(([v, t]) => `<button data-inv="group" data-v="${v}" aria-pressed="${v === pick}">${t}</button>`).join('')}</div>` : ''}${l.length > 1 ? `<div class="seg" role="group" aria-label="Sort">${[['new', 'Newest'], ['val', 'Top value']].map(([v, t]) => `<button data-inv="sort" data-v="${v}" aria-pressed="${v === sort}">${t}</button>`).join('')}</div>` : ''}</div>
     <div id="invl" tabindex="-1">${l.length ? `<ul>${l.slice(0, shown).map(cardHTML).join('')}</ul>${l.length > shown ? `<button data-inv="more">Show ${Math.min(STEP, l.length - shown)} more</button>` : ''}` : `<p class="none">Win a minigame and every skin in the pot lands here.</p>`}</div>
-    ${read().h.length ? `<p class="fine held">${many(read().h.reduce((n, h) => n + h.out.length, 0))} set aside for a trade or wager that is still open.</p>` : ''}<p class="fine">${works ? 'Saved in this browser on this device.' : 'This browser is not letting the game save, so these will be gone when you close the page.'} Past wins do not add to your money in a match.</p>`;
+    ${read().h.length ? `<p class="fine held">${many(read().h.reduce((n, h) => n + h.out.length, 0))} set aside for a trade or wager that is still open.</p>` : ''}<p class="fine">${works ? window.Account ? esc(Account.place) : 'Saved in this browser on this device.' : 'This browser is not letting the game save, so these will be gone when you close the page.'} Past wins do not add to your money in a match.</p>`;
     $('invl').scrollTop = top; if (f && f.inv) { const e = dlg.querySelector(`[data-inv="${f.inv}"]${f.v ? `[data-v="${f.v}"]` : ''}`); if (e) e.focus(); }
   }
   /* against bots the match waits while the inventory is open. Online it cannot, so it opens only when you have nothing to play */

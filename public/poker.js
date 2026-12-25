@@ -11,9 +11,11 @@ const Poker = window.Poker = (() => {
   /* ---------- stakes of unfinished games ---------- */
   const load = () => { try { const o = JSON.parse(localStorage.ccPoker || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch { return {}; } }, save = o => { try { localStorage.ccPoker = JSON.stringify(o); return true; } catch { return false; } };
   const fresh = () => { if (window.Show && Show.on && Show.refresh) Show.refresh(); };
+  /* the game starts once the stake is stored for good, also in an account */
+  const staked = gid => Account.sure().then(y => { const q = load()[gid]; if (q) send(y ? { t: 'staked', gid, v: Stakes.value(q.bet) } : { t: 'fail', gid }); });
   function takeStake(t) {
     const own = t.mode === 'coins' ? { coins: t.buy, ids: [] } : { ids: picker().get().ids, coins: 0 }; if (t.mode === 'skins' && !own.ids.length) return send({ t: 'fail', gid: t.gid }); const b = Stakes.take(own); if (!b) return send({ t: 'fail', gid: t.gid, why: t.mode });
-    if (!save({ ...load(), [t.gid]: { bet: b, t: Date.now() } })) { Stakes.pay(b, 1); return send({ t: 'fail', gid: t.gid }); } fresh(); send({ t: 'staked', gid: t.gid, v: Stakes.value(b) });
+    if (!save({ ...load(), [t.gid]: { bet: b, t: Date.now() } })) { Stakes.pay(b, 1); return send({ t: 'fail', gid: t.gid }); } fresh(); staked(t.gid);
   }
   /* the first to remove the record pays it, so nothing is paid twice */
   function result(gid, r) {
@@ -34,7 +36,7 @@ const Poker = window.Poker = (() => {
     s.onclose = e => { if (s !== ws) return; ws = null; up = false; next = performance.now() + Math.min(8000, 400 * 2 ** tries++) + Math.random() * 400; if (e.code === 4005) { stolen = true; if (cur >= 0) { toast('Poker is open in another tab'); shut(); } T.length = 0; } draw(); };
   }
   function tick() {
-    if (!Swap.site) return; if (cur >= 0 && T[cur] && T[cur].ph === 'open') draw(); /* coins or skins may have changed */ const t = performance.now(), r = wantRoom(), want = !stolen && (r || waiting()); if (ws && t - heard > 20000) { const s = ws; s.onclose({}); s.close(); } if (!ws && want && t > next) dial();
+    if (!Swap.site) return; if (cur >= 0 && T[cur] && T[cur].ph === 'open') draw(); /* coins or skins may have changed */ const t = performance.now(), r = wantRoom(), want = !stolen && Account.ready && (r || waiting()); if (ws && t - heard > 20000) { const s = ws; s.onclose({}); s.close(); } if (!ws && want && t > next) dial();
     else if (ws && up && !want) { const s = ws; ws = null; up = false; s.close(); T.length = 0; } else if (up && r !== room) { room = r; if (!r) T.length = 0; send({ t: 'room', room: r }); }
   }
 
@@ -48,7 +50,7 @@ const Poker = window.Poker = (() => {
   const playing = t => t.me >= 0 && t.ph !== 'open' && !(t.seats[t.me].out || t.ph === 'over');
   const people = t => t.seats.filter(s => s && !s.bot), friends = t => t.mode === 'skins' && people(t).length > 1;
   async function stake(t) {
-    if (handled === t.gid) { if (load()[t.gid]) send({ t: 'staked', gid: t.gid, v: Stakes.value(load()[t.gid].bet) }); return; } handled = t.gid; if (!friends(t)) return takeStake(t); if (t.host !== t.seats[t.me].id) return;
+    if (handled === t.gid) { if (load()[t.gid]) staked(t.gid); return; } handled = t.gid; if (!friends(t)) return takeStake(t); if (t.host !== t.seats[t.me].id) return;
     const l = people(t).filter(s => s.id !== t.host), d = await Trade.wager(l.map(s => s.id), 'Poker', Object.fromEntries(l.map(s => [s.id, s.n]))); if (!d) send({ t: 'fail', gid: t.gid });
   }
   /* everyone's skins are set aside: any of the pages may tell the poker table, which checks it with swap.js on the server */

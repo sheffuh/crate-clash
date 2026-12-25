@@ -1,6 +1,6 @@
 /* Crate Clash daily trivia: five questions a day for 500 shop coins. Load after shop.js.
    A missed question comes back at the end, so everyone who finishes earns the full amount.
-   There are no accounts: the day's progress is kept in localStorage.ccDaily. Clearing the browser's data, a private
+   The day's progress is kept in localStorage.ccDaily, and goes along with an account (account-store.js). Without one, clearing the browser's data, a private
    window, another device or a changed clock can therefore earn the coins again. Nothing here is sent to a room. */
 'use strict';
 const Daily = (() => {
