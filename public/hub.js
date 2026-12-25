@@ -2,7 +2,7 @@
    which walks people around in it. HUB.md shows how to add a section. Everything others share is untrusted: check it. */
 'use strict';
 const Hub = window.Hub = (() => {
-  const SIZE = 106, TOP = 45, STEP_UP = .45, ROAD = [35, 47], CAP = 2600, CAP_ALL = 6600, EVENTS = 900;
+  const SIZE = 196, INNER = 106, TOP = 45, STEP_UP = .45, ROAD = [35, 47], CAP = 2600, CAP_ALL = 6600, EVENTS = 900;
   /* id: name, centre x and z, width, depth, turn, colour, what it is. A plot has its own space: x runs left to right,
      +z points at its entrance (towards the middle of the hub), and 0,0 is its centre */
   const LAND = {
@@ -12,6 +12,7 @@ const Hub = window.Hub = (() => {
     duel: ['1v1 arena', -78, 0, 46, 52, Math.PI / 2, '#b04fd0', 'Settle it with a friend'], garden: ['Garden', -77, -77, 46, 46, 0, '#4fae7a', 'Pets and a place to relax'],
     play: ['Match hall', -40, 84, 24, 30, Math.PI, '#93d562', 'Play a match or a minigame, or watch one'],
     stage: ['Live case openings', 0, 0, 24, 24, 0, '#d98a1f', 'Open a case in front of everyone'],
+    track: ['Race track', -160, 0, 140, 72, Math.PI / 2, '#e2483d', 'Race your rides'],
     shop: ['Case shop', 0, 0, 7, 5, 0, '#93d562', 'Buy and sell'], trivia: ['Daily trivia', 0, 0, 7, 5, 0, '#4aa8e8', 'Free coins every day']
   };
   /* twelve places around the plaza, three between each pair of roads: ten stands and two booths */
@@ -19,6 +20,10 @@ const Hub = window.Hub = (() => {
   [LAND.shop, LAND.trivia].forEach((l, i) => { const r = RIM[i ? 4 : 10]; l[1] = r[0]; l[2] = r[1]; l[5] = r[2]; });
   const RIMS = RIM.filter((_, i) => i !== 4 && i !== 10);
 
+  /* openings in the wall around the middle, each with a road: x, z of the opening, and which way it leads out */
+  const GATES = [[-40, -INNER, 0, -1], [40, INNER, 0, 1], [INNER, 39, 1, 0], [-INNER, -39, -1, 0]], GATE_W = 14, onGateRoad = (x, z, pad = 0) => GATES.some(([a, b, u, v]) => u ? x * u > 24 && Math.abs(z - b) < 6 + pad : z * v > 22 && Math.abs(x - a) < 6 + pad);
+  /* more places the map can jump to: id -> [name, x, z, direction to look] */
+  const spots = {}, worlds = [];
   const sections = {}, things = [], solids = [], wears = {}, ears = {}, models = {}, live = { mode: null, thing: null, sheet: null, here: '', held: {} };
   let who = null, seq = 0, bakedLand = null; /* who: showroom.js gives { me, people, push, redraw, view, input } */
   const mine = {}, gone = new Set(), post = [];
@@ -50,7 +55,7 @@ const Hub = window.Hub = (() => {
   /* ---------- walls and floors ---------- */
   function ground(X, Z, y = 0) {
     let g = 0; for (const o of solids) { if (o.off || o.y1 > y + STEP_UP || o.y1 <= g) continue; const dx = X - o.x, dz = Z - o.z; if (dx * dx + dz * dz > o.r * o.r) continue; if (Math.abs(dx * o.c - dz * o.s) <= o.w && Math.abs(dx * o.s + dz * o.c) <= o.d) g = o.y1; }
-    for (const id in sections) for (const q of sections[id]) if (q.floor && inPlot(q.p, X, Z)) { const l = q.p.local(X, Z), h = q.floor(q.p, l[0], l[1], y); if (h > g && h <= y + STEP_UP) g = h; } return g;
+    for (const id in sections) for (const q of sections[id]) if (q.floor && inPlot(q.p, X, Z)) { const l = q.p.local(X, Z), h = q.floor(q.p, l[0], l[1], y); if (h > g && h <= y + STEP_UP) g = h; } for (const w of worlds) if (w.floor) { const h = w.floor(X, Z, y); if (h > g && h <= y + STEP_UP) g = h; } return g;
   }
   /* pushes { x, y, z } out of walls, and returns true if it touched one. r: its radius, h: its height */
   function collide(o, r = .5, h = 1.7) {
@@ -112,31 +117,37 @@ const Hub = window.Hub = (() => {
   const buttons = []; function button(o) { buttons.push(o); }
   const action = o => button({ ...o, press: o.use }); /* the same with use() in place of press(), for files written before button */
   const press = q => { const b = buttons.find(o => (o.id === q || o.key === q) && (!o.show || o.show())); if (!b) return false; try { b.press(); } catch (e) { console.error(e); } if (who) who.redraw(); return true; };
-  function go(id) { const p = plots[id], me = who.me; release(); if (!p || id === 'stage') { me.x = 0; me.z = 15; me.ang = Math.PI; } else { [me.x, me.z] = p.at(0, p.d / 2 + (p.w < 10 ? 4 : 6)); me.ang = Math.atan2(-p.s, -p.c); } me.y = me.vx = me.vy = me.vz = 0; who.view.yaw = me.ang; who.push(true); }
+  /* scenery that belongs to no plot: { draw(tm), step(dt), words(tm), floor(x, z, y) } in world coordinates */
+  function world(o) { worlds.push(o); return o; }
+  function go(id) { const p = plots[id], me = who.me, sp = spots[id]; release(); if (sp) { me.x = sp[1]; me.z = sp[2]; me.ang = sp[3]; } else if (!p || id === 'stage') { me.x = 0; me.z = 15; me.ang = Math.PI; } else { [me.x, me.z] = p.at(0, p.d / 2 + (p.w < 10 ? 4 : 6)); me.ang = Math.atan2(-p.s, -p.c); } me.y = me.vx = me.vy = me.vz = 0; who.view.yaw = me.ang; who.push(true); }
 
   /* ---------- the land itself ---------- */
   const tree = (x, z, k) => { const D = Gfx.draw; D('cyl', T(x, 1.1 * k, z, .45 * k, 2.2 * k, .45 * k), '#4a382c'); D('cone', T(x, 3.1 * k, z, 3.2 * k, 2.8 * k, 3.2 * k), '#2f5a42'); D('cone', T(x, 4.5 * k, z, 2.4 * k, 2.4 * k, 2.4 * k), '#3a6a4c'); };
   const lamp = (x, z) => { const D = Gfx.draw; D('cyl', T(x, 2.4, z, .16, 4.8, .16), '#22262b'); D('ball', T(x, 4.9, z, .6, .6, .6), '#ffe2b0', .9); Gfx.glow('ball', T(x, 4.9, z, 2.4, 2.4, 2.4), '#ffc878', .16); };
-  const LAMPS = [...Array(16)].map((_, i) => { const a = (i + .5) / 16 * TAU; return [Math.sin(a) * 49.5, Math.cos(a) * 49.5]; }), TREES = [...Array(56)].map((_, i) => { const a = i * 2.399, r = 51 + (i * 37 % 52); return [Math.sin(a) * r, Math.cos(a) * r, .8 + (i * 7 % 5) * .14]; }).filter(([x, z]) => Math.abs(x) < 102 && Math.abs(z) < 102 && Math.abs(x) > 5 && Math.abs(z) > 5 && !Object.values(plots).some(p => inPlot(p, x, z, 3)));
+  const LAMPS = [...Array(16)].map((_, i) => { const a = (i + .5) / 16 * TAU; return [Math.sin(a) * 49.5, Math.cos(a) * 49.5]; }).filter(([x, z]) => !onGateRoad(x, z, 1)), TREES = [...Array(56)].map((_, i) => { const a = i * 2.399, r = 51 + (i * 37 % 52); return [Math.sin(a) * r, Math.cos(a) * r, .8 + (i * 7 % 5) * .14]; }).filter(([x, z]) => Math.abs(x) < 102 && Math.abs(z) < 102 && Math.abs(x) > 5 && Math.abs(z) > 5 && !onGateRoad(x, z, 2.5) && !Object.values(plots).some(p => inPlot(p, x, z, 3)));
   /* flower beds between the stands and the road */
   const BEDS = [...Array(12)].map((_, i) => { const a = (Math.floor(i / 3) * 90 + [15, 33.5, 56.5][i % 3]) * Math.PI / 180; return [Math.sin(a) * 31.4, Math.cos(a) * 31.4, a]; });
+  /* the wall round the middle, in two pieces a side */
+  const WALLS = GATES.flatMap(([x, z, u, v]) => { const c = u ? z : x, e = INNER + 1, g = GATE_W / 2; return [[-e, c - g], [c + g, e]].map(([a, b]) => u ? [x + u * .5, (a + b) / 2, 1, b - a] : [(a + b) / 2, z + v * .5, b - a, 1]); });
+  for (const [x, z, w, d] of WALLS) solids.push({ x, z, s: 0, c: 1, w: w / 2, d: d / 2, r: Math.hypot(w, d) / 2, y0: 0, y1: 3.3, off: false });
   function land() {
     const D = Gfx.draw, parts = []; const bake = (x, z, r, far, f) => parts.push({ x, z, r, far, b: Gfx.bake(f) });
     bake(0, 0, 999, 999, () => {
       /* round floors, top one first: what lies under another is then skipped instead of being shaded twice. [diameter, height, colour, glow] */
-      for (const [w, y, c, e] of [[29, .05, '#2f353c'], [30, .035, '#4a525b'], [34.2, .02, '#454d56'], [34.7, 0, '#d98a1f', .7], [ROAD[0] * 2 - 1.6, -.02, '#3c434b'], [ROAD[0] * 2, -.04, '#6a7178'], [ROAD[1] * 2, -.06, '#24282e'], [ROAD[1] * 2 + 3, -.08, '#6a7178'], [340, -.13, '#33483a']]) D('cyl', T(0, y - .25, 0, w, .5, w), c, e);
+      for (const [w, y, c, e] of [[29, .05, '#2f353c'], [30, .035, '#4a525b'], [34.2, .02, '#454d56'], [34.7, 0, '#d98a1f', .7], [ROAD[0] * 2 - 1.6, -.02, '#3c434b'], [ROAD[0] * 2, -.04, '#6a7178'], [ROAD[1] * 2, -.06, '#24282e'], [ROAD[1] * 2 + 3, -.08, '#6a7178'], [640, -.13, '#33483a']]) D('cyl', T(0, y - .25, 0, w, .5, w), c, e);
       for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; D('box', T(Math.sin(a) * 78, -.235, Math.cos(a) * 78, 9, .5, 62, a), '#24282e'); }
       for (const p of Object.values(plots)) if (p.w > 10 && p.id !== 'stage') { p.draw('box', 0, -.23, 0, p.w + .8, .5, p.d + .8, p.colour); p.draw('box', 0, -.21, 0, p.w, .5, p.d, '#3a4048'); }
       /* paving rings and spokes, and a crossing where each path meets the road */
       for (let i = 0; i < 24; i++) { const a = (i + .5) / 24 * TAU; D('box', T(Math.sin(a) * 25.7, -.002, Math.cos(a) * 25.7, .1, .01, 16, a), i % 2 ? '#565f69' : '#c98a3a', i % 2 ? 0 : .5); }
       for (let i = 0; i < 4; i++) for (let k = -4; k <= 4; k++) { const a = i * Math.PI / 2, s = Math.sin(a), c = Math.cos(a); D('box', T(41 * s + k * c, -.04, 41 * c - k * s, .5, .02, 9.5, a), '#c9ced2', .1); }
       for (let i = 0; i < 48; i++) { const a = i / 48 * TAU, r = (ROAD[0] + ROAD[1]) / 2; D('box', T(Math.sin(a) * r, -.04, Math.cos(a) * r, .22, .02, 2.4, a + Math.PI / 2), '#d8c88a', .3); }
-      for (const [x, z, w, d] of [[0, -SIZE - .5, SIZE * 2 + 2, 1], [0, SIZE + .5, SIZE * 2 + 2, 1], [-SIZE - .5, 0, 1, SIZE * 2], [SIZE + .5, 0, 1, SIZE * 2]]) { D('box', T(x, 1.6, z, w, 3.2, d), '#3a4350'); D('box', T(x, 3.3, z, w + .2, .16, d + .2), '#d98a1f', .8); }
+      for (const [x, z, u, v] of GATES) { const r = 34; D('box', T(u ? u * (INNER - r - 6) : x, -.3, v ? v * (INNER - r - 6) : z, u ? r * 2 + 14 : 12, .5, v ? r * 2 + 14 : 12), '#24282e'); }
+      for (const [x, z, w, d] of WALLS) { D('box', T(x, 1.6, z, w, 3.2, d), '#3a4350'); D('box', T(x, 3.3, z, w + .2, .16, d + .2), '#d98a1f', .8); }
     });
     for (const q of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) bake(q[0] * 60, q[1] * 60, 62, 115, () => { for (const [x, z, k] of TREES) if (x * q[0] >= 0 && z * q[1] >= 0) tree(x, z, k); for (const [x, z] of LAMPS) if (x * q[0] >= 0 && z * q[1] >= 0) lamp(x, z);
       for (const [x, z, a] of BEDS) if (x * q[0] >= 0 && z * q[1] >= 0) { D('box', T(x, .3, z, 4.4, .6, 1.4, a), '#4a525b'); D('box', T(x, .62, z, 4, .1, 1, a), '#2b2119'); for (let i = 0; i < 7; i++) { const u = (i - 3) * .56, v = (i % 2 - .5) * .4; D('ball', T(x + u * Math.cos(a) + v * Math.sin(a), .85, z - u * Math.sin(a) + v * Math.cos(a), .62, .6, .62), ['#3f7a4a', '#4c8f58', '#d8577a', '#e0a83a'][(i * 3 + Math.abs(x | 0)) % 4], .12); } } });
-    /* a skyline outside the wall */
-    for (let s = 0; s < 4; s++) { const a = s * Math.PI / 2, c = Math.cos(a), n = Math.sin(a); bake(n * 122, c * 122, 110, 170, () => { for (let i = -7; i <= 7; i++) { const h = 12 + (i * i * 31 + s * 17) % 23, u = i * 15, v = 122 + (i * 7 + 49) % 9; D('box', T(u * c + v * n, h / 2, -u * n + v * c, 11, h, 9, a), '#2b3444', .12); for (let k = 0; k < 3; k++) D('box', T(u * c + (v - 4.6) * n, h * (.35 + k * .2), -u * n + (v - 4.6) * c, 8, .5, .1, a), k % 2 ? '#e8b868' : '#7fa8c8', .7); } }); }
+    /* a skyline far outside, except over the sea in the south east */
+    for (let s = 0; s < 4; s++) { const a = s * Math.PI / 2, c = Math.cos(a), n = Math.sin(a); bake(n * 218, c * 218, 215, 420, () => { for (let i = -13; i <= 13; i++) { if (s === 0 && i > 0 || s === 1 && i < -8) continue; const h = 18 + (i * i * 31 + s * 17) % 31, u = i * 15, v = 214 + (i * 7 + 98) % 9; D('box', T(u * c + v * n, h / 2, -u * n + v * c, 11, h, 9, a), '#2b3444', .12); for (let k = 0; k < 3; k++) D('box', T(u * c + (v - 4.6) * n, h * (.35 + k * .2), -u * n + (v - 4.6) * c, 8, .5, .1, a), k % 2 ? '#e8b868' : '#7fa8c8', .7); } }); }
     return parts;
   }
   for (const [x, z, k] of TREES) solids.push({ x, z, s: 0, c: 1, w: .3 * k, d: .3 * k, r: .5 * k, y0: 0, y1: 2.5 * k, off: false }); for (const [x, z] of LAMPS) solids.push({ x, z, s: 0, c: 1, w: .1, d: .1, r: .2, y0: 0, y1: 4.8, off: false });
@@ -144,8 +155,8 @@ const Hub = window.Hub = (() => {
   for (const [x, z, a] of BEDS) solids.push({ x, z, s: Math.sin(a), c: Math.cos(a), w: 2.2, d: .7, r: 2.3, y0: 0, y1: .7, off: false });
 
   /* ---------- a sign over each plot, and an empty lot until its part is added ---------- */
-  function gate(p) { const big = p.w > 10, z = p.d / 2, w = big ? 12 : p.w, h = big ? 6.2 : 3.6; for (const s of [-1, 1]) p.draw('box', s * w / 2, h / 2, z, big ? .6 : .2, h, big ? .6 : .2, '#2a2f36'); p.draw('box', 0, h, z, w + .6, big ? 1.5 : .8, .5, '#1c2126', .2); for (const s of [-1, 1]) p.draw('box', 0, h + s * (big ? .8 : .45), z, w + .8, .12, .6, p.colour, .9); }
-  for (const p of Object.values(plots)) { p.booth = p.w < 10; if (p.id === 'stage') continue; const w = p.booth ? p.w : 12; for (const s of [-1, 1]) p.solid(s * w / 2, p.d / 2, .6, .6, 5); }
+  function gate(p) { const big = p.w > 10, z = p.d / 2 + (p.id === 'track' ? 1 : 0), w = big ? 12 : p.w, h = big ? 6.2 : 3.6; for (const s of [-1, 1]) p.draw('box', s * w / 2, h / 2, z, big ? .6 : .2, h, big ? .6 : .2, '#2a2f36'); p.draw('box', 0, h, z, w + .6, big ? 1.5 : .8, .5, '#1c2126', .2); for (const s of [-1, 1]) p.draw('box', 0, h + s * (big ? .8 : .45), z, w + .8, .12, .6, p.colour, .9); }
+  for (const p of Object.values(plots)) { p.booth = p.w < 10; if (p.id === 'stage') continue; const w = p.booth ? p.w : 12; for (const s of [-1, 1]) p.solid(s * w / 2, p.d / 2 + (p.id === 'track' ? 1 : 0), .6, .6, 5); }
 
   function draw(tm) {
     const F = (x, z, r) => Math.hypot(who.me.x - x, who.me.z - z) - r > 24; if (Gfx.ok && !bakedLand) bakedLand = land();
@@ -155,11 +166,13 @@ const Hub = window.Hub = (() => {
       if (id !== 'stage') { if (!p.gate && Gfx.ok) p.gate = Gfx.bake(() => gate(p)); Gfx.batch(p.gate, Gfx.far); }
       for (const s of sections[id] || []) { if (d > s.range) continue; try { if (s.still) { if (!s.bake && Gfx.ok) s.bake = Gfx.bake(() => s.still(p)); if (s.bake) Gfx.batch(s.bake, Gfx.far); } if (s.draw) s.draw(p, tm); } catch (x) { console.error(x); } } Gfx.far = false;
     }
+    for (const w of worlds) if (w.draw) try { w.draw(tm); } catch (x) { console.error(x); }
     if (live.mode && live.mode.draw) live.mode.draw(tm); if (live.thing && !live.mode) { const t = live.thing; Gfx.glow('ring', T(t.x, ground(t.x, t.z, who.me.y) + .12, t.z, 1.8, 1, 1.8), UI.go, .5); }
   }
   function words(tm) {
     const e = Gfx.cam.eye, small = Gfx.w < 700; for (const id in plots) { const p = plots[id], d = away(p, e[0], e[2]); if (id === 'stage' || d > 80 || p.booth && d > 30 || !inView(p.x, p.z, Math.hypot(p.w, p.d) / 2)) continue; const f = p.at(0, p.d / 2); if ((e[0] - f[0]) * p.s + (e[2] - f[1]) * p.c < 0) continue; const h = p.booth ? 3.6 : 6.2; p.say(p.name, 0, h, p.d / 2 + .3, clamp((p.booth ? 420 : 900) / (Math.hypot(e[0] - f[0], e[2] - f[1]) + 6), small ? 11 : 13, 34), '#fff'); if (!p.ready && d < 30) p.say('Opening soon', 0, h - 1.4, p.d / 2 + .3, 14, UI.soft); }
     for (const id in sections) for (const s of sections[id]) if (s.words && away(s.p, e[0], e[2]) < 40) try { s.words(s.p, tm); } catch (x) { console.error(x); }
+    for (const w of worlds) if (w.words) try { w.words(tm); } catch (x) { console.error(x); }
     if (live.mode && live.mode.words) live.mode.words(tm); else if (live.thing) { const t = live.thing; say(text(t.label), t.x, who.me.y * .5 + t.y + .5, t.z, small ? 14 : 17, UI.go); }
   }
   const text = v => typeof v === 'function' ? v() : v;
@@ -167,12 +180,13 @@ const Hub = window.Hub = (() => {
     const me = who.me; let best = null, bd = 9; if (!live.mode && !live.sheet) for (const t of things) { const d = Math.hypot(me.x - t.x, me.z - t.z); if (d < t.r && d < bd && Math.abs(me.y - (t.floor || 0)) < 2.5 && (!t.show || t.show())) { best = t; bd = d; } } if (best !== live.thing) { live.thing = best; who.redraw(); }
     const p = Object.values(plots).find(q => inPlot(q, me.x, me.z)), id = p ? p.id : ''; if (id !== live.here) { for (const s of sections[live.here] || []) if (s.leave) s.leave(s.p); live.here = id; for (const s of sections[id] || []) if (s.enter) s.enter(s.p); }
     for (const k in wears) if (wears[k].step) for (const a of [...who.people.values(), me]) { const sh = a === me ? mine : a.sh; if (sh && k in sh) try { wears[k].step(a, sh[k], dt); } catch (x) { console.error(x); } }
+    for (const w of worlds) if (w.step) try { w.step(dt); } catch (x) { console.error(x); }
     for (const k in sections) for (const s of sections[k]) if (s.step) try { s.step(s.p, dt); } catch (x) { console.error(x); }
   }
   const bind = o => { who = o; }, byes = [], quit = () => { release(); for (const f of byes) try { f(); } catch (e) { console.error(e); } if (live.sheet) sheet(null); for (const s of sections[live.here] || []) if (s.leave) s.leave(s.p); live.here = ''; live.thing = null; for (const k in mine) delete mine[k]; gone.clear(); post.length = 0; who = null; };
   return {
     /* onLeave(f): f runs whenever this player leaves the hub, for whatever reason, so an open bet can be settled */
-    onLeave: f => { byes.push(f); }, SIZE, TOP, ROAD, plots, RIMS, frame, section, things, ground, collide, sight, inView, near, say, share, peers, lead, emit, on, take, release, use, sheet, wear, model, item, button, action, go, text,
+    onLeave: f => { byes.push(f); }, SIZE, INNER, GATES, spots, world, TOP, ROAD, plots, RIMS, frame, section, things, ground, collide, sight, inView, near, say, share, peers, lead, emit, on, take, release, use, sheet, wear, model, item, button, action, go, text,
     get me() { return who && who.me; }, get view() { return who && who.view; }, get input() { return who && who.input(); }, get mode() { return live.mode; }, get here() { return live.here; }, get held() { return live.held; }, get id() { return who ? who.id() : ''; }, get people() { return who ? [...who.people.values(), who.me] : []; }, get online() { return !!who && who.online(); },
     _: { live, buttons, press, draw, words, step, bind, quit, pack, unpack, worn, sent: () => gone.clear() }
   };

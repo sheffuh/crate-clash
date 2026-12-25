@@ -1,6 +1,7 @@
 # Adding to the central hub
 
-The skin lobby is now a hub about 210 by 210 metres. `public/hub.js` is the map and the tools, `public/showroom.js` walks
+The skin lobby is now a hub: a middle of 210 by 210 metres inside a wall (`Hub.INNER` from the centre), and a ring of streets
+up to `Hub.SIZE` (`public/brooklyn.js`), joined by four gates (`Hub.GATES`). `public/hub.js` is the map and the tools, `public/showroom.js` walks
 people around, and `public/hub-spots.js` is a short working example of everything below.
 
 Put your part in its own file, `public/<part>.js`, and add its script tag to `index.html` **between `hub.js` and `showroom.js`**.
@@ -19,7 +20,9 @@ Code at the top of your file runs when the page loads. `Hub.me`, `Hub.view` and 
 | `lounge` | south west | 46 x 46 | beer pong at x below 2, chess at x above 2 |
 | `duel` | west | 46 x 52 | 1v1 |
 | `garden` | north west | 46 x 46 | pets at x below 0, vapes and bongs at x above 0 |
+| `play` | south, beside the garage | 24 x 30 | start, join or watch a match |
 | `stage` | middle | 24 x 24 | live case openings |
+| `track` | outside the wall, west | 140 x 72 | race track |
 | `trivia`, `shop` | booths on the plaza | 7 x 5 | daily trivia, case shop |
 
 A ring road runs around the plaza, 35 to 47 from the middle (`Hub.ROAD`).
@@ -46,6 +49,9 @@ Hub.section('lounge', {
 - `p.thing({ id, x, z, r, y, label, use, show })`: something to use. A button appears nearby, or press E
 - `p.say(text, x, y, z, size, colour)`, `p.sub(x, z, turn)` for a smaller space such as one table, `p.at(x, z)` to world, `p.local(X, Z)` back
 
+`Hub.world({ draw, step, words, floor(x, z, y) })` is for scenery that belongs to no plot, in world coordinates, and
+`Hub.spots.id = [name, x, z, direction]` adds a place to the map.
+
 ## Taking over the camera and controls
 
 ```js
@@ -56,6 +62,7 @@ const m = Hub.take({
   click(id, button) { }, key(code, down) { }, pointer(kind, e) { },   // return true to keep the event
   buttons: [{ id: 'fire', label: 'Fire', key: 'Space', press() { } }],   // Hub.held.fire is true while it is down. They work on phones
   pitch: [-1, 1], hideMe: true, bare: true, noStick: true, exit: 'Get off', noExit: true,
+  covers: true,   // only if your own panel hides the whole hub: the hub is then not drawn behind it
   leave() { }   // always called at the end, also when the player leaves the hub. Give back your state here
 });
 Hub.release(m);
@@ -102,3 +109,4 @@ Clocks differ between players, so send "started, 3 seconds long", not a time of 
 - `public/smoke-hub.js` is the vapes, the bongs and their lounge. A `pose` with `hand` from 0 to 1 raises the arm on the +x side to the mouth. When several parts pose the same person, their poses are combined and `hide` wins
 - `Hub.button` adds a button beside My skins while walking. Its R key is taken by rides
 - `Hub.wear('ride', ...)` in `garage.js` draws whatever people ride. A person on a ride has `a.rd`, its key
+- `public/play.js` is the match hall. People who watch a match have `v` and no `j` in their presence; `G.watch` is set on their page and `G.S.me` is empty, so a minigame must draw without it. One that shows a single player's view uses `S.me || S.eye || S.A[0]` and goes in `FOLLOW` in `main.js`
