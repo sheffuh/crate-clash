@@ -31,10 +31,12 @@ const adminServer = require('./admin-server.js'), admin = adminServer(rooms, cod
 /* people who only watch a match say so in the address they connect to, and with `v` in their state until they take a seat (`j`).
    They have places of their own, so they never keep a player out, and get their updates less often to save traffic */
 function watches(p) { return p.state ? !!p.state.v && !p.state.j : p.watch; }
+/* how someone looks: a number, or two of them as text. See public/body.js */
+const look = v => Number.isInteger(v) && v >= 0 && v < 2 ** 45 || typeof v === 'string' && /^\d{1,14}\.\d{1,8}$/.test(v) ? v : 0;
 /* what the hub shows about a match: whether it is running, the round, the minigame, and who plays */
 function live(r) {
   if (!r || r.open) return 0; const people = [...r.people.values()], h = people.find(p => p.state && obj(p.state.g)); if (!h) return 0; const g = h.state.g, int = (v, b) => Number.isInteger(v) && v >= 0 && v <= b ? v : 0;
-  return { ph: String(g.ph).slice(0, 6), rd: int(g.rd, 20), R: int(obj(g.cf) && g.cf.R, 20), mi: int(g.mi, 200), w: people.filter(watches).length, max: MAX_WATCH, P: (Array.isArray(g.P) ? g.P : []).slice(0, 10).filter(obj).map(p => [String(p.n).slice(0, 14), int(p.c, 30), int(p.h, 2 ** 45 - 1), String(p.id).startsWith('bot:') ? 1 : 0]) };
+  return { ph: String(g.ph).slice(0, 6), rd: int(g.rd, 20), R: int(obj(g.cf) && g.cf.R, 20), mi: int(g.mi, 200), w: people.filter(watches).length, max: MAX_WATCH, P: (Array.isArray(g.P) ? g.P : []).slice(0, 10).filter(obj).map(p => [String(p.n).slice(0, 14), int(p.c, 30), look(p.h), String(p.id).startsWith('bot:') ? 1 : 0]) };
 }
 
 server.on('upgrade', (q, sock, head) => {

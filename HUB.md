@@ -151,7 +151,7 @@ Everyone on the website shares one public hub (`Show.open` is true there), so th
 ## Characters
 
 - `drawChar(x, y, z, turn, colour, look, tm, state, scale)` in `public/body.js` draws a person. `state` takes the poses above, plus `show`, `hold` (1 a gun in one hand, 2 in both), `aim` (how far up they point it), `punch`, `both`, `bib` (a team colour) and `far: true`, which draws only six boxes for people in the distance. With `hold` it returns the right hand as a matrix: pass that to `Hub.carry(person, hand)` or `heldGun` in `armory.js`, so what they hold goes wherever the hand goes. Never place a held gun by the person's position. `GRIPS` in `armory.js` says where each model is held
-- `look` is one whole number, shared as `h`: hat, hair, clothes, accessory, glasses, cape, sneakers and backpack. It is larger than 32 bits, so read it with `Body.read` and make it with `Body.pack`, not with `>>`. Put a number from another player through `cleanLook` before drawing it
+- `look` is shared as `h`. It is one whole number, or text such as `1234.567` for someone who changed their body: before the dot what is worn, after it skin, head shape, pattern and its colour. Never do sums with it: `Body.read(look)` takes it apart, `Body.wear` changes what is worn and `Body.shaped` the body. The worn number holds hat, hair, clothes, accessory, glasses, cape, sneakers and backpack. It is larger than 32 bits, so make it with `Body.pack`, not with `>>`. Put a number from another player through `cleanLook` before drawing it
 - To add something to wear, add it to the **end** of `HAIR`, `FITS`, `EXTRAS`, `EYES`, `CAPES`, `KICKS` or `BAGS` (up to 63 each), then to a case in `public/wardrobe.js`. Looks are shared by their place in those lists, so never reorder them
 - Every different shape costs draw calls. Nine people who each wear seven different things add about 150 in a frame, so reuse the shapes that are there
 
@@ -161,3 +161,5 @@ Everyone on the website shares one public hub (`Show.open` is true there), so th
 - What stands inside goes into the building with `Decor` (it notices by itself) or `stand(h, ...)`. What hangs from the ceiling goes into `o.inside`, which never casts shadows
 - An inside is only drawn when it can be seen (`h.open`). `still`, `draw` and `words` of a section on that plot follow by themselves. A section on an open plot names its building: `house: 'cloud'`. Check your own `Hub.world` drawing with `Hub.unseen(x, y, z)`, and skip it when `Hub.indoors && Hub.indoors.shut`
 - Ceilings are 6.6 to 10 high. Keep doorways clear: `node test/decor.js` checks them, the camera indoors and the roofs
+- Skins, head shapes, patterns and their colours are in `SKINTONES`, `HEADS`, `PRINTS` and `PAINTS`, also only added to at the end. Patterns are painted onto any head from `FORMS`, so a new shape gets all of them
+- `colour` tells players apart, so use it, not the skin, for rings, marks and names
