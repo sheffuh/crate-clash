@@ -82,7 +82,7 @@ const Wardrobe = (() => {
     ${GROUPS.map(row).join('')}<p class="fine">Everything you wear comes from the cases below. Everyone sees what you wear, in the hub and in matches.</p><div class="wearcases">${Items.cases.filter(c => c.group === 'outfit').map(c => `<button data-menu="case:${c.id}">${Shop.pic(c.id)}<b>${esc(c.name)}</b><small>${Shop.price[c.id].toLocaleString('en-US')} coins</small></button>`).join('')}</div>`;
   }
   /* a photo of me as I look now */
-  const portrait = () => { const k = 'me:' + Me.c + ':' + Me.h, url = Items.photo(k, 1.5, 1.08, () => drawChar(0, 0, 0, .55, Me.c, Me.h, .6)); return url ? `<img class="wearpic" alt="Your character" src="${url}">` : ''; };
+  const portrait = () => { const k = 'me:' + Me.c + ':' + Me.h, url = Items.photo(k, 1.9, 1.24, () => drawChar(0, 0, 0, .55, Me.c, Me.h, .6)); return url ? `<img class="wearpic" alt="Your character" src="${url}">` : ''; };
   function click(id) {
     const i = id.indexOf(':'), a = id.slice(0, i), b = id.slice(i + 1); if (a === 'case') { $('menu').close(); if (G.g) return toast('Leave the match first to open cases'); return Shop.show(b); } if (a === 'col') Me.c = colour(+b); else if (a === 'hat') Me.h = cleanLook(Me.h - Me.h % 8 + +b); else return Items.use(a, b || null);
     if (Hub.me) Hub.me.c = Me.c; changed();
