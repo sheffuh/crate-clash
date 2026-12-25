@@ -82,7 +82,7 @@ function setPh(ph, o) { Object.assign(G.g, { ph, t0: now(), n: G.g.n + 1 }, o); 
 let lastPub = 0;
 function pub(force) {
   if (!G.room || !G.g) return; const t = performance.now(), play = G.g.ph === 'play' || G.g.ph === 'intro'; if (!force && t - lastPub < (play ? (G.g.P.length > 6 ? 80 : 60) : 300)) return; lastPub = t; const o = {};
-  if (G.host) { o.g = G.g; o.ht = Math.round(now()); o.b = play && G.S ? { k: G.S.key, l: G.S.A.map(a => a.bot ? enc(a) : 0) } : null; }
+  if (G.host) { o.g = G.g; o.ht = Math.round(now()); o.b = play && G.S ? { k: G.S.key, l: G.S.A.map(a => a.bot ? enc(a) : 0), ...(G.S.def.give ? { x: G.S.def.give(G.S) } : {}) } : null; }
   if (play && G.S && G.S.me) o.m = { k: G.S.key, t: G.S.tick, q: enc(G.S.me) };
   if (Object.keys(o).length) G.room.presence(o).catch(() => { });
 }
@@ -105,6 +105,7 @@ function onPeers() {
     G.lost = 0; const pr = best.presence; if (G.hostPeer !== best.peer) { G.hostPeer = best.peer; G.lag = []; }
     if (Number.isFinite(pr.ht) && pr.ht !== G.lht) { G.lht = pr.ht; G.lhtAt = performance.now(); G.lag.push(Date.now() - pr.ht); if (G.lag.length > 40) G.lag.shift(); G.off = -Math.min(...G.lag); }
     G.g = bg; if (G.S && pr.b && pr.b.k === G.S.key && Array.isArray(pr.b.l)) pr.b.l.slice(0, MAXP).forEach((q, i) => { const a = G.S.A[i]; if (!a || a.me) return; if (q) { a.bot = true; dec(a, q); } else if (a.bot && !isBot(bg.P[i] || { id: 'bot:' })) a.bot = false; });
+    if (G.S && pr.b && pr.b.k === G.S.key && G.S.def.take) G.S.def.take(G.S, pr.b.x); /* things only the host moves, such as a ball */
   } else if (!G.host && G.g && !G.lost) G.lost = performance.now();
   if (G.S) for (const a of G.S.A) if (!a.bot && !a.me) { const p = ps.find(q => q.peer === a.id), m = p && p.presence.m; if (m && m.k === G.S.key) dec(a, m.q); }
   /* a player who went quiet and is moving again takes over from the stand-in bot */
@@ -245,7 +246,7 @@ const pad = $('over');
 pad.addEventListener('pointerdown', e => {
   Snd.wake(); if (!playing()) { if (G.g && G.g.ph !== 'intro') skip(); return; } e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch { } const d = G.S.def; KeyNav = false;
   if (d.kind === '2D') { In.p = 1; In.a = 1; In.tap = [e.clientX, e.clientY]; In.ptr.set(e.pointerId, 'a'); }
-  else if (e.pointerType === 'mouse' || e.clientX > innerWidth * .6) { In.p = 1; In.ptr.set(e.pointerId, 'a'); } else if (!In.joy) { In.joy = [e.clientX, e.clientY]; In.ptr.set(e.pointerId, 'j'); }
+  else if (d.still || e.pointerType === 'mouse' || e.clientX > innerWidth * .6) { In.p = 1; In.a = 1; In.ptr.set(e.pointerId, 'a'); } else if (!In.joy) { In.joy = [e.clientX, e.clientY]; In.ptr.set(e.pointerId, 'j'); }
 });
 pad.addEventListener('pointermove', e => { if (In.ptr.get(e.pointerId) !== 'j' || !In.joy) return; let x = (e.clientX - In.joy[0]) / 48, y = (e.clientY - In.joy[1]) / 48; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } In.jx = x; In.jz = y; });
 for (const n of ['pointerup', 'pointercancel']) pad.addEventListener(n, e => { const k = In.ptr.get(e.pointerId); In.ptr.delete(e.pointerId); if (k === 'j') { In.joy = null; In.jx = In.jz = 0; } if (k === 'a') In.a = 0; });
@@ -329,7 +330,7 @@ function drawHome(tm) {
 
 /* ---------- play view ---------- */
 /* minigames that show one player's view. A watcher picks whose */
-const FOLLOW = ['safe', 'odd', 'draw', 'break'];
+const FOLLOW = ['safe', 'odd', 'draw', 'break', 'three', 'street'];
 function drawPlay(tm) {
   const S = G.S; S.eye = S.me ? null : S.A[G.eye] || null; const d = S.def, intro = G.g.ph === 'intro', t = intro ? -3 : phT() - 3, tv = intro ? 0 : d.surv ? Math.max(0, t) : clamp(t, 0, d.dur), W = Gfx.w, Hh = Gfx.h; S.top = topPx + 8;
   if (d.kind === '3D') {
@@ -342,7 +343,7 @@ function drawPlay(tm) {
   if (intro) return;
   if (t < 0) txt(cx, Math.ceil(-t), W / 2, Hh * .45, 130 * (1 + (Math.ceil(-t) + t) * -.25), SUN, INK); else if (t < .7) txt(cx, 'Go!', W / 2, Hh * .45, 120, SUN, INK);
   if (S.me && S.me.done && d.surv && G.g.ph === 'play') txt(cx, 'You are out', W / 2, Hh - 40, 28, CORAL, 1); if (!S.me && !G.watch) txt(cx, FOLLOW.includes(d.id) ? 'Watching ' + (S.eye || S.A[0]).n : 'Spectating', W / 2, d.id === 'quiz' ? S.top + 8 : Hh - 15, 16, INK, 1);
-  if (touch && S.me && !S.me.done && d.kind === '3D') { const j = In.joy || [84, Hh - 96]; cx.globalAlpha = In.joy ? .75 : .45; disc(cx, j[0], j[1], 52, INK); disc(cx, j[0] + In.jx * 34, j[1] + In.jz * 34, 25, CREAM); const bx = W - 72, by = Hh - 88, wait = (d.id === 'bump' || d.wait) && S.me.cd > 0; disc(cx, bx, by, 48, INK); disc(cx, bx, by, 42, wait ? '#8b7a92' : CORAL); txt(cx, d.act, bx, by, 20, '#fff'); cx.globalAlpha = 1; }
+  if (touch && S.me && !S.me.done && d.kind === '3D') { const j = In.joy || [84, Hh - 96]; if (!d.still) { cx.globalAlpha = In.joy ? .75 : .45; disc(cx, j[0], j[1], 52, INK); disc(cx, j[0] + In.jx * 34, j[1] + In.jz * 34, 25, CREAM); } cx.globalAlpha = .75; const bx = W - 72, by = Hh - 88, wait = (d.id === 'bump' || d.wait) && S.me.cd > 0; disc(cx, bx, by, 48, INK); disc(cx, bx, by, 42, wait ? '#8b7a92' : CORAL); txt(cx, d.act, bx, by, 20, '#fff'); cx.globalAlpha = 1; }
 }
 let touch = matchMedia('(pointer:coarse)').matches; addEventListener('pointerdown', e => { touch = e.pointerType !== 'mouse'; }, true);
 
@@ -408,7 +409,7 @@ function ui(force) {
   }
   if (ph === 'intro') { $('ibar').style.width = clamp(100 - phT() / READ * 100, 0, 100) + '%'; const q = readyList(), l = solo() ? '' : q.filter(Boolean).length + ' of ' + q.length + ' ready'; if ($('rdn').textContent !== l) $('rdn').textContent = l; }
   const hud = g && ph !== 'lobby' && ph !== 'final'; $('hud').hidden = !hud; $('quit').hidden = !hud;
-  if (hud) { const S = G.S, live = ph === 'play' && S, t = live ? phT() - 3 : 0; $('rnd').textContent = live ? `${S.def.name}, ${g.rd + 1} of ${g.cf.R}` : `Round ${g.rd + 1} of ${g.cf.R}`; $('clock').textContent = live ? (S.def.surv ? Math.max(0, t).toFixed(0) + 's' : Math.max(0, Math.ceil(S.def.dur - Math.max(0, t))) + 's') : '';
+  if (hud) { const S = G.S, live = ph === 'play' && S, t = live ? phT() - 3 : 0; $('rnd').textContent = live ? `${S.def.name}, ${g.rd + 1} of ${g.cf.R}` : `Round ${g.rd + 1} of ${g.cf.R}`; $('clock').textContent = live ? (S.def.surv ? Math.max(0, t).toFixed(0) + 's' : Math.max(0, Math.ceil((S.def.clock || S.def.dur) - Math.max(0, t))) + 's') : '';
     const h = g.P.map((p, i) => { const a = live && S.A[i]; return `<li class="${a && a.done ? 'out' : ''} ${i === G.seat ? 'me' : ''}" style="--c:${COLORS[p.c][1]}">${face(p)}<b>${esc(p.n)}</b><span>${live ? (S.def.surv ? (a.done ? 'Out' : 'In') : S.def.fmt(a.score).replace(/ .*/, '')) : usd(ph === 'res' && phT() < Finish.span() + 1.6 ? cash(i) - (g.W[g.rd] === i ? potOf(g.rd) : 0) : cash(i))}</span></li>`; }).join(''); $('chips').className = g.P.length > 6 ? 'many' : ''; if ($('chips').innerHTML !== h && $('chips').sig !== h) { $('chips').sig = h; $('chips').innerHTML = h; } topPx = $('hud').getBoundingClientRect().bottom + 8; document.body.style.setProperty('--top', topPx + 4 + 'px'); }
     const bar = hud ? watchHTML() : ''; if ($('watch').sig !== bar) { const f = $('watch').contains(document.activeElement) && document.activeElement.dataset.do; $('watch').sig = bar; $('watch').innerHTML = bar; $('watch').hidden = !bar; if (f) { const b = $('watch').querySelector(`[data-do="${f}"]`); if (b) b.focus(); } }
   const wt = linked() ? 'The host dropped out. Finding a new one...' : 'Connection lost. Reconnecting...'; if ($('wait').textContent !== wt) $('wait').textContent = wt;

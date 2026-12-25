@@ -21,16 +21,21 @@ The host chooses 1, 3, 5, 7 or 10 rounds, which crates and minigames to use, how
 
 ## Minigames
 
-There are 27, and the host can switch any of them off.
+There are 29, and the host can switch any of them off.
 
 | Kind | Games |
 |---|---|
 | 3D arena | Loose floor, Spin cycle, Payday, Bumper brawl, Colour call, Breakthrough, Wall rush, Pass the bomb, Paint job, Snow fight |
+| Sports | Three point shootout, Street soccer |
 | 2D skill and luck | Jetpack gap, Safecracker, Spot the fake, Quick draw, Split the loot, Copycat, Head count |
 | Writing, drawing and guessing | Last word, Name that skin, Tall tale, Bad sketch, Read the room, Price check, Mystery sketch, Line it up, Sneaky bid |
 | Trivia | Killhouse quiz |
 
-In the 3D games, move with WASD or the arrow keys and press Space or click for the action. On a phone, drag on the left side to move and tap the button on the right. Every other game shows its controls on its rules card.
+**Three point shootout:** everyone shoots at the same hoop at once, each from their own spot, for one minute. Hold the button to fill the bar and let go in the green, which moves after every shot. There are no rebounds to fetch: the next ball is in your hands half a second later.
+
+**Street soccer:** no teams, so it works with any number of players. There is one ball for every two players, a computer keeper in each goal, and every goal in either net is yours alone. Hold the button and let go to shoot. Without a ball, press it to slide in and steal one. A ball kept for 6 seconds gets away. In both games the most points after a minute wins, and whoever got there first wins a tie.
+
+In the other 3D games, move with WASD or the arrow keys and press Space or click for the action. On a phone, drag on the left side to move and tap the button on the right. Every other game shows its controls on its rules card.
 
 ## Skins and crates
 
@@ -199,7 +204,7 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `public/body.js` | The characters: body, poses and everything they wear |
 | `public/wardrobe.js` | The eleven cases of things to wear, and the menu's Character tab |
 | `public/skins.js` | Skins, crates, prices and odds |
-| `public/games.js`, `games2.js`, `games3.js`, `trivia.js` | The minigames |
+| `public/games.js`, `games2.js`, `games3.js`, `trivia.js`, `games4.js` | The minigames. `games4.js` borrows the hub's court, pitch, ball and keepers. Add new games at the end of the list, because a match shares a game's place in it |
 | `public/rules.js` | The text on each minigame's rules card |
 | `public/shop.js`, `inventory.js`, `items.js` | Coins and cases, saved skins, and items for the hub |
 | `public/menu.js` | The menu, with its rides and settings tabs. The top of the file explains how to add a tab |
