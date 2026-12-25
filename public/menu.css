@@ -10,4 +10,4 @@
 #menub i{display:none;width:22px;height:18px;background:linear-gradient(currentColor 0 0) 0 0/100% 3px,linear-gradient(currentColor 0 0) 0 50%/100% 3px,linear-gradient(currentColor 0 0) 0 100%/100% 3px;background-repeat:no-repeat}
 /* sound moves into the settings where the top row has no room for both */
 @media(max-aspect-ratio:95/100),(max-width:960px){#mute{display:none}#menub{padding:4px 11px!important}#menub i{display:block}#menub span{display:none}}
-@media(max-aspect-ratio:95/100),(max-width:640px){#menu{width:100%;height:100%;border:0;border-radius:0;padding:16px 14px max(12px,env(safe-area-inset-bottom,0px))}#menu .ridelist{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-aspect-ratio:95/100),(max-width:640px){#menu{width:100%;height:100%;border:0;border-radius:0;padding:16px 14px max(12px,env(safe-area-inset-bottom,0px))}#menu .ridelist{grid-template-columns:repeat(2,minmax(0,1fr))}#menu>.seg button{font-size:16px;padding-inline:4px}}

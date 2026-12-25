@@ -128,12 +128,17 @@ You can also trade skins (both sides must confirm), add friends and invite them,
 
 The hub has its own day of 14 minutes, from noon through sunset to night, and everybody sees the same sky. At night the streetlights and windows come on. A coloured beam stands over the entrance of every section, neon signs with pictures carry the names, and signposts on the plaza point the way. The areas are inside buildings, each with its own look: a red and gold casino with chandeliers, a green poker club, a brick and neon game lounge, a steel garage, a match hall with a cube of screens, lobbies for the practice range and the 1v1 arena, a purple Cloud Lounge, and a gallery of framed skins. You can walk or ride in through the wide doorways, and land on the roofs. The race track, basketball court, ride park, street soccer court and the pets' garden are outdoors, with walls, half walls and hedges round some of them. The arcade machines are only for show.
 
+### Music
+
+Slow lofi tracks play in the hub, more quietly in the practice range and 1v1, and stop during matches and in a hidden tab. They start after your first click, tap or key, because browsers don't allow sound before that. All of it was written for this game: `public/music.js` holds the notes, and your browser plays them with its own instruments. There are no recordings, samples or sound files, so nobody else's music is used and nothing extra is downloaded.
+
 ### Menu and settings
 
 The **Menu** button is in the top row of every screen, and the O key opens it in the hub and the arena.
 
 - **Rides** lists every ride you own. The **Rides** button at the bottom of the hub (or T) opens it too. Pick one to equip it, then press **Get on**, or R at any time in the hub. If you are already riding, picking another switches to it on the spot.
 - **Character** changes how you look, with everything you own to wear.
+- **Sound** has separate volumes for everything together, the music and the sound effects, a switch for all sound and one for the hub music, and **Next track**.
 - **Settings** has separate mouse and touch sensitivity for looking around, aiming, and aiming down sights, from 0.20x to 3.00x. You can also invert looking up and down, and turn the sound on or off. **Graphics** is Auto, High, Medium or Low. Auto lowers the level when the game runs slowly, and raises it again.
 
 ### Hub controls
@@ -149,7 +154,7 @@ The **Menu** button is in the top row of every screen, and the O key opens it in
 | M | Map: guide me to a place, or go straight there |
 | R | Get on or off your ride |
 | T | Rides: switch your ride, the same as the **Rides** button at the bottom |
-| O | Menu: rides, character and settings |
+| O | Menu: rides, character, sound and settings |
 | G | Emotes |
 | H | Dap up |
 | C | Smoke, or go down on a flying ride |
@@ -218,6 +223,7 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `public/rules.js` | The text on each minigame's rules card |
 | `public/shop.js`, `inventory.js`, `items.js` | Coins and cases, saved skins, and items for the hub |
 | `public/menu.js` | The menu, with its rides and settings tabs. The top of the file explains how to add a tab |
+| `public/music.js` | The hub's music, the volumes and the menu's Sound tab. The top of the file explains how to add a track |
 | `public/nav.js`, `public/nav.css` | The map, the small map, the compass and the way to a place |
 | `public/hub.js`, `public/showroom.js` | The hub's map, and walking around in it |
 | `public/props.js`, `public/scenery.js` | Trees, flowers, streetlights, cars and signs; the hub's sky, birds and balloons |
