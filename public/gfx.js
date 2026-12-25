@@ -350,7 +350,7 @@ void main(){ vec2 q=u*.5+.5; vec3 c=texture(im,q).rgb, b=texture(bl,q).rgb; c=1.
     gl.depthMask(true); gl.disable(gl.BLEND); if (shiny) bloom();
     for (const k in meshes) meshes[k].c = meshes[k].gc = meshes[k].fc = 0; for (const l of layers) l.clear();
   }
-  return { layer(l) { layers.push(l); if (ok) l.setup(gl, prog); }, mesh, loft, get ok() { return ok; }, init, resize, draw, glow, bake, fuse, batch, get far() { return far; }, set far(v) { far = v; }, flush, setCam, project, light, ease, setQuality, shift, get crowd() { return Q.crowd; }, set coarse(v) { coarse = v; }, get quality() { return level; }, get qualityPick() { return pick; }, cam, get w() { return W; }, get h() { return H; } };
+  return { layer(l) { layers.push(l); if (ok) l.setup(gl, prog); }, mesh, loft, get ok() { return ok; }, init, resize, draw, glow, bake, fuse, batch, get far() { return far; }, set far(v) { far = v; }, flush, setCam, project, light, ease, setQuality, shift, get crowd() { return Q.crowd; }, get coarse() { return coarse; }, set coarse(v) { coarse = v; }, get quality() { return level; }, get qualityPick() { return pick; }, cam, get w() { return W; }, get h() { return H; } };
 })();
 const T = Mat.trs;
 

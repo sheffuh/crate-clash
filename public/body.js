@@ -217,7 +217,7 @@ const Body = (() => {
       const x = j[0] - b[0], y = j[1] - b[1], z = j[2] - b[2], l = hypot(x, y, z) || 1; D('b.hand', Mat.mul(U, T(b[0], b[1], b[2], .155, .17, .155, atan2(x, z), acos(clamp(y / l, -1, 1)))), hand);
     }
     /* small things cast no shadow, and are left out from further away: every shape costs a draw call */
-    const was = Gfx.far, e = Gfx.cam.eye, d2 = (B[12] - e[0]) ** 2 + (B[13] - e[1]) ** 2 + (B[14] - e[2]) ** 2, gone = d2 > 260 && !(Gfx.cam.base < .6);
+    const was = Gfx.far, e = Gfx.cam.eye, d2 = (B[12] - e[0]) ** 2 + (B[13] - e[1]) ** 2 + (B[14] - e[2]) ** 2, gone = Gfx.coarse || d2 > 260 && !(Gfx.cam.base < .6);
     if (F) for (const [m, q, g] of F.parts) {
       if (gone && FINE.test(m)) continue; Gfx.far = was || !BIG.test(m);
       const sway = m === 'cape' ? Mat.mul(U, T(0, .42, -.1, 1, r.sit ? .62 : 1, 1, 0, (r.wind || 0) * .95 + sin(tm * 2.1) * .04)) : null;
