@@ -243,7 +243,7 @@ void main(){ vec3 n=normalize(wn), v=normalize(eye-wp); vec2 q=abs(on.y)>.7?vec2
  ro=clamp(ro,.05,1.); vec3 f0=mix(vec3(.04),c,me), h=normalize(L+v); float nh=max(dot(nn,h),0.), a2=ro*ro*ro*ro, d=nh*nh*(a2-1.)+1.; float D=a2/(3.14159*d*d), k=(ro+1.)*(ro+1.)/8., G=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.); vec3 F=f0+(1.-f0)*pow(1.-max(dot(h,v),0.),5.);
  vec3 dif=c*(1.-me); vec3 col=(dif/3.14159*(1.-F)+min(D*G,14.)*F)*nl*lit*vec3(3.5,3.3,3.)*.95; float fil=max(dot(nn,normalize(vec3(-.5,.25,.8))),0.); col+=dif*fil*vec3(.36,.42,.5);
  col+=dif*mix(vec3(.1,.09,.085),vec3(.36,.39,.43),nn.y*.5+.5); vec3 Fe=f0+(max(vec3(1.-ro),f0)-f0)*pow(1.-nv,5.); col+=env(reflect(-v,nn),ro)*Fe*(1.-ro*.25)*1.25;
- col*=mix(.6,1.,dim)*1.35; col+=add+c*em*.5; col=(col*(2.51*col+.03))/(col*(2.43*col+.59)+.14); o=vec4(pow(clamp(col,0.,1.),vec3(1./2.2)),1.); }`;
+ col*=mix(.6,1.,dim)*1.35; col+=add+c*em*.5; col=(col*(2.51*col+.03))/(col*(2.43*col+.59)+.14); o=vec4(pow(clamp(col,0.,1.),vec3(1./2.2)),useSh>.5?clamp(dot(add,vec3(.5)),0.,1.):1.); }`;
 
   let gl, main, shadow, tex, noSh, fbo = null, fbW = 0, fbH = 0, list = []; const mesh = {}, ID = Mat.trs(0, 0, 0);
   const bounds = {}; for (const k in MODELS) { const v = MODELS[k], b = [9, 9, 9, -9, -9, -9]; for (let i = 0; i < v.length; i += 8) for (let j = 0; j < 3; j++) { b[j] = Math.min(b[j], v[i + j]); b[j + 3] = Math.max(b[j + 3], v[i + j]); } bounds[k] = b; }

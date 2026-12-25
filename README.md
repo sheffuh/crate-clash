@@ -90,6 +90,13 @@ Strangers meet there, so there is no text chat, and the worst words are kept out
 
 You can also trade skins (both sides must confirm), add friends and invite them, react to openings with emoji, dance, and dap up another player.
 
+### Menu and settings
+
+The **Menu** button is in the top row of every screen, and the O key opens it in the hub and the arena.
+
+- **Rides** lists every ride you own. Pick one to equip it. If you are already riding in the hub, you switch to it on the spot.
+- **Settings** has separate mouse and touch sensitivity for looking around, aiming, and aiming down sights, from 0.20x to 3.00x. You can also invert looking up and down, and turn the sound on or off.
+
 ### Hub controls
 
 | Key | Action |
@@ -102,6 +109,7 @@ You can also trade skins (both sides must confirm), add friends and invite them,
 | F | Show off the skin in your hand |
 | M | Map |
 | R | Get on or off your ride |
+| O | Menu: rides and settings |
 | G | Emotes |
 | H | Dap up |
 | C | Smoke, or go down on a flying ride |
@@ -109,9 +117,21 @@ You can also trade skins (both sides must confirm), add friends and invite them,
 
 On a phone, drag on the left side to walk and use the buttons on screen.
 
+## Graphics and speed
+
+The game has three quality levels and picks one by itself. Computers start on **High**, phones on **Medium** and devices without a graphics chip on **Low**. When frames stay slow for more than a second, the game goes down a level, then lowers the resolution. It goes back up when there is time to spare, and remembers the level for the next visit.
+
+| Level | What it shows |
+|---|---|
+| High | The sharpest picture and shadows, soft shine around bright things, up to six lamps lighting the scene around you |
+| Medium | Softer resolution and shadows, up to four lamps, no shine |
+| Low | Lowest resolution, plain surfaces, up to three lamps |
+
+In a crowd, the nearest people are drawn in full and those further back in a simpler way.
+
 ## What is saved, and where
 
-There are no accounts and no database. Your inventory, coins, challenges and friends list are saved in your own browser. They don't move to another device, and clearing the site's data deletes them. Rooms exist only in the server's memory.
+There are no accounts and no database. Your inventory, coins, challenges, friends list and settings are saved in your own browser. They don't move to another device, and clearing the site's data deletes them. Rooms exist only in the server's memory.
 
 ## Run it on your computer
 
@@ -150,11 +170,12 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `open-hub.js`, `names.js` | The public hub, which tells each player only about the people nearby, and the check on names |
 | `friends-server.js`, `swap.js`, `admin-server.js` | Who is online, trades and skin bets, admin powers |
 | `public/main.js` | Matches, rooms, lobby and results |
-| `public/gfx.js`, `public/armory.js` | The renderer, and the gun and crate models |
+| `public/gfx.js`, `public/armory.js` | The renderer (light, sky, shadows, lamps, wind and the quality levels), and the gun and crate models |
 | `public/skins.js` | Skins, crates, prices and odds |
 | `public/games.js`, `games2.js`, `games3.js`, `trivia.js` | The minigames |
 | `public/rules.js` | The text on each minigame's rules card |
 | `public/shop.js`, `inventory.js`, `items.js` | Coins and cases, saved skins, and items for the hub |
+| `public/menu.js` | The menu with its rides and settings tabs. The top of the file explains how to add a tab |
 | `public/hub.js`, `public/showroom.js` | The hub's map, and walking around in it |
 | `public/casino.js`, `poker.js`, `race.js`, `brooklyn.js`, `play.js`, `hoops.js`, `pong.js`, `chess.js`, `arena.js` | The places in the hub |
 
@@ -167,5 +188,7 @@ The tests play the real game in a browser, so they need [Playwright](https://pla
 ```sh
 node test/release.js
 ```
+
+`node test/speed.js crowd` counts how much the game draws with ten and forty people in the hub, against limits set at the top of the file. Put `QUALITY=high`, `medium` or `low` in front of a test to fix the quality level.
 
 The comment at the top of most test files says what it checks and which options it takes.

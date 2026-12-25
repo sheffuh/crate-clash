@@ -434,7 +434,7 @@ document.addEventListener('toggle', e => { if (e.target.id === 'pool') poolOpen 
 /* ---------- loop ---------- */
 { const burst = Bits.burst; Bits.burst = function (...a) { if (!calm.matches) burst.apply(this, a); }; }
 let warm = 0; /* skin pictures are drawn ahead of time, one by one, so reels don't stutter */
-let last = performance.now(), slow = .016, quick = 0, drops = 0, scale = 1, uiT = 0;
+let last = performance.now(), slow = .016, quick = 0, bad = 0, drops = 0, scale = 1, uiT = 0;
 function size() { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2); DPR = d; Gfx.resize(w, h, d * scale); over.width = Math.round(w * d); over.height = Math.round(h * d); }
 function render(ms) {
   const tm = calm.matches && !G.g ? 1 : ms / 1000, ph = G.g ? G.g.ph : 'home'; cx.setTransform(DPR, 0, 0, DPR, 0, 0); cx.clearRect(0, 0, Gfx.w, Gfx.h);
@@ -444,10 +444,14 @@ function render(ms) {
 function step() { const t = performance.now(), dt = Math.min(1.5, (t - last) / 1000); last = t; sim(dt); hostTick(); phaseCheck(); if (!G.host) pub(); Bits.step(Math.min(dt, .05)); return dt; }
 function frame(ms) {
   requestAnimationFrame(frame); const dt = step(); try { if (ms - uiT > 90) { uiT = ms; ui(); if (warm < SKINS.length && Armory.ready) icon(warm++); } render(ms); } catch (e) { console.error(e); }
-  if (dt > .2 || document.hidden) { slow = .016; quick = 0; return; } /* a gap from switching tabs is not a slow frame */
-  slow = lerp(slow, dt, .03); quick = slow < .018 ? quick + dt : 0;
-  if (slow > .034 && scale > .55 && ms > 4000) { scale *= .85; slow = .016; quick = 0; drops++; size(); render(ms); }
-  else if (scale < 1 && quick > 8 && drops < 4) { scale = Math.min(1, scale / .85); quick = 0; size(); render(ms); }
+  if (dt > .4 || document.hidden) { slow = .016; quick = 0; return; } /* a gap from switching tabs is not a slow frame */
+  /* keep it smooth: first a simpler look (LEVELS in gfx.js), then fewer pixels. When there is time to spare the other way round, but not back and forth for ever */
+  /* keep it smooth. When frames stay slow: first a simpler look (LEVELS in gfx.js), then fewer pixels. With time to spare the other way round, after a longer wait each time it had to go down.
+     A level the player chose stays as it is */
+  slow = lerp(slow, dt, .03); quick = slow < .0185 ? quick + dt : 0; if (Gfx.qualityPick !== 'auto') { if (scale < 1) { scale = 1; size(); render(ms); } return; }
+  if (ms < 4000) return; bad = slow > .024 ? bad + dt : 0; const other = () => { slow = .016; quick = bad = 0; size(); render(ms); };
+  if (bad > 1.5 && Gfx.shift(-1)) { drops++; other(); } else if (bad > 1.5 && slow > .034 && scale > .55) { scale *= .85; drops++; other(); }
+  else if (quick > 8 * 4 ** Math.max(0, drops - 1)) { quick = 0; if (scale < 1) { scale = Math.min(1, scale / .85); other(); } else if (Gfx.shift(1)) other(); }
 }
 setInterval(() => { if (performance.now() - last > 400 && !(document.hidden && solo())) step(); }, 250);
 /* a match against bots waits for you while the tab is in the background */

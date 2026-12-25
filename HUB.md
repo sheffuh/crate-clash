@@ -72,7 +72,7 @@ Hub.release(m);
 vehicles, balls and bullets. `Hub.sheet(title, html, click)` opens a panel. `Hub.onLeave(f)` runs when the player leaves the hub.
 
 `Hub.button({ id, label, key: 'KeyG', press, show })` adds a button beside "My skins" for while people walk around. Taken keys:
-WASD and arrows, Shift, Space, E, F, M, Z, X, and from `emotes.js` G, H and the number keys. `Hub.mode` is set while the player is seated, riding or playing something.
+WASD and arrows, Shift, Space, E, F, M, O, Z, X, and from `emotes.js` G, H and the number keys. `Hub.mode` is set while the player is seated, riding or playing something.
 
 To animate a whole body yourself, return `{ hide: true }` from `pose` and draw your own in `draw` (see `Hub.wear` below).
 
@@ -112,6 +112,17 @@ Everyone on the website shares one public hub (`Show.open` is true there), so th
 - Use `still` for what does not move, and few `ball`, `cyl` and `rbox`; `box` is by far the cheapest
 - Guns and crates are costly: at most about ten in sight. Check `Hub.near(x, z, 25)` and `Hub.inView(x, z, radius)` for small things
 - Heights up to 45 are allowed for flying
+- Everything together should stay under 400,000 triangles and 250 draw calls with ten people. `node test/speed.js crowd` counts it. Each shape name in sight is one draw call, colours are free
+- Bodies, pets and rides get simpler with distance and in crowds: `a.lod` is 0 near, 1 for simpler shapes and 2 for a plain body. `Gfx.crowd` people are drawn in full
+
+## Light and looks
+
+- `Gfx.light(x, y, z, colour, reach, strength)` is a lamp that lights the ground, walls and people. Inside `still` it stays on. Only the nearest few count at a time
+- `Gfx.cam.sky = { zen, hor, glow, light, amb, stars, night }` sets the sky and the light of an open place, `Gfx.cam.sun` where the sun is. Set `sky` to null for rooms
+- `'box@brick'` and `'cyl@grass'` are shapes with a surface. The surfaces are in `MATS` in `public/gfx.js`
+- A glow below zero, about -1, makes leaves and grass move in the wind. A glow above .15 shines softly around itself on the High level
+- `Gfx.sign(text, x, y, z, turn, height, colour, widest)` writes in the world, behind walls that are in front of it
+- `Gfx.ease(k)` is the share to move towards a goal this frame, the same speed at any frame rate. Use it instead of a fixed number in `lerp`
 
 ## Rides, items and the button bar
 
@@ -120,3 +131,4 @@ Everyone on the website shares one public hub (`Show.open` is true there), so th
 - `Hub.button` adds a button beside My skins while walking. Its R key is taken by rides
 - `Hub.wear('ride', ...)` in `garage.js` draws whatever people ride. A person on a ride has `a.rd`, its key
 - `public/play.js` is the match hall. People who watch a match have `v` and no `j` in their presence; `G.watch` is set on their page and `G.S.me` is empty, so a minigame must draw without it. One that shows a single player's view uses `S.me || S.eye || S.A[0]` and goes in `FOLLOW` in `main.js`
+- `public/menu.js` is the menu with rides and settings. `Menu.tab` adds a tab. Anything that turns the view by mouse or finger multiplies by `Settings.look(byTouch)` or `Settings.aim(byTouch, zoom)`, and `Settings.up` for up and down

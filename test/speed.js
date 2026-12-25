@@ -1,5 +1,6 @@
-/* node test/speed.js [draw|load|net]: how heavy the game is, in counts that do not depend on this computer. Run it alone.
+/* node test/speed.js [draw|crowd|load|net]: how heavy the game is, in counts that do not depend on this computer. Run it alone.
    draw  the hub with ten people: triangles, draw calls and data sent to the graphics card per frame, and the page's own work
+   crowd only the last part of draw: ten people at the garage, on foot and on the heaviest rides, then forty. About a minute
    load  the size of the page, and how long it takes to open on a slow phone connection
    net   what ten people cost the server: traffic, processor and memory
    A number after a dash is over its limit in LIMITS. There is no graphics card here, so frames per second are not measured. */
@@ -40,9 +41,9 @@ async function draw() {
     const keep = {}; for (const r of out.sort((a, b) => b.tris - a.tris)) if (!keep[r.group]) keep[r.group] = r; const types = {}; for (const r of out) if (!types[r.type]) types[r.type] = r; return { list: Object.values(types), keep };
   });
   if (extra.list.length) { console.log('\nHeaviest item of each kind (estimate)'); for (const r of extra.list) console.log(`  ${r.type.padEnd(12)} ${r.k.padEnd(28)} ${Math.round(r.tris)} triangles, ${r.parts} parts`); }
-  await A.evaluate(() => { FR.stop = true; }); await wait(100);
+  await A.evaluate(() => { if (Gfx.setQuality) { Gfx.setQuality('medium'); } FR.stop = true; }); await wait(100); /* what a phone starts with */
   const look = (n, x, z, yaw, group, rides) => A.evaluate(([n, x, z, yaw, group]) => {
-    const { me, people } = Show.state; Object.assign(me, { x, z, y: 0, vx: 0, vy: 0, vz: 0 }); Hub.view.yaw = yaw; Hub.view.pitch = .3; let i = 0; for (const a of people.values()) { const k = i++, r = 3 + (k % 3) * 2, t = yaw + ((k % 5) - 2) * .22, p = group ? [x + Math.sin(t) * r, 0, z + Math.cos(t) * r, yaw + Math.PI, .1, 0, 1] : [Math.sin(k) * 20, 0, Math.cos(k) * 20, 0, 0, 0, 1]; a.net = p; a.t = performance.now(); a.x = p[0]; a.y = 0; a.z = p[2]; a.ang = p[3]; }
+    const { me, people } = Show.state; Object.assign(me, { x, z, y: 0, vx: 0, vy: 0, vz: 0 }); Hub.view.yaw = yaw; Hub.view.pitch = .3; let i = 0; for (const a of people.values()) { const k = i++, r = 3 + (people.size > 9 ? (k / 5 | 0) * 2.2 : k % 3 * 2), t = yaw + ((k % 5) - 2) * .22, p = group ? [x + Math.sin(t) * r, 0, z + Math.cos(t) * r, yaw + Math.PI, .1, 0, 1] : [Math.sin(k) * 20, 0, Math.cos(k) * 20, 0, 0, 0, 1]; a.net = p; a.t = performance.now(); a.x = p[0]; a.y = 0; a.z = p[2]; a.ang = p[3]; }
     const T0 = [], add = {}; let base; for (let q = 0; q < n; q++) { for (const a of people.values()) a.t = performance.now(); if (q === (n > 3 ? 2 : n - 1)) base = { ...GPU }; if (n > 3 || q < n - 1 || 1) T0.push(FR.one()); } const f = n > 3 ? n - 2 : 1; for (const k of ['tris', 'shadow', 'calls', 'upload']) add[k] = (GPU[k] - base[k]) / f; const s = [...T0].sort((a, b) => a - b); return { ...add, js: s[s.length >> 1] };
   }, [n, x, z, yaw, group]);
   const hubby = await A.evaluate(() => typeof Hub !== 'undefined'); if (!hubby) { /* the hall before the hub */
@@ -50,10 +51,12 @@ async function draw() {
   const places = await A.evaluate(() => [['plaza', 0, 0], ['plaza edge', 0, 31], ...Hub.SIZE > 150 ? [['north street', -40, -150], ['bridge', 60, -165], ['elevated train', 150, 39], ['seaside', 150, 150], ['warehouses', -150, 150]] : [], ...Object.values(Hub.plots).filter(p => p.id !== 'stage').flatMap(p => { const a = p.at(0, p.d / 2 + 6), c = p.at(0, 0); return p.w > 10 ? [[p.id + ' gate', ...a], [p.id + ' inside', ...c]] : [[p.id, ...a]]; })]);
   const row = (l, r) => console.log(`  ${l.padEnd(30)} ${over(r.tris + r.shadow, 'tris').padStart(8)} triangles (${Math.round(r.shadow)} for shadows), ${over(r.calls, 'calls')} calls, ${over(r.upload / 1024, 'upload')} KB uploaded`);
   const scan = async (group, title) => { const all = []; for (const [n, x, z] of places) { let top = null; for (let k = 0; k < 8; k++) { const r = await look(3, x, z, k * Math.PI / 4, group); r.yaw = k * Math.PI / 4; if (!top || r.tris + r.shadow > top.tris + top.shadow) top = r; } all.push({ n, x, z, ...top }); } all.sort((a, b) => b.tris + b.shadow - a.tris - a.shadow); console.log('\n' + title + ', worst direction at each place'); for (const r of all) row(r.n, r); return all; };
-  await scan(false, 'Alone'); const top = (await scan(true, 'Ten people together, on foot'))[0], cdp = await A.context().newCDPSession(A), time = async l => { const w = await look(40, top.x, top.z, top.yaw, true); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); const s = await look(40, top.x, top.z, top.yaw, true); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }); row(l, w); console.log(`  ${''.padEnd(30)} page's own work ${over(w.js, 'js', 1)} ms a frame, ${s.js.toFixed(1)} ms with the processor slowed four times`); };
+  if (what !== 'crowd') await scan(false, 'Alone'); const gate = places.find(p => p[0] === 'garage gate'), top = what === 'crowd' ? { n: gate[0], x: gate[1], z: gate[2], yaw: Math.PI } : (await scan(true, 'Ten people together, on foot'))[0], cdp = await A.context().newCDPSession(A), time = async l => { const w = await look(40, top.x, top.z, top.yaw, true); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); const s = await look(40, top.x, top.z, top.yaw, true); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }); row(l, w); console.log(`  ${''.padEnd(30)} page's own work ${over(w.js, 'js', 1)} ms a frame, ${s.js.toFixed(1)} ms with the processor slowed four times`); };
   console.log('\nAt ' + top.n + ', the heaviest place'); await time('on foot'); if (process.env.SHOTS) { await A.screenshot({ path: process.env.SHOTS + '/speed-foot.png' }); }
   const K = extra.keep, share = o => Promise.all(bots.map(q => q.set(o))); if (K.pet) { await share({ xpt: K.pet.k }); await wait(400); await time('with pets'); }
   for (const r of extra.list.filter(r => r.group === 'ride')) { await share({ xride: r.k, xpt: K.pet ? K.pet.k : null }); await wait(400); await time('all on ' + r.k.split('/')[1] + (K.pet ? ' and pets' : '')); if (process.env.SHOTS) await A.screenshot({ path: process.env.SHOTS + '/speed-' + r.type + '.png' }); }
+  /* a full public hub: copies of the nine others, half of them on rides */
+  await A.evaluate(() => { const P = Show.state.people, l = [...P]; for (let i = 0; i < 30; i++) { const [k, a] = l[i % l.length], c = { ...a, id: 'copy' + i, c: i % 10, h: i % 7, sh: { ...a.sh } }; if (i % 2) delete c.sh.ride; P.set('copy' + i, c); } }); await time('forty people, half on rides');
   await b.close();
 }
 
@@ -82,4 +85,4 @@ async function net() {
   for (const q of rooms.flat()) q.ws.close(); await wait(1500); console.log(`  after everyone left: ${mem().toFixed(0)} MB`);
 }
 
-(async () => { for (const [n, f] of [['draw', draw], ['load', load], ['net', net]]) if (what === 'all' || what === n) await f(); process.exit(0); })().catch(e => { console.log('FAIL', e.stack || e.message); process.exit(1); });
+(async () => { for (const [n, f] of [['draw', draw], ['load', load], ['net', net]]) if (what === 'all' || what === n || what === 'crowd' && n === 'draw') await f(); process.exit(0); })().catch(e => { console.log('FAIL', e.stack || e.message); process.exit(1); });

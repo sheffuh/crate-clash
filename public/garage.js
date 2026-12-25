@@ -21,11 +21,14 @@
       },
       aim(me, v) {
         const a = Math.sin(v.yaw), b = Math.cos(v.yaw), c = Math.cos(v.pitch), u = Math.sin(v.pitch), far = (tallView() ? 7.4 : 6.6) + extra.dist + Math.min(2.5, Math.hypot(me.vx, me.vz) * .08), top = me.y + 1.7 + extra.up, eye = d => [me.x - a * c * d, Math.max(.4, top + u * d), me.z - b * c * d], k = Math.max(2.5, Hub.sight([me.x, top, me.z], eye(far)) * far);
-        dist = k < dist ? k : lerp(dist, k, .08); Object.assign(Gfx.cam, { eye: eye(dist), at: [me.x + a * 1.5, top, me.z + b * 1.5] });
+        dist = k < dist ? k : lerp(dist, k, Gfx.ease(.08)); Object.assign(Gfx.cam, { eye: eye(dist), at: [me.x + a * 1.5, top, me.z + b * 1.5] });
       },
       leave() { mode = null; me.rd = ''; me.rise = me.boost = me.brake = 0; Hub.share('ride', null); me.x += Math.cos(me.ang) * (extra.r + .4); me.z -= Math.sin(me.ang) * (extra.r + .4); me.vx = me.vz = 0; me.on = false; Hub.collide(me); }
     });
   }
+  /* the menu (menu.js) can start a ride, and picking another one while riding swaps it on the spot */
+  Riding.hub = { on: () => !!mode, toggle: ride };
+  Items.on(() => { if (!mode) return; const it = Items.active('ride'), me = Hub.me; if (it && it.key === me.rd) return; const { x, y, z, ang } = me, { yaw: a, pitch } = Hub.view; Hub.release(mode); if (!it) return; Object.assign(me, { x, y, z, ang }); Object.assign(Hub.view, { yaw: a, pitch }); ride(); Hub.collide(me); });
   /* what others share is checked before it is drawn */
   Hub.wear('ride', { step(a, v, dt) { a.rd = Riding.clean(v); a.rdt = dt; }, draw(a, v, tm) { if (a.rd) Riding.paint(a, tm, a.rdt || .016); }, pose: a => a.rd ? { hide: true } : null });
   Hub.button({ id: 'ride', label: () => Items.active('ride') ? 'Ride (R)'.slice(0, touch ? 4 : 8) : 'Rides', key: 'KeyR', press: ride });
