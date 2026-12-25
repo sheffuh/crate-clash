@@ -12,7 +12,7 @@ const { open, page } = require('./run.js'); let bad = 0; const ok = (v, t) => { 
     ok(await A.evaluate(id => Casino.open && document.querySelector('#casinotabs [aria-pressed=true]').dataset.tab === id, id), 'the ' + id + ' stand opens ' + id); ok(await sees(1), 'the friend sees it'); await A.keyboard.press('Escape'); await ms(900);
   }
   ok(await A.evaluate(() => Show.on && !Casino.open) && await sees(0), 'closing goes back to the hub');
-  await A.evaluate(() => { Shop.earn(5000); Casino.show('crash'); }); await A.click('[data-mode=coins]').catch(() => { }); await A.fill('#stakecoins', '4000'); await A.fill('#autoat', '1.2'); await A.click('[data-act=go]'); await A.evaluate(() => { const s = JSON.parse(localStorage.ccCasino); s.open.crash.end = 50; localStorage.ccCasino = JSON.stringify(s); }); await A.waitForSelector('.outcome.gain', { timeout: 9000 }); await ms(500);
+  await A.evaluate(() => { Shop.earn(5000); Casino.show('crash'); }); await A.click('[data-alone="1"]'); await A.click('[data-mode=coins]').catch(() => { }); await A.fill('#stakecoins', '4000'); await A.fill('#autoat', '1.2'); await A.click('[data-act=go]'); await A.evaluate(() => { const s = JSON.parse(localStorage.ccCasino); s.open.crash.end = 50; localStorage.ccCasino = JSON.stringify(s); }); await A.waitForSelector('.outcome.gain', { timeout: 9000 }); await ms(500);
   ok((await B.textContent('#toast')).includes('Ann won $80.00 at crash'), 'a friend hears about a good win');
   await A.keyboard.down('w'); await ms(300); const at = await A.evaluate(() => [Hub.me.x, Hub.me.z].join()); await ms(500); ok(at === await A.evaluate(() => [Hub.me.x, Hub.me.z].join()), 'keys typed in the casino do not walk'); await A.keyboard.up('w');
   await b.close(); process.exit(bad);

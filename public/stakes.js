@@ -5,7 +5,7 @@
    the most valuable that fit) with whatever is left over in coins, at the case shop's rate of 10 coins a dollar. */
 'use strict';
 const Stakes = (() => {
-  const RATE = 10, MOST = 3, MAX_SKINS = 10, MIN_COINS = 10, MAX_COINS = 1e6;
+  const RATE = 10, MOST = 10, MAX_SKINS = 10, MIN_COINS = 10, MAX_COINS = 1e6;
   const GUNS = new Set(['pistol', 'revolver', 'handcannon', 'smg', 'shotgun', 'carbine', 'rifle', 'sniper', 'karambit', 'knife', 'butterfly', 'bowie', 'dagger']);
   const cents = v => Math.round(v * 100) / 100, num = n => n.toLocaleString('en-US');
   /* a random number from 0 up to 1 that cannot be predicted from earlier ones */
@@ -22,6 +22,7 @@ const Stakes = (() => {
     SKINS.forEach((s, i) => { if (!GUNS.has(s[0]) || !BASE[s[6]] || isRuby(s)) return; const k = s[6], mul = k === KNIFE ? [1] : [...s[7]].map(c => CRATES[c] && CRATES[c][1]).filter(Boolean); if (!mul.length) return; WEAR.forEach((_, w) => { const q = k === KNIFE ? KNIFE_WEAR[w] : WEAR[w][1]; list.push({ s: i, k, w, lo: Math.ceil(BASE[k][0] * q * Math.min(...mul) * 100) / 100, hi: Math.floor(BASE[k][1] * q * Math.max(...mul) * 100) / 100 }); }); });
     return list;
   }
+  const cheapest = () => Math.min(...prices().map(p => p.lo));
   /* one skin worth as much as possible of v dollars, or null when v is less than the cheapest skin */
   function skinWorth(v, r = rnd) {
     const l = prices().filter(p => p.lo <= v); if (!l.length) return null; const best = Math.max(...l.map(p => Math.min(p.hi, v))), fit = l.filter(p => Math.min(p.hi, v) >= best * .97), p = fit[Math.floor(r() * fit.length)], s = SKINS[p.s];
@@ -60,11 +61,11 @@ const Stakes = (() => {
     const label = () => mode === 'skins' ? usd(dollars(skins())) : num(coins) + ' coins';
     /* while a bet is in play the panel stays as it was: the balance and the inventory would give the result away */
     function draw(locked) {
-      if (locked && el.innerHTML) { for (const e of el.querySelectorAll('button,input')) e.disabled = true; return; }
+      if (locked && el.innerHTML) { const h = el.querySelector('.have'); if (h) h.textContent = 'Your bet is in play.'; for (const e of el.querySelectorAll('button,input')) e.disabled = true; return; }
       const l = owned(); if (!mode) mode = l.length && !coinsOnly ? 'skins' : 'coins'; picked = picked.filter(id => l.some(i => i.id === id)); const d = locked ? 'disabled' : '', old = el.querySelector('ul'), top = old ? old.scrollTop : 0, a = el.contains(document.activeElement) && document.activeElement, f = a && (a.dataset.pick ? `[data-pick="${CSS.escape(a.dataset.pick)}"]` : a.dataset.mode ? `[data-mode="${a.dataset.mode}"]` : a.dataset.coin ? `[data-coin="${a.dataset.coin}"]` : a.tagName === 'INPUT' ? 'input' : '');
       el.innerHTML = `<h2>Your bet</h2>${coinsOnly ? '' : `<div class="seg" role="group" aria-label="Bet with">${[['skins', 'Skins'], ['coins', 'Coins']].map(([k, t]) => `<button data-mode="${k}" aria-pressed="${k === mode}" ${d}>${t}</button>`).join('')}</div>`}
-      ${mode === 'coins' ? `<label for="stakecoins">Coins to bet</label><input id="stakecoins" type="text" inputmode="numeric" autocomplete="off" value="${coins || ''}" ${d}><div class="quick">${[['half', 'Half'], ['double', 'Double'], ['max', 'All']].map(([k, t]) => `<button data-coin="${k}" ${d}>${t}</button>`).join('')}</div><p class="fine">You have ${num(Shop.coins)} coins. A coin bet pays coins.</p>`
-        : l.length ? `<p class="lead stakesum">${picked.length ? `${picked.length} of ${MAX_SKINS} picked, worth <b>${usd(dollars(skins()))}</b>` : 'Pick up to ' + MAX_SKINS + ' skins'}</p><ul>${l.slice(0, 200).map(i => `<li style="--c:${(RAR[i.k] || RAR[0])[1]}"><button data-pick="${esc(i.id)}" aria-pressed="${picked.includes(i.id)}" ${d}><img alt="" src="${iconURL(i.s)}"><b>${esc(SKINS[i.s][1])}</b><span>${usd(i.v)}</span></button></li>`).join('')}</ul><p class="fine">If you win, these come back and the profit is paid in new skins, with any small change in coins.</p>`
+      ${mode === 'coins' ? `<label for="stakecoins">Coins to bet</label><input id="stakecoins" type="text" inputmode="numeric" autocomplete="off" value="${coins || ''}" ${d}><div class="quick">${[['half', 'Half'], ['double', 'Double'], ['max', 'All']].map(([k, t]) => `<button data-coin="${k}" ${d}>${t}</button>`).join('')}</div><p class="fine have">You have ${num(Shop.coins)} coins. A coin bet pays coins.</p>`
+        : l.length ? `<p class="lead stakesum">${picked.length ? `${picked.length} of ${MAX_SKINS} picked, worth <b>${usd(dollars(skins()))}</b>` : 'Pick up to ' + MAX_SKINS + ' skins'}</p><ul>${l.slice(0, 200).map(i => `<li style="--c:${(RAR[i.k] || RAR[0])[1]}"><button data-pick="${esc(i.id)}" aria-pressed="${picked.includes(i.id)}" ${d}><img alt="" src="${iconURL(i.s)}"><b>${esc(SKINS[i.s][1])}</b><span>${usd(i.v)}</span></button></li>`).join('')}</ul><p class="fine">If you win, these come back and the profit is paid on top in new skins. What is left over is paid in coins, and so is all of a profit below ${usd(cheapest())}, the cheapest skin there is.</p>`
           : `<p class="lead">You have no skins to bet yet. Win a round in a match, open a case, or bet coins.</p>`}`;
       const n = el.querySelector('ul'); if (n) n.scrollTop = top; const e = f && el.querySelector(f); if (e && !e.disabled) { e.focus({ preventScroll: true }); if (e.tagName === 'INPUT') e.setSelectionRange(9, 9); }
     }

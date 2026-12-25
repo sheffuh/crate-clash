@@ -1,7 +1,7 @@
 /* Crate Clash server: hands out the game's files and runs its rooms. In a room, every player's state is passed on to
    the others. Nothing is stored, so a restart only means that everyone's page connects again by itself. */
 'use strict';
-const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto'), { WebSocketServer } = require('ws'), swap = require('./swap.js'), poker = require('./poker.js');
+const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto'), { WebSocketServer } = require('ws'), swap = require('./swap.js'), poker = require('./poker.js'), casino = require('./casino.js');
 
 const PORT = process.env.PORT || 3000, MAX_PEOPLE = 14, MAX_WATCH = 8, SLOW = 200, MAX_ROOMS = 200, MAX_BYTES = 8192, TICK = 50, QUIET = 25000;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
@@ -42,6 +42,7 @@ server.on('upgrade', (q, sock, head) => {
   let u, from = ''; try { u = new URL(q.url, 'http://x'); from = new URL(q.headers.origin).host; } catch { return no(400, 'Bad Request'); }
   if (u.pathname === '/swap') return from === q.headers.host ? swap.upgrade(q, sock, head) : no(403, 'Forbidden'); /* trades and wagers, see swap.js */
   if (u.pathname === '/poker') return from === q.headers.host ? poker.upgrade(q, sock, head) : no(403, 'Forbidden'); /* the poker tables, see poker.js */
+  if (u.pathname === '/casino') return from === q.headers.host ? casino.upgrade(q, sock, head) : no(403, 'Forbidden'); /* the shared casino tables, see casino.js */
   if (u.pathname === '/friends') return from === q.headers.host ? sockets.handleUpgrade(q, sock, head, friends.enter) : no(403, 'Forbidden');
   const name = (/^\/room\/([a-z0-9][a-z0-9_.-]{0,47})$/.exec(u.pathname) || [])[1], id = u.searchParams.get('id') || '', key = u.searchParams.get('key') || '';
   if (!name || !/^[a-z0-9]{16}$/.test(id) || !/^[a-z0-9]{16}$/.test(key)) return no(400, 'Bad Request');
@@ -88,4 +89,4 @@ function pass(r, out, watching) {
 setInterval(() => { const t = Date.now(); for (const r of [...rooms.values()]) for (const [id, p] of [...r.people]) { p.n = 0; if (t - p.heard > QUIET) { p.ws.terminate(); if (r.people.get(id) === p) r.open ? r.leave(id) : leave(r, id); } } }, 5000).unref();
 
 server.listen(PORT, '0.0.0.0', () => console.log('Crate Clash is running on port ' + PORT));
-process.on('SIGTERM', () => { swap.close(); poker.close(); for (const ws of sockets.clients) ws.close(1012, 'restarting'); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref(); });
+process.on('SIGTERM', () => { swap.close(); poker.close(); casino.close(); for (const ws of sockets.clients) ws.close(1012, 'restarting'); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref(); });
