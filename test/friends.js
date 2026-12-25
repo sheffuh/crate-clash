@@ -1,6 +1,6 @@
 /* node friends.js: separate browsers. Friend requests, who is online, joining and inviting from the list, going from a match
    room to the hub and back without a code, hiding, removing, and a server restart */
-const { open, page } = require('./run.js'); let bad = 0; const ok = (c, l) => { console.log(c ? 'ok  ' : 'FAIL', l); if (!c) bad++; }, dir = process.env.SHOTS;
+const { open, page, srv } = require('./run.js'); let bad = 0; const ok = (c, l) => { console.log(c ? 'ok  ' : 'FAIL', l); if (!c) bad++; }, dir = process.env.SHOTS;
 (async () => {
   const { b } = await open(), P = []; for (const n of ['Ann', 'Bo', 'Cy']) { const x = await b.newContext({ viewport: { width: n === 'Cy' ? 390 : 1100, height: 720 }, hasTouch: n === 'Cy' }); await x.addInitScript(() => { const r = window.requestAnimationFrame; window.requestAnimationFrame = f => setTimeout(() => r(f), 150); }); const p = await page(x, n); await p.fill('#nick', n); P.push(p); }
   const [A, B, C] = P, ms = t => A.waitForTimeout(t), till = (p, f, a) => p.waitForFunction(f, a, { timeout: 15000, polling: 100 }).then(() => true, () => false), shot = async (p, n) => dir && p.screenshot({ path: `${dir}/${n}.png` });
@@ -32,5 +32,7 @@ const { open, page } = require('./run.js'); let bad = 0; const ok = (c, l) => { 
   await shot(A, 'list'); const row = A.locator('#frl [data-fr=drop][aria-label="Remove Bo"]'); await row.click(); await row.click(); ok(await till(B, () => Friends.state.online.size === 0) && await A.evaluate(() => Friends.state.asks.size === 0 && Friends.state.my.l.length === 1), 'removing works for both and does not come back as a request');
   const fake = await A.evaluate(c => new Promise(f => { const w = new WebSocket(`ws://${location.host}/friends`); w.onopen = () => w.send(JSON.stringify({ hi: 'a'.repeat(32), code: c, fr: [c] })); w.onmessage = e => { w.close(); f(JSON.parse(e.data).me); }; }), cc); ok(fake !== cc && /^.{10}$/.test(fake), 'nobody can claim another code');
   await C.reload(); ok(await till(C, () => window.Friends && Friends.state.online.size === 1) && await C.evaluate(() => Friends.state.my.code) === cc, 'the list and code survive a reload');
+  srv.kill(); await till(A, () => !Friends.state.up); const s2 = require('child_process').spawn('node', [require('path').join(__dirname, '../server.js')], { env: { ...process.env, PORT: process.env.PORT || 8123 }, stdio: 'ignore' }); process.on('exit', () => s2.kill());
+  ok(await till(A, () => Friends.state.up && Friends.state.online.size === 1), 'a server restart loses nothing');
   console.log(bad ? bad + ' FAILED' : 'ALL OK'); await b.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('FAIL', e.message); process.exit(1); });
