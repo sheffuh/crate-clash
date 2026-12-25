@@ -122,13 +122,13 @@ const Hub = window.Hub = (() => {
     const D = Gfx.draw, parts = []; const bake = (x, z, r, far, f) => parts.push({ x, z, r, far, b: Gfx.bake(f) });
     bake(0, 0, 999, 999, () => {
       /* round floors, top one first: what lies under another is then skipped instead of being shaded twice. [diameter, height, colour, glow] */
-      for (const [w, y, c, e] of [[29, .11, '#2f353c'], [30, .1, '#4a525b'], [34.2, .09, '#454d56'], [34.6, .088, '#d98a1f', .7], [ROAD[0] * 2 - 1.6, .07, '#3c434b'], [ROAD[0] * 2, .05, '#6a7178'], [ROAD[1] * 2, .03, '#24282e'], [ROAD[1] * 2 + 3, .01, '#6a7178'], [340, -.05, '#33483a']]) D('cyl', T(0, y - .25, 0, w, .5, w), c, e);
+      for (const [w, y, c, e] of [[29, .05, '#2f353c'], [30, .035, '#4a525b'], [34.2, .02, '#454d56'], [34.7, 0, '#d98a1f', .7], [ROAD[0] * 2 - 1.6, -.02, '#3c434b'], [ROAD[0] * 2, -.04, '#6a7178'], [ROAD[1] * 2, -.06, '#24282e'], [ROAD[1] * 2 + 3, -.08, '#6a7178'], [340, -.13, '#33483a']]) D('cyl', T(0, y - .25, 0, w, .5, w), c, e);
       for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; D('box', T(Math.sin(a) * 78, -.235, Math.cos(a) * 78, 9, .5, 62, a), '#24282e'); }
       for (const p of Object.values(plots)) if (p.w > 10 && p.id !== 'stage') { p.draw('box', 0, -.23, 0, p.w + .8, .5, p.d + .8, p.colour); p.draw('box', 0, -.21, 0, p.w, .5, p.d, '#3a4048'); }
       /* paving rings and spokes, and a crossing where each path meets the road */
-      for (let i = 0; i < 24; i++) { const a = (i + .5) / 24 * TAU; D('box', T(Math.sin(a) * 25, .076, Math.cos(a) * 25, .08, .01, 17, a), i % 2 ? '#565f69' : '#c98a3a', i % 2 ? 0 : .5); }
-      for (let i = 0; i < 4; i++) for (let k = -4; k <= 4; k++) { const a = i * Math.PI / 2, s = Math.sin(a), c = Math.cos(a); D('box', T(41 * s + k * c, .036, 41 * c - k * s, .5, .02, 9.5, a), '#c9ced2', .1); }
-      for (let i = 0; i < 48; i++) { const a = i / 48 * TAU, r = (ROAD[0] + ROAD[1]) / 2; D('box', T(Math.sin(a) * r, .035, Math.cos(a) * r, .22, .02, 2.4, a + Math.PI / 2), '#d8c88a', .3); }
+      for (let i = 0; i < 24; i++) { const a = (i + .5) / 24 * TAU; D('box', T(Math.sin(a) * 25.7, -.002, Math.cos(a) * 25.7, .1, .01, 16, a), i % 2 ? '#565f69' : '#c98a3a', i % 2 ? 0 : .5); }
+      for (let i = 0; i < 4; i++) for (let k = -4; k <= 4; k++) { const a = i * Math.PI / 2, s = Math.sin(a), c = Math.cos(a); D('box', T(41 * s + k * c, -.04, 41 * c - k * s, .5, .02, 9.5, a), '#c9ced2', .1); }
+      for (let i = 0; i < 48; i++) { const a = i / 48 * TAU, r = (ROAD[0] + ROAD[1]) / 2; D('box', T(Math.sin(a) * r, -.04, Math.cos(a) * r, .22, .02, 2.4, a + Math.PI / 2), '#d8c88a', .3); }
       for (const [x, z, w, d] of [[0, -SIZE - .5, SIZE * 2 + 2, 1], [0, SIZE + .5, SIZE * 2 + 2, 1], [-SIZE - .5, 0, 1, SIZE * 2], [SIZE + .5, 0, 1, SIZE * 2]]) { D('box', T(x, 1.6, z, w, 3.2, d), '#3a4350'); D('box', T(x, 3.3, z, w + .2, .16, d + .2), '#d98a1f', .8); }
     });
     for (const q of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) bake(q[0] * 60, q[1] * 60, 62, 115, () => { for (const [x, z, k] of TREES) if (x * q[0] >= 0 && z * q[1] >= 0) tree(x, z, k); for (const [x, z] of LAMPS) if (x * q[0] >= 0 && z * q[1] >= 0) lamp(x, z);
