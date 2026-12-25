@@ -200,6 +200,7 @@ function judge(t) {
   if (t > 3) for (const a of G.S.A) if (!a.bot && !a.me && !a.done && (!a.seen || performance.now() - a.nt > 4000)) { a.bot = true; const p = G.room && G.room.peers().find(q => q.peer === a.id), m = p && p.presence.m; a.quiet = m && m.k === G.S.key && m.t || -1; toast(a.n + ' went quiet, a bot is filling in'); }
   const S = G.S, d = S.def, A = S.A, live = A.filter(a => !a.done); let end = t > d.dur + (d.surv ? 0 : .7);
   if (d.surv && t > 1) { if (live.length <= 1) end = true; else if (!live.some(a => !a.bot)) { S.dull = S.dull || t; if (t - S.dull > 4) end = true; } }
+  if (d.ended && d.ended(S, t)) end = true; /* a minigame may finish before its time is up */
   if (!end) { S.endT = 0; return; } S.endT = S.endT || t; if (t - S.endT < .9) return;
   /* once every person is out the round is cut short, and the remaining bots get a skill-weighted finish time */
   const sc = A.map(a => d.surv && !a.done ? (S.dull && live.length > 1 ? Math.round((t + (.3 + a.sk) * a.r() * 14) * 10) / 10 : 999) : Math.round(a.score * 1000) / 1000), rk = ranks(sc, G.g.rd); setPh('res', { sc, W: [...G.g.W, rk[0]] });
@@ -327,7 +328,7 @@ function drawPlay(tm) {
   } else d.draw2(cx, tv, S, W, Hh);
   if (intro) return;
   if (t < 0) txt(cx, Math.ceil(-t), W / 2, Hh * .45, 130 * (1 + (Math.ceil(-t) + t) * -.25), SUN, INK); else if (t < .7) txt(cx, 'Go!', W / 2, Hh * .45, 120, SUN, INK);
-  if (S.me && S.me.done && d.surv && G.g.ph === 'play') txt(cx, 'You are out', W / 2, Hh - 40, 28, CORAL, 1); if (!S.me) txt(cx, ['safe', 'odd', 'draw'].includes(d.id) ? 'Watching ' + S.A[0].n : 'Spectating', W / 2, Hh - 15, 16, INK, 1);
+  if (S.me && S.me.done && d.surv && G.g.ph === 'play') txt(cx, 'You are out', W / 2, Hh - 40, 28, CORAL, 1); if (!S.me) txt(cx, ['safe', 'odd', 'draw'].includes(d.id) ? 'Watching ' + S.A[0].n : 'Spectating', W / 2, d.id === 'quiz' ? S.top + 8 : Hh - 15, 16, INK, 1);
   if (touch && S.me && !S.me.done && d.kind === '3D') { const j = In.joy || [84, Hh - 96]; cx.globalAlpha = In.joy ? .75 : .45; disc(cx, j[0], j[1], 52, INK); disc(cx, j[0] + In.jx * 34, j[1] + In.jz * 34, 25, CREAM); const bx = W - 72, by = Hh - 88, wait = d.id === 'bump' && S.me.cd > 0; disc(cx, bx, by, 48, INK); disc(cx, bx, by, 42, wait ? '#8b7a92' : CORAL); txt(cx, d.act, bx, by, 20, '#fff'); cx.globalAlpha = 1; }
 }
 let touch = matchMedia('(pointer:coarse)').matches; addEventListener('pointerdown', e => { touch = e.pointerType !== 'mouse'; }, true);
