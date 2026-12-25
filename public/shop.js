@@ -150,5 +150,5 @@ const Shop = (() => {
       cases or the id of a hub case, and saves what was in it, returning { c, d: the item, id: its place in the inventory }, or null */
   const spend = n => { n = Math.ceil(n); load(); if (!(n >= 0) || S.coins < n) return false; S.coins -= n; save(); return true; };
   const buyCase = take;
-  return { show, get coins() { return load().coins; }, price, HARD, open1, take, title, earn, spend, buyCase };
+  return { show, get coins() { return load().coins; }, worth, price, HARD, open1, take, title, earn, spend, buyCase };
 })();

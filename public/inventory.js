@@ -104,6 +104,8 @@ const Inventory = (() => {
     if (write({ ...o, l: [...o.l, ...(own ? h.out : []), ...add], h: o.h.filter(q => q !== h), x: [...o.x, { d, r: res, t }].slice(-100) })) return add; write(o); return null;
   }
   const holds = () => fresh().h, closed = () => fresh().x.filter(x => Date.now() - x.t < 4 * 864e5);
-  return { home, open, all, add, remove, hold: setAside, settle, holds, closed, face: faceHTML, count: () => fresh().l.length, CAP };
+  /* puts back a skin that remove() returned, with the same id and in its old place, so it stays on its owner's stand. Null if it could not be saved */
+  function restore(q) { const { s, ...i } = q, o = fresh(); if (!fine(i)) return null; if (o.l.some(x => x.id === i.id)) return { ...i }; const n = o.l.findIndex(x => x.t > i.t), l = [...o.l]; l.splice(n < 0 ? l.length : n, 0, i); if (write({ l: trim(l), d: o.d })) return { ...i }; write(o); return null; }
+  return { home, open, all, add, remove, restore, hold: setAside, settle, holds, closed, face: faceHTML, count: () => fresh().l.length, CAP };
 })();
 ui(true); /* the home screen was first drawn before this file loaded */
