@@ -107,6 +107,8 @@ Strangers meet there, so there is no text chat, and the worst words are kept out
 
 You can also trade skins (both sides must confirm), add friends and invite them, react to openings with emoji, dance, and dap up another player.
 
+**Finding your way:** the map (M, or a tap on the small round map) has a marker for every area, for the hub alone or with Brooklyn around it. Pick a place or a friend and choose **Guide me there** or **Go there now**. While you are guided, yellow arrows on the ground and a line on the maps show the way by road, and the compass at the top of the screen shows the direction and the metres left. The compass also carries a marker for every area around you. All of it works on foot and on a ride, in the hub and in Brooklyn.
+
 The hub has its own day of 14 minutes, from noon through sunset to night, and everybody sees the same sky. At night the streetlights and windows come on. A coloured beam stands over the entrance of every section, neon signs with pictures carry the names, and signposts on the plaza point the way. Walls, half walls and hedges divide the sections. Between them are an open-air gallery of framed skins, a fountain garden, billboards and murals. The arcade machines are only for show.
 
 ### Menu and settings
@@ -127,7 +129,7 @@ The **Menu** button is in the top row of every screen, and the O key opens it in
 | Drag the mouse, or Z and X | Look around |
 | E | Use what is in front of you |
 | F | Show off the skin in your hand |
-| M | Map |
+| M | Map: guide me to a place, or go straight there |
 | R | Get on or off your ride |
 | O | Menu: rides, character and settings |
 | G | Emotes |
@@ -198,6 +200,7 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `public/rules.js` | The text on each minigame's rules card |
 | `public/shop.js`, `inventory.js`, `items.js` | Coins and cases, saved skins, and items for the hub |
 | `public/menu.js` | The menu, with its rides and settings tabs. The top of the file explains how to add a tab |
+| `public/nav.js`, `public/nav.css` | The map, the small map, the compass and the way to a place |
 | `public/hub.js`, `public/showroom.js` | The hub's map, and walking around in it |
 | `public/props.js`, `public/scenery.js` | Trees, flowers, streetlights, cars and signs; the hub's sky, birds and balloons |
 | `public/decor.js` | Walls, hedges, framed skins, posters, murals and the pictures on the signs. `node test/decor.js` checks that nothing blocks the way |
