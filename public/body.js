@@ -72,7 +72,8 @@ const Body = (() => {
     function band(x0, x1, lo, up, z, n = 16, at = (x, y, z) => [x, y, z]) { const N = hi ? n : max(4, n >> 1), o = at((x0 + x1) / 2, 0, z), f = unit(sub(at((x0 + x1) / 2, 0, z - .01), o)); grid(N, 1, (u, v) => [...at(lerp(x0, x1, u), lerp(lo(u), up(u), v), z), ...f]); }
     return { grid, cut, band, hi, lock, tube, rbox, ball, wrap, sheet, lathe, pair, out };
   }
-  const shape = (name, f) => { const a = kit(true), b = kit(false); f(a); f(b); const v = a.out; v.low = b.out; Gfx.mesh(name, v); return name; };
+  const capePts = {}; /* the points of every cape, see flow() */
+  const shape = (name, f) => { const a = kit(true), b = kit(false); f(a); f(b); const v = a.out; v.low = b.out; if (/^(w\.|c\.cape)/.test(name)) capePts[name] = v; Gfx.mesh(name, v); return name; };
 
   /* ---------- the body ---------- */
   shape('b.torso', k => { const n = TORSO.length - 1, M = k.hi ? 18 : 8; k.wrap(0, 360, -.02, .46, 0, { nv: 9 }); k.lathe(0, 0, [[.42, .13], [.46, .095], [.58, .085]], 12); });
@@ -465,6 +466,100 @@ const Body = (() => {
   function clearArms(r, drop, kx) {
     r.arms.forEach((A, i) => { const s = Math.sign(A[0][0]) || 1, b = [...A[2]]; if (r.sit === 1) { /* by as much as the thighs are up, so sitting down stays one movement */ const [h, n] = r.legs[i] || r.legs[0], k = clamp(1 - (h[1] - n[1]) / .24, 0, 1); if (b[2] > .1) b[1] = lerp(b[1], max(b[1], drop ? .17 : .12), k * k); } else if (drop && b[1] < 0 && abs(b[2]) < .26) { const need = (.195 + drop[0] + (-b[1] - .02) * drop[1]) * kx + .075; if (s * b[0] < need && s * b[0] > .1) b[0] = s * min(need, .52); } if (b[0] !== A[2][0] || b[1] !== A[2][1]) { const n = arm(s, ...b); A[1] = n[1]; A[2] = n[2]; } });
   }
+  /* ---------- capes ----------
+     A cape near the camera is a net of points that hang from the shoulders: they have weight, air slows them down, threads hold them together, and the body, legs, arms, backpack
+     and floor push them away. The real cape is then laid over the net. Lengths are in the body's own size, with the axes of the world. Without r.id, or from further away, a cape is stiff */
+  const NU = 6, NV = 8, NP = (NU + 1) * (NV + 1), capes = new WeakMap(), nets = {}, laid = {}, CAP = { high: 8, medium: 4, low: 2 }; let reach = 14, busy = 0, beatT = 0;
+  const sheetAt = (n, s, t) => { const q = s * 2 - 1; return [q * lerp(.225, n.w, t), .44 - t * n.l, -.135 + q * q * .09 * (1 - t * .6) - t * .17 * n.l / .92]; };
+  /* the net for one cut: its size, where the points rest and the threads: [a, b, length, how stiff] */
+  function net(name) {
+    if (nets[name]) return nets[name]; const v = capePts[name], n = { l: 0, w: 0, links: [] }; for (let i = 0; i < v.length; i += 6) { n.l = max(n.l, .44 - v[i + 1]); n.w = max(n.w, abs(v[i])); }
+    n.rest = []; for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) n.rest.push(sheetAt(n, i / NU, j / NV)); const link = (a, b, k) => n.links.push([a, b, hypot(...sub(n.rest[a], n.rest[b])), k]), id = (i, j) => j * (NU + 1) + i;
+    for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { if (j) link(id(i, j - 1), id(i, j), 1); if (i && j) { link(id(i - 1, j), id(i, j), .9); link(id(i - 1, j - 1), id(i, j), .35); link(id(i, j - 1), id(i - 1, j), .35); } if (j > 1) link(id(i, j - 2), id(i, j), .12); if (i > 1 && j) link(id(i - 2, j), id(i, j), .1); }
+    n.far = n.rest.map((p, k) => hypot(...sub(p, n.rest[k % (NU + 1)])) * 1.02); return nets[name] = n;
+  }
+  /* a frame of three directions from the way across and the way down */
+  const frame = (a, b) => { const x = unit(a), n = unit(cross(x, b)); return [x, cross(n, x), n]; };
+  /* where every point of a cape's shape lies on the net: across, down, and its distance and normal in the frame there */
+  function lay(name, n) {
+    const key = name + '|' + n.l; if (laid[key]) return laid[key]; const v = capePts[name], seen = new Map(), pts = [], ix = new Uint16Array(v.length / 6);
+    for (let i = 0; i < v.length; i += 6) {
+      const k = v.slice(i, i + 6).map(q => Math.round(q * 1e4)).join(); let at = seen.get(k);
+      if (at === undefined) { const t = (.44 - v[i + 1]) / n.l, s = v[i] / lerp(.225, n.w, t) / 2 + .5, e = .01, F = frame(sub(sheetAt(n, s + e, t), sheetAt(n, s - e, t)), sub(sheetAt(n, s, t + e), sheetAt(n, s, t - e))), o = sub(v.slice(i, i + 3), sheetAt(n, s, t)), m = v.slice(i + 3, i + 6); pts.push([s, t, ...F.map(f => dot(f, o)), ...F.map(f => dot(f, m))]); seen.set(k, at = pts.length - 1); }
+      ix[i / 6] = at;
+    }
+    return laid[key] = { pts: new Float32Array(pts.flat()), n: pts.length, ix, buf: new Float32Array(v.length), tmp: new Float32Array(pts.length * 6) };
+  }
+  const slow = matchMedia('(prefers-reduced-motion:reduce)');
+  /* moves the cape of r.id on to now. c: { bag, back: how far clothes stand off the back, drop and hung: see hang() }. Returns a function that draws one shape on it, or null */
+  function flow(r, U, B, name, tm, c) {
+    const now = performance.now() / 1000; if (now - beatT > .004) { const most = CAP[Gfx.quality] || 2; reach = busy > most ? max(3, reach * .93) : min(14, reach * 1.02); busy = 0; beatT = now; }
+    if (!r.id || Gfx.coarse || Gfx.far || slow.matches) return null; const e = Gfx.cam.eye, dd = hypot(U[12] - e[0], U[13] - e[1], U[14] - e[2]); if (dd > 14) return null; if (dd > reach) { if (dd < reach * 1.1) busy += .01; return null; } busy++;
+    const sc = hypot(U[0], U[1], U[2]) || 1, n = net(name), M = Float64Array.from(U, (v, i) => i < 12 || i === 15 ? v / (i === 15 ? 1 : sc) : v / sc), out = (x, y, z) => [M[0] * x + M[4] * y + M[8] * z + M[12], M[1] * x + M[5] * y + M[9] * z + M[13], M[2] * x + M[6] * y + M[10] * z + M[14]];
+    const held = c.bag ? Math.ceil(.46 / n.l * NV) : 0, pin = []; for (let k = 0; k < (held + 1) * (NU + 1) && k < NP; k++) { const [x, y, z] = n.rest[k]; pin.push(out(x, y, held ? min(z - .02, -behind(x, y, c)) : z - c.back)); }
+    let q = capes.get(r.id); const dt = q ? now - q.t : 9, mid = pin[NU >> 1], go = q ? sub(mid, q.pin[NU >> 1]) : [0, 0, 0], v = hypot(...go) / max(dt, .001);
+    if (!q || q.name !== name || q.held !== held || dt > .4 || hypot(...go) > 3) { capes.set(r.id, q = { name, held, t: now, pin, h: 1 / 60, p: new Float64Array(NP * 3), o: new Float64Array(NP * 3), v: 0, seed: (B[12] * 7 + B[14] * 3) % 6 }); n.rest.forEach(([x, y, z], k) => { const w = k < pin.length ? pin[k] : out(x, y, z - c.back); q.p.set(w, k * 3); q.o.set(w, k * 3); }); for (let i = 0; i < 20; i++) step(q, n, pin, 1 / 60, tm, r, M, c); }
+    else if (dt > .002) {
+      /* someone on a fast ride: only so much of the speed reaches the cape */
+      if (v > 7) { const k = 1 - 7 / v; for (let i = 0; i < NP * 3; i++) { q.p[i] += go[i % 3] * k; q.o[i] += go[i % 3] * k; } }
+      q.v += (min(v, 7) - q.v) * (1 - Math.exp(-6 * dt)); const steps = min(4, Math.ceil(dt * 62)), h = min(dt / steps, 1 / 40), was = q.pin; for (let i = 1; i <= steps; i++) step(q, n, i === steps ? pin : pin.map((p, k) => p.map((a, d) => lerp(was[k][d] + (v > 7 ? go[d] * (1 - 7 / v) : 0), a, i / steps))), h, tm, r, M, c);
+      q.pin = pin; q.t = now;
+    }
+    if (!(abs(q.p[NP * 3 - 1]) < 1e6)) { capes.delete(r.id); return null; }
+    /* twice as many points, on smooth curves through the net, with a frame at each */
+    const W = NU * 2 + 1, H = NV * 2 + 1, O = [M[12], M[13], M[14]], g = fine, curve = (at, i, m) => { if (!(i & 1)) return at(i >> 1); const a = i >> 1, p = at(max(0, a - 1)), x = at(a), y = at(a + 1), z = at(min(m, a + 2)); return x.map((w, d) => (9 * (w + y[d]) - p[d] - z[d]) / 16); };
+    const rows = []; for (let j = 0; j <= NV; j++) { const row = []; for (let i = 0; i < W; i++) row.push(curve(a => { const k = (j * (NU + 1) + a) * 3; return [q.p[k] - O[0], q.p[k + 1] - O[1], q.p[k + 2] - O[2]]; }, i, NU)); rows.push(row); }
+    const G = []; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) G.push(curve(a => rows[a][i], j, NV));
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = j * W + i, F = frame(sub(G[i < W - 1 ? k + 1 : k], G[i ? k - 1 : k]), sub(G[j < H - 1 ? k + W : k], G[j ? k - W : k])); g.set(G[k], k * 12); g.set(F[0], k * 12 + 3); g.set(F[1], k * 12 + 6); g.set(F[2], k * 12 + 9); }
+    const at = T(U[12], U[13], U[14], sc), b = new Float64Array(12);
+    return (mesh, col, em) => {
+      const l = lay(mesh, n), P = l.pts, X = l.tmp;
+      for (let i = 0; i < l.n; i++) {
+        const o = i * 8, s = P[o] * (W - 1), t = P[o + 1] * (H - 1), a = clamp(Math.floor(s), 0, W - 2), d = clamp(Math.floor(t), 0, H - 2), fs = s - a, ft = t - d, k = (d * W + a) * 12, w0 = (1 - fs) * (1 - ft), w1 = fs * (1 - ft), w2 = (1 - fs) * ft, w3 = fs * ft;
+        for (let e = 0; e < 12; e++) b[e] = g[k + e] * w0 + g[k + 12 + e] * w1 + g[k + W * 12 + e] * w2 + g[k + W * 12 + 12 + e] * w3;
+        for (let e = 0; e < 3; e++) { X[i * 6 + e] = b[e] + b[3 + e] * P[o + 2] + b[6 + e] * P[o + 3] + b[9 + e] * P[o + 4]; X[i * 6 + 3 + e] = b[3 + e] * P[o + 5] + b[6 + e] * P[o + 6] + b[9 + e] * P[o + 7]; }
+      }
+      const V = l.buf, ix = l.ix; for (let i = 0; i < ix.length; i++) { const f = ix[i] * 6, o = i * 6; for (let e = 0; e < 6; e++) V[o + e] = X[f + e]; } Gfx.draw(Gfx.cloth(V, ix.length), at, col, em);
+    };
+  }
+  const fine = new Float64Array((NU * 2 + 1) * (NV * 2 + 1) * 12);
+  /* how far behind the middle of the body its back is, clothes and all, at a place across and up */
+  function behind(x, y, c) {
+    let [w, d] = round(clamp(y, -.02, .46)); const down = -.02 - y; w += c.back + .03; d += c.back + .03; if (!c.drop && y < -.1) return -9;
+    if (c.drop && down > 0) { const g = c.drop[0] + min(down, c.drop[2]) * c.drop[1]; w = (w + g) * c.hung[0]; d = (d + g) * c.hung[1] - c.hung[2] * down; /* below the hem it may swing in again */ if (down > c.drop[2]) d -= (down - c.drop[2]) * 1.6; if (d <= 0) return -9; }
+    return abs(x) < w ? d * Math.pow(1 - Math.pow(abs(x) / w, 2.5), .4) : -9;
+  }
+  function step(q, n, pin, h, tm, r, M, c) {
+    const { p, o } = q, row = NU + 1, keep = Math.exp(-1.7 * h) * h / q.h, hh = h * h, first = pin.length; q.h = h;
+    for (let k = 0; k < NP; k++) {
+      const i = k * 3; if (k < first) { for (let d = 0; d < 3; d++) o[i + d] = p[i + d] = pin[k][d]; continue; }
+      /* weight, a light breeze and the flutter of cloth in moving air: waves that run down the cape */
+      const j = k / row | 0, a = k % row, wave = (.45 + q.v * 1.5) * sin(tm * (3 + q.v * 1.5) - j * .95 + a * .55 + q.seed) * j / NV, breeze = .35 * sin(tm * .7 + q.seed);
+      for (let d = 0; d < 3; d++) { const v = clamp((p[i + d] - o[i + d]) * keep, -.25, .25); o[i + d] = p[i + d]; p[i + d] += v + (-M[8 + d] * (wave + .3) + M[d] * breeze - (d === 1 ? 7 : 0)) * hh; }
+    }
+    const up = r.Up, legs = [], from = v => { const e = v.map((a, i) => a - up[12 + i]); return [0, 4, 8].map(i => up[i] * e[0] + up[i + 1] * e[1] + up[i + 2] * e[2]); };
+    for (const [a, j, b] of c.legs) { const A = from(a), J = from(j), F = from(b); legs.push([A, J, .13], [J, F, .125], [F, [F[0], F[1] - .06, F[2] + .06], .12]); } for (const [, j, b] of r.arms) legs.push([j, b, .1]);
+    for (let it = 0; it < 4; it++) {
+      for (const [a, b, len, k] of n.links) {
+        const A = a * 3, D = b * 3, fa = a < first, fb = b < first; if (fa && fb) continue; const x = p[D] - p[A], y = p[D + 1] - p[A + 1], z = p[D + 2] - p[A + 2], l = Math.sqrt(x * x + y * y + z * z) || 1e-6, m = (l - len) / l * k * (fa || fb ? 1 : .5);
+        if (!fa) { p[A] += x * m; p[A + 1] += y * m; p[A + 2] += z * m; } if (!fb) { p[D] -= x * m; p[D + 1] -= y * m; p[D + 2] -= z * m; }
+      }
+      if (it & 1) for (let k = first; k < NP; k++) {
+        const i = k * 3, a = k % row * 3; { const x = p[i] - p[a], y = p[i + 1] - p[a + 1], z = p[i + 2] - p[a + 2], l = Math.sqrt(x * x + y * y + z * z), m = n.far[k]; if (l > m) { p[i] = p[a] + x * m / l; p[i + 1] = p[a + 1] + y * m / l; p[i + 2] = p[a + 2] + z * m / l; } }
+        /* in the space of the torso, where the cape is always behind */
+        const X = p[i] - M[12], Y = p[i + 1] - M[13], Z = p[i + 2] - M[14]; let x = M[0] * X + M[1] * Y + M[2] * Z, y = M[4] * X + M[5] * Y + M[6] * Z, z = M[8] * X + M[9] * Y + M[10] * Z;
+        for (const [A, D, R] of legs) {
+          const ux = D[0] - A[0], uy = D[1] - A[1], uz = D[2] - A[2], t = clamp(((x - A[0]) * ux + (y - A[1]) * uy + (z - A[2]) * uz) / (ux * ux + uy * uy + uz * uz || 1), 0, 1), dx = x - A[0] - ux * t, dy = y - A[1] - uy * t, dz = z - A[2] - uz * t, l = dx * dx + dy * dy + dz * dz; if (l >= R * R) continue;
+          if (dz < 0) { const m = R / (Math.sqrt(l) || 1e-6); x += dx * (m - 1); y += dy * (m - 1); z += dz * (m - 1); } else z = A[2] + uz * t - Math.sqrt(max(0, R * R - dx * dx - dy * dy));
+        }
+        if (r.sit) y = max(y, -.09); const back = -behind(x, y, c); if (z > back) z = back; if (z > .02) z = .02;
+        if (c.bag && y > -.06 && z > -.5) y = -.06; y = min(y, .43 + max(0, -z - .45));
+        /* being pushed away adds hardly any speed, or the cape would jump */
+        const nx = M[0] * x + M[4] * y + M[8] * z + M[12], nz = M[2] * x + M[6] * y + M[10] * z + M[14]; let ny = M[1] * x + M[5] * y + M[9] * z + M[13]; if (!r.sit && ny < c.floor) ny = c.floor;
+        o[i] += (nx - p[i]) * .9; o[i + 1] += (ny - p[i + 1]) * .9; o[i + 2] += (nz - p[i + 2]) * .9; p[i] = nx; p[i + 1] = ny; p[i + 2] = nz;
+      }
+    }
+  }
   const FINE = /^(knot|buttons|chest|core|pocket|tie|lapel|straps|stripes|hem|spikes|vee|bow|back|fur)$/, BIG = /^(coat|robe|skirt|tutu|cape|capes|capep|flaps)_?$/;
   /* B: the ground under the feet, r: { Up: the hips as a matrix within B, arms, legs, sit, wind, bib: a team colour over the clothes }, ci: colour, look: see the top */
   function draw(B, r, ci, look, tm) {
@@ -485,13 +580,16 @@ const Body = (() => {
     /* a cape hangs still under a backpack, and both stay out of a car's seat */
     const seat = r.sit === 3, bag = !seat && L.bag, push = drop && !r.sit ? max(0, (.15 + drop[0] + (drop[2] - .02) * drop[1]) * hung[4] + .03 - .135 - .17 * min(1, (.44 + drop[2]) / .92)) / (.42 + min(drop[2], .48)) : 0, swing = Mat.mul(U, T(0, .42, F ? -.15 : -.1, 1, r.sit ? .62 : 1, 1, 0, max(push, bag ? .02 : (r.wind || 0) * .95 + sin(tm * 2.1) * .04)));
     const skirt = Mat.mul(U, lean(hung[0], hung[1], hung[2])), ties = Mat.mul(U, lean(1, 1, (hung[3] - 1) * .6));
+    const own = !seat && (L.cape ? 'w.' + L.cape.cut : F && F.parts.some(p => p[0] === 'cape') ? 'c.cape' : F && F.parts.some(p => p[0] === 'capep') ? 'c.capep' : 0), size = hypot(B[0], B[1], B[2]) || 1;
+    const moving = own ? flow(r, U, B, own, tm, { bag, back: F ? .035 : 0, drop: r.sit || !drop ? null : F.parts.some(p => p[0] === 'frill') ? [.05, 1.05, .34] : [drop[0], drop[1], drop[2] + .03], hung: [hung[0], hung[1], hung[2]], legs, floor: B[13] / size + .025 }) : null;
     if (F) for (const [m, q, g] of F.parts) {
       if (gone && FINE.test(m) || /^cape/.test(m) && (L.cape || seat) || r.sit && HANG.test(m) || (bag || L.cape) && /^(back|pack|jets1?)$/.test(m)) continue; Gfx.far = was || !BIG.test(m);
       const sway = /^cape/.test(m) ? swing : null;
+      if (sway && moving) { moving('c.' + m, tint(q, tm), g || 0); continue; }
       D('c.' + m, sway ? Mat.mul(sway, T(0, -.42, .1)) : HANG.test(m) ? skirt : m === 'knot' && !r.sit ? ties : m === 'knot' ? Mat.mul(U, T(0, .09, .02, 1, .35, 1)) : U, tint(q, tm), g || 0);
       if (SPLIT.test(m) && !r.sit) D('c.' + m + '_', skirt, tint(q, tm), g || 0);
     }
-    if (L.cape && !seat) { const C = L.cape, W = Mat.mul(swing, T(0, -.42, .1)); Gfx.far = was; D('w.' + C.cut, W, tint(C.c, tm), C.em || 0); Gfx.far = true; for (const [m, q, g, on] of C.parts) if (!gone && !(tiny && m === 'clasp') || !on) D((m === 'fur' ? 'c.' : 'w.') + m, on ? U : W, tint(q, tm), g || 0); }
+    if (L.cape && !seat) { const C = L.cape, W = Mat.mul(swing, T(0, -.42, .1)); Gfx.far = was; if (moving) moving('w.' + C.cut, tint(C.c, tm), C.em || 0); else D('w.' + C.cut, W, tint(C.c, tm), C.em || 0); Gfx.far = true; for (const [m, q, g, on] of C.parts) if (!gone && !(tiny && m === 'clasp') || !on) if (!on && moving) moving('w.' + m, tint(q, tm), g || 0); else D((m === 'fur' ? 'c.' : 'w.') + m, on ? U : W, tint(q, tm), g || 0); }
     if (bag) { const W = L.cape || F && F.parts.some(p => p[0] === 'cape') ? Mat.mul(U, T(0, 0, -.09)) : U; for (const [m, q, g] of bag) { Gfx.far = was || !/^(day|mini|guitar|shell|bear|cube|rocket|loud)$/.test(m); if (!(gone && /straps|mini1|day1|bear1|cube1|shell2/.test(m) || tiny && /pupil|buckle|bear2|eye2/.test(m))) D('p.' + m, m === 'straps' ? U : W, tint(q, tm), g || 0); } }
     Gfx.far = was; if (r.bib) D('b.torso', Mat.mul(U, T(0, -.01, 0, 1.14, 1.02, 1.2)), r.bib, .15);
     if (L.extra && L.extra.t) for (const [m, q, g, w] of L.extra.t) D('x.' + m, w === 1 ? Mat.mul(U, Mat.mul(T(0, .46, -.15, 1, 1, 1, 0, (r.wind || 0) * .9 + sin(tm * 3) * .07), T(0, -.46, .15))) : w === 2 ? Mat.mul(U, T(0, 0, 0, 1 + sin(tm * 2.4) * .05, 1, 1 - sin(tm * 2.4) * .12)) : bag && /blades/.test(m) ? Mat.mul(U, T(0, 0, L.cape ? -.26 : -.17)) : U, tint(q, tm), g || 0);
@@ -557,7 +655,7 @@ const Motion = (() => {
 /* With st.hold it returns the hand as a matrix, for heldGun in armory.js to put the gun or knife in, so it goes wherever the hand goes.
    st: run 0..1, air, sad, cheer, show (arms up, feet on the ground), hand 0..1 (the arm on +x up to the mouth), hold (something in the
    hand on -x; 2 aims it with both, also in the air), aim: how far up they point it, punch 1 the arm on +x, -1 the other (both: both arms), tilt, roll,
-   id: any object that stays with the person, for moving fluidly (see Motion),
+   id: any object that stays with the person, for moving fluidly (see Motion). cloth: the same, only for a cape that moves (see flow),
    far: drawn as six boxes, for people too far away to see more. sit: y is the seat, 1 on a chair, 2 astride a mount or a bike, 3 at the wheel; board: sideways on a skateboard */
 function drawChar(x, y, z, ang, ci, look, tm, st = {}, sc = 1) {
   if (st.far) { Body.far(x, y, z, ang, ci, look, tm, st, sc); return null; }
@@ -585,7 +683,7 @@ function drawChar(x, y, z, ang, ci, look, tm, st = {}, sc = 1) {
   const head0 = (st.sad ? .3 : -.04) - lean0 * .8, twist = st.punch && !st.both ? -.35 * st.punch : -sw * .15 * cz; if (q) q.sat = sit;
   const P = Motion.blend(q, [sit, air ? 1 : 0, st.board ? 1 : 0, up ? 1 : 0, st.hold || 0, st.sad ? 1 : 0, st.cheer ? 1 : 0, Math.sign(jab), (st.tilt || 0) < -1 ? 1 : 0].join(), [x, y, z, ang, st.tilt || 0, (st.roll || 0) - bank, head0, hip0, lean0, twist, cos(ph) * run * .035, sw * .12 + (q ? clamp(q.w * .05, -.35, .35) : 0), ...foot(1), ...foot(-1), ...a, ...b, hop]);
   const wind = max(run, air ? .5 : 0, st.board || sit === 2 ? .35 : 0), B = T(P[0], P[1] + P[28] * sc, P[2], sc, sc, sc, P[3], P[4], P[5]), hip = P[7], leg = (s, i) => Body.leg(s, 0, hip, 0, P[i], P[i + 1], P[i + 2], P[i + 3], P[i + 4]); if (q) q.wind += (wind - q.wind) * .15;
-  const right = Body.arm(-1, P[25], P[26], P[27]), U = Body.draw(B, { Up: T(0, hip, 0, 1, 1, 1, P[9], P[8], P[10]), legs: [leg(1, 12), leg(-1, 17)], arms: [Body.arm(1, P[22], P[23], P[24]), right], sit, wind: q ? q.wind : wind, bib: st.bib }, ci, look, tm);
+  const right = Body.arm(-1, P[25], P[26], P[27]), U = Body.draw(B, { Up: T(0, hip, 0, 1, 1, 1, P[9], P[8], P[10]), legs: [leg(1, 12), leg(-1, 17)], arms: [Body.arm(1, P[22], P[23], P[24]), right], sit, wind: q ? q.wind : wind, bib: st.bib, id: st.id || st.cloth }, ci, look, tm);
   drawHead(Mat.mul(U, T(0, Body.HEAD - (st.sad ? .05 : 0), st.sad ? .05 : 0, 1, 1, 1, P[11], P[6], 0)), ci, look, tm, st);
   return st.hold ? Body.grip(U, right) : null;
 }

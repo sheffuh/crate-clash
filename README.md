@@ -86,7 +86,7 @@ Everyone plays as a crate-headed character with a body, arms and legs. **Customi
 - **Hat**
 - **Player colour:** used for your name, stand, plain clothes and marks in minigames, so people can tell you apart. If two players in a match have the same one, the second gets the next free colour. In 3D minigames, a ring in this colour lies under everyone who picked their own skin colour
 
-Hair, clothes, accessories, glasses, capes, sneakers and backpacks come from cases. You can wear one of each at the same time, and other players see all of it in the lobby, matches, the hub and the 1v1 arena. The gun or knife you carry sits in your right hand and moves with it when you run, jump, sit or dance. Movement blends from one pose to the next: steps follow your speed, turns lean, landings bend the knees, and other players glide between network messages. If your device asks for reduced motion, poses change without blending.
+Hair, clothes, accessories, glasses, capes, sneakers and backpacks come from cases. Capes, and suits that have one, move like cloth when you run, turn, jump or ride. You can wear one of each at the same time, and other players see all of it in the lobby, matches, the hub and the 1v1 arena. The gun or knife you carry sits in your right hand and moves with it when you run, jump, sit or dance. Movement blends from one pose to the next: steps follow your speed, turns lean, landings bend the knees, and other players glide between network messages. If your device asks for reduced motion, poses change without blending.
 
 ## The hub
 

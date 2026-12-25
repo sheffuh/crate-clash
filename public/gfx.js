@@ -199,6 +199,12 @@ void main(){ vec2 q=u*.5+.5; vec3 c=texture(im,q).rgb, b=texture(bl,q).rgb; c=1.
   }
   const extra = {}; /* shapes other files add, kept so they can be made again after a lost context */
   function mesh(name, v) { if (v.low) mesh(name + '-', v.low); extra[name] = v; if (ok) { addMesh(name, v); gl.bindVertexArray(null); } }
+  /* a shape that is new every frame, such as a cape: n points of [x, y, z, normal], small ones around 0. Returns its name, for draw() in the same frame */
+  let cloths = 0;
+  function cloth(v, n, size = 1.4) {
+    if (!ok) return 'box'; const k = 'cloth' + cloths++; if (!extra[k]) mesh(k, [0, 0, 0, 0, 1, 0]); const m = meshes[k]; m.n = n; m.size = size;
+    gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bufferData(gl.ARRAY_BUFFER, v.subarray(0, n * 6), gl.DYNAMIC_DRAW); return k;
+  }
   function init(c) {
     canvas = c; gl = c.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
     if (!gl) return false;
@@ -367,9 +373,9 @@ void main(){ vec2 q=u*.5+.5; vec3 c=texture(im,q).rgb, b=texture(bl,q).rgb; c=1.
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.useProgram(progGlow.p); gl.uniformMatrix4fv(progGlow.u.VP, false, vp); gl.uniform3fv(progGlow.u.eye, cam.eye); gl.uniform1f(progGlow.u.tm, t); glows(progGlow.u);
     for (const l of layers) if (l.after) l.after({ vp, eye: cam.eye, dim: cam.dim, fog: cam.fog || [34, 95] }); /* see-through things, such as smoke */
     gl.depthMask(true); gl.disable(gl.BLEND); if (shiny) bloom();
-    for (const k in meshes) meshes[k].c = meshes[k].gc = meshes[k].fc = 0; for (const l of layers) l.clear();
+    for (const k in meshes) meshes[k].c = meshes[k].gc = meshes[k].fc = 0; cloths = 0; for (const l of layers) l.clear();
   }
-  return { layer(l) { layers.push(l); if (ok) l.setup(gl, prog); }, mesh, loft, get ok() { return ok; }, init, resize, draw, glow, bake, fuse, plain, batch, get far() { return far; }, set far(v) { far = v; }, flush, setCam, project, light, ease, setQuality, shift, get crowd() { return Q.crowd; }, get coarse() { return coarse; }, set coarse(v) { coarse = v; }, get quality() { return level; }, get qualityPick() { return pick; }, cam, get w() { return W; }, get h() { return H; } };
+  return { layer(l) { layers.push(l); if (ok) l.setup(gl, prog); }, mesh, cloth, loft, get ok() { return ok; }, init, resize, draw, glow, bake, fuse, plain, batch, get far() { return far; }, set far(v) { far = v; }, flush, setCam, project, light, ease, setQuality, shift, get crowd() { return Q.crowd; }, get coarse() { return coarse; }, set coarse(v) { coarse = v; }, get quality() { return level; }, get qualityPick() { return pick; }, cam, get w() { return W; }, get h() { return H; } };
 })();
 const T = Mat.trs;
 
