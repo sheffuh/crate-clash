@@ -16,6 +16,6 @@ const { open, page } = require('./run.js'); let bad = 0; const ok = (c, l) => { 
   /* draw every move at many moments with 2 and 10 players: page errors would be printed by run.js, thrown ones fail here */
   await A.evaluate(() => leave()); await A.click('[data-do=solo]'); await A.waitForTimeout(300);
   ok(await A.evaluate(() => { const g = G.g; for (const n of [2, 10]) { g.ph = 'lobby'; g.cf.fill = n; hostTick(); for (let m = 0; m < Finish.MOVES.length; m++) { let sd = 1; while (Finish.pick(sd, 0) !== m) sd++; Object.assign(g, { ph: 'res', seed: sd, rd: 0, W: [n - 1], sc: g.P.map(() => 1), n: g.n + 1 }); for (let t = 0; t < Finish.LEN; t += .3) { g.t0 = now() - t * 1000; phaseCheck(); render(performance.now()); } } } return true; }), 'every move draws with 2 and 10 players');
-  await A.evaluate(() => { G.g.t0 = now() - 500; G.g.n++; }); await A.keyboard.press('Space'); ok(await A.evaluate(() => !Finish.on() && G.g.ph === 'res' && phT() < Finish.LEN + .5), 'against bots, Space skips to the results');
+  /* drawing all of that can take longer than the results stay up */ await A.evaluate(() => { Object.assign(G.g, { ph: 'res', rd: 0, t0: now() - 500, n: G.g.n + 1 }); phaseCheck(); }); await A.keyboard.press('Space'); ok(await A.evaluate(() => !Finish.on() && G.g.ph === 'res' && phT() < Finish.LEN + .5), 'against bots, Space skips to the results');
   console.log(bad ? bad + ' FAILED' : 'ALL OK'); await b.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('FAIL', e.message); process.exit(1); });
