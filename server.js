@@ -34,7 +34,7 @@ function watches(p) { return p.state ? !!p.state.v && !p.state.j : p.watch; }
 /* what the hub shows about a match: whether it is running, the round, the minigame, and who plays */
 function live(r) {
   if (!r || r.open) return 0; const people = [...r.people.values()], h = people.find(p => p.state && obj(p.state.g)); if (!h) return 0; const g = h.state.g, int = (v, b) => Number.isInteger(v) && v >= 0 && v <= b ? v : 0;
-  return { ph: String(g.ph).slice(0, 6), rd: int(g.rd, 20), R: int(obj(g.cf) && g.cf.R, 20), mi: int(g.mi, 200), w: people.filter(watches).length, max: MAX_WATCH, P: (Array.isArray(g.P) ? g.P : []).slice(0, 10).filter(obj).map(p => [String(p.n).slice(0, 14), int(p.c, 30), int(p.h, 30), String(p.id).startsWith('bot:') ? 1 : 0]) };
+  return { ph: String(g.ph).slice(0, 6), rd: int(g.rd, 20), R: int(obj(g.cf) && g.cf.R, 20), mi: int(g.mi, 200), w: people.filter(watches).length, max: MAX_WATCH, P: (Array.isArray(g.P) ? g.P : []).slice(0, 10).filter(obj).map(p => [String(p.n).slice(0, 14), int(p.c, 30), int(p.h, 2097151), String(p.id).startsWith('bot:') ? 1 : 0]) };
 }
 
 server.on('upgrade', (q, sock, head) => {

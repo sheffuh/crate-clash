@@ -38,7 +38,7 @@
       buttons: [{ id: 'puff', label: () => active() ? 'Smoke' : 'Smokes', key: 'KeyC', press: puff }]
     });
   }
-  Hub.wear('sofa', { pose: () => ({ lift: .36, run: 0 }) });
+  Hub.wear('sofa', { pose: () => ({ lift: .36, sit: 1 }) });
   Hub.section('garden', {
     range: 58,
     setup(p) {

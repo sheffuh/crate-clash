@@ -250,6 +250,6 @@ if (typeof Hub !== 'undefined') {
     const o = table.other; if (ready && seat && table.me && !table.me.g && !table.me.ok && o && !o.tb.g && !o.tb.b) table.agree(); if (seat && !table.me) Hub.release(seat); if (watching >= 0) { const q = table.slot[watching]; if (!q.game && !q.seats.some(s => s)) Hub.release(); }
   }, 100);
   Hub.onLeave(() => { checked = false; });
-  Hub.wear(KEY, { pose: () => ({ lift: .3, run: 0, empty: true }) });
+  Hub.wear(KEY, { pose: () => ({ lift: .3, sit: 1, empty: true }) });
 }
 }

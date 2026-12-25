@@ -74,7 +74,7 @@ const Show = window.Show = (() => {
     for (const p of room.peers()) {
       if (p.sameTab) { mine = p.peer; continue; } const q = p.presence; if (!q.w || !wide && (!Number.isInteger(q.s) || !STANDS[q.s])) continue; here.add(p.peer);
       let a = people.get(p.peer); const isNew = !a; if (isNew) people.set(p.peer, a = { x: 0, y: 0, z: 0, ang: 0 });
-      a.n = String(q.n || 'Player').slice(0, 14); a.c = colour(q.c); a.h = clamp(q.h | 0, 0, 6); a.s = wide ? -1 : q.s; a.hid = hides(q.fc) || hides(q.sw); Hub._.unpack(a, q, p.peer);
+      a.n = String(q.n || 'Player').slice(0, 14); a.c = colour(q.c); a.h = cleanLook(q.h); a.s = wide ? -1 : q.s; a.hid = hides(q.fc) || hides(q.sw); Hub._.unpack(a, q, p.peer);
       if (q.m !== a.raw && Array.isArray(q.m)) { a.raw = q.m; const v = q.m.slice(0, 7).map(num); while (v.length < 7) v.push(0); v[0] = clamp(v[0], -HS, HS); v[1] = clamp(v[1], -5, Hub.TOP + 5); v[2] = clamp(v[2], -HS, HS); a.net = v; a.t = performance.now(); if (isNew || Math.hypot(v[0] - a.x, v[2] - a.z) > 30) [a.x, a.y, a.z, a.ang] = v; }
       if (q.dk !== a.dkRaw) { a.dkRaw = q.dk; a.dk = Array.isArray(q.dk) ? q.dk.slice(0, ON_STAND).map(item).filter(Boolean) : []; } a.dk = a.dk || [];
       if (q.hd !== a.hdRaw) { a.hdRaw = q.hd; a.hd = item(q.hd); } const fx = q.fx ? 1 : 0; if (fx && !a.fx && !isNew) cheer(a); a.fx = fx; if (isNew && !first && !wide) toast(a.n + ' joined');
@@ -157,9 +157,9 @@ const Show = window.Show = (() => {
   }
   function person(a, tm, seed) {
     if (a.hid) return; const close = Math.hypot(a.x - Gfx.cam.eye[0], a.y + 1 - Gfx.cam.eye[1], a.z - Gfx.cam.eye[2]) < 1.8, mode = Hub.mode; if (a === me ? mode && mode.hideMe : close) return; if (!Hub.inView(a.x, a.z, 5, a.y) || !Hub.near(a.x, a.z, 130)) return; Gfx.far = !Hub.near(a.x, a.z, 32);
-    Gfx.coarse = a.lod > 0; Gfx.far = Gfx.far || a.lod > 1; Hub._.worn(a, 'draw'); const pose = Hub._.worn(a, 'pose') || {}; if (pose.hide) { Gfx.far = Gfx.coarse = false; return; } const run = Math.min(1, Math.hypot(a.vx || 0, a.vz || 0) / 5); drawChar(a.x, a.y + (pose.lift || 0), a.z, a.ang, a.c, a.h, tm + seed, { run: a.on ? run : 0, air: !a.on || a.fx, ...pose, far: a.lod > 1 }, .92); Gfx.far = Gfx.coarse = false; if (a.lod > 1 || !a.hd || pose.empty || !Hub.near(a.x, a.z, 40)) return; const s = Math.sin(a.ang), c = Math.cos(a.ang);
-    if (a.fx) { gun(a.hd, a.x, a.y + 2.75 + Math.sin(tm * 3) * .06, a.z, .72, tm * 1.7, .8); Gfx.glow('beam', T(a.x, a.y + 2.4, a.z, 1.7, 4.4, 1.7), RAR[a.hd.k][1], .06 + .035 * a.hd.k); }
-    else gun(a.hd, a.x - c * .66 + s * .35, a.y + .62, a.z + s * .66 + c * .35, .46, a.ang - Math.PI / 2, .2);
+    Gfx.coarse = a.lod > 0; Gfx.far = Gfx.far || a.lod > 1; Hub._.worn(a, 'draw'); const pose = Hub._.worn(a, 'pose') || {}; if (pose.hide) { Gfx.far = Gfx.coarse = false; return; } const run = Math.min(1, Math.hypot(a.vx || 0, a.vz || 0) / 5); drawChar(a.x, a.y + (pose.lift || 0), a.z, a.ang, a.c, a.h, tm + seed, { run: a.on ? run : 0, air: !a.on, show: a.fx, hold: a.hd && !pose.empty && a.lod < 2 ? 1 : 0, ...pose, far: a.lod > 1 }, .92); Gfx.far = Gfx.coarse = false; if (a.lod > 1 || !a.hd || pose.empty || !Hub.near(a.x, a.z, 40)) return; const s = Math.sin(a.ang), c = Math.cos(a.ang);
+    if (a.fx) { gun(a.hd, a.x, a.y + 2.8 + Math.sin(tm * 3) * .06, a.z, .72, tm * 1.7, .8); Gfx.glow('beam', T(a.x, a.y + 2.4, a.z, 1.7, 4.4, 1.7), RAR[a.hd.k][1], .06 + .035 * a.hd.k); }
+    else gun(a.hd, a.x - c * .33 + s * .48, a.y + (pose.sit ? pose.lift + .34 : .88), a.z + s * .33 + c * .48, .46, a.ang - Math.PI / 2, .2);
   }
   const say2 = (s, x, y, z, size, col, w = 0) => { const p = Gfx.project(x, y, z); if (p[2] > .5) w ? fitTxt(cx, s, p[0], p[1], size, w, col, 1) : txt(cx, s, p[0], p[1], size, col, 1); return p; };
   function words(all) {

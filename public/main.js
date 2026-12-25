@@ -45,7 +45,7 @@ const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch {
 const store = (() => { try { return JSON.parse(localStorage.crateClash || '{}'); } catch { return {}; } })();
 /* a room holds ten players */
 const MAXP = 10, colour = (v, d = 0) => Number.isInteger(v) && COLORS[v] ? v : d;
-const Me = { n: String(store.n || '').slice(0, 14), c: colour(store.c, Math.random() * COLORS.length | 0), h: Number.isInteger(store.h) ? store.h % 7 : 1 + (Math.random() * 6 | 0) };
+const Me = { n: String(store.n || '').slice(0, 14), c: colour(store.c, Math.random() * COLORS.length | 0), h: Number.isInteger(store.h) ? cleanLook(store.h) : 1 + (Math.random() * 6 | 0) }; /* h: the hat and what is worn, see body.js */
 const save = () => { try { localStorage.crateClash = JSON.stringify(Me); } catch { } };
 const BOTS = ['Biscuit', 'Wobble', 'Pogo', 'Turnip', 'Zippy', 'Mango', 'Pickle', 'Noodle', 'Bandit', 'Clover'];
 const G = { g: null, host: false, off: 0, id: 'solo', room: null, code: '', seat: -1, key: '', S: null, lag: [], lost: 0, hostPeer: '', down: 0, joining: 0, re: 0, watch: false, from: '' };
@@ -72,7 +72,7 @@ function cleanG(q) {
   if (!q || !Array.isArray(q.P) || !q.cf || !Array.isArray(q.W)) return null; const N = (v, d = 0) => Number.isFinite(+v) ? +v : d, I = (v, a, b) => clamp(N(v) | 0, a, b);
   return {
     ep: N(q.ep), n: N(q.n), ph: ['lobby', 'open', 'intro', 'play', 'res', 'final'].includes(q.ph) ? q.ph : 'lobby', rd: I(q.rd, 0, 19), seed: N(q.seed) >>> 0, t0: N(q.t0), mi: I(q.mi, 0, GAMES.length - 1), W: q.W.slice(0, 20).map(v => I(v, 0, Math.max(0, Math.min(MAXP, q.P.length) - 1))), sc: Array.isArray(q.sc) ? q.sc.slice(0, MAXP).map(v => N(v)) : [], q: Array.isArray(q.q) ? q.q.slice(0, 20).map(v => I(v, 0, GAMES.length - 1)) : [],
-    cf: { R: I(q.cf.R, 1, 12), stk: I(q.cf.stk, 0, CRATES.length + 1), fill: I(q.cf.fill, 0, MAXP), sk: I(q.cf.sk, 0, 2), pool: I(q.cf.pool, 1, ALLGAMES) }, P: q.P.slice(0, MAXP).map(p => ({ id: String(p.id).slice(0, 60), n: String(p.n).slice(0, 14), c: colour(p.c), h: I(p.h, 0, 6), u: String(p.u || '').slice(0, 12), by: String(p.by || '').slice(0, 60) }))
+    cf: { R: I(q.cf.R, 1, 12), stk: I(q.cf.stk, 0, CRATES.length + 1), fill: I(q.cf.fill, 0, MAXP), sk: I(q.cf.sk, 0, 2), pool: I(q.cf.pool, 1, ALLGAMES) }, P: q.P.slice(0, MAXP).map(p => ({ id: String(p.id).slice(0, 60), n: String(p.n).slice(0, 14), c: colour(p.c), h: cleanLook(p.h), u: String(p.u || '').slice(0, 12), by: String(p.by || '').slice(0, 60) }))
   };
 }
 const freshG = () => ({ ep: 1, n: 1, ph: 'lobby', rd: 0, seed: 1, t0: now(), mi: 0, W: [], sc: [], q: [], cf: { R: 5, stk: 0, fill: 4, sk: 1, pool: ALLGAMES }, P: [] });
@@ -172,7 +172,7 @@ function hostTick() {
   if (!G.host) { if (G.room && !G.lost && performance.now() - G.lhtAt > 6000) G.lost = performance.now(); if (G.watch) { if (G.lost && t - G.lost > (G.room.peers().some(p => p.presence.j) ? 45000 : 6000)) unwatch('The match has ended.'); return; } if (G.lost && G.room) { const here = G.room.peers().filter(p => (p.presence.j || p.sameTab) && p.peer !== G.hostPeer).map(p => p.peer), line = [...g.P.map(p => p.id).filter(id => here.includes(id)), ...here.filter(id => !g.P.some(p => p.id === id)).sort()], turn = line.indexOf(G.id); if (turn >= 0 && performance.now() - G.lost > 2500 + turn * 3500) { G.host = true; G.lost = 0; for (const k in gone) delete gone[k]; g.ep++; toast('The host left, so you are hosting now'); pub(true); } } return; }
   const ps = G.room ? G.room.peers().filter(p => p.presence.j || p.sameTab) : [{ peer: 'solo', presence: Me, sameTab: true }], ids = new Set(ps.map(p => p.peer));
   if (G.room && !ps.length) return;
-  const dress = (p, seat) => { const q = p.sameTab ? { n: myName(), c: Me.c, h: Me.h } : p.presence; seat.n = String(q.n || 'Player').slice(0, 14); seat.h = clamp(q.h | 0, 0, 6); let c = colour(q.c); for (let k = COLORS.length; k-- && g.P.some(o => o !== seat && !isBot(o) && o.c === c);) c = (c + 1) % COLORS.length; seat.c = c; };
+  const dress = (p, seat) => { const q = p.sameTab ? { n: myName(), c: Me.c, h: Me.h } : p.presence; seat.n = String(q.n || 'Player').slice(0, 14); seat.h = cleanLook(q.h); let c = colour(q.c); for (let k = COLORS.length; k-- && g.P.some(o => o !== seat && !isBot(o) && o.c === c);) c = (c + 1) % COLORS.length; seat.c = c; };
   for (const p of g.P) if (!isBot(p)) { if (ids.has(p.id)) gone[p.id] = 0; else { gone[p.id] = gone[p.id] || t; if (t - gone[p.id] > 4000) { p.id = 'bot:' + p.id.slice(0, 8); if (g.ph !== 'lobby') toast(p.n + ' left, a bot took over'); if (G.S) { const a = G.S.A[g.P.indexOf(p)]; if (a) a.bot = true; } } } }
   if (g.ph === 'lobby') {
     g.P = g.P.filter(p => !isBot(p)); for (const p of ps) { let s = g.P.find(q => q.id === p.peer); if (!s && g.P.length < MAXP) { s = { id: p.peer }; g.P.push(s); } if (s) { dress(p, s); tag(p, s); } }
@@ -323,7 +323,7 @@ function drawFinal(tm) {
 const standings = () => G.g.P.map((_, i) => ({ i, v: cash(i) })).sort((a, b) => b.v - a.v || a.i - b.i);
 function drawHome(tm) {
   Gfx.cam.dim = 1; const L = G.g ? G.g.P : [{ id: G.id, n: myName(), c: Me.c, h: Me.h }], n = L.length || 1, two = rows2(n, 1), m = spanOf(n, two); stageCam(m, G.g ? 2 : 1); if (two) { Gfx.cam.at = [0, 4.2, 0]; Gfx.cam.oy -= tallView() ? .16 : 0; } Gfx.setCam(); set(tm, Math.max(3, m * 1.28)); if (two) riser(n);
-  L.forEach((p, i) => { const [x, Y, Z] = spot(i, n, two); stand(p, x, Y, Z, tm + i, { turn: Math.sin(tm * .8 + i) * .35 }); if (n > 1) label(p, x, Y + 3.5, Z, p.id === G.id, 14, 2.4); });
+  L.forEach((p, i) => { const [x, Y, Z] = spot(i, n, two); stand(p, x, Y, Z, tm + i, { turn: Math.sin(tm * .8 + i) * .35 }); if (n > 1) label(p, x, Y + 3.75, Z, p.id === G.id, 14, 2.4); });
   if (n === 1) { const op = .5 + .5 * Math.sin(tm * 1.1), k = Math.floor((tm * 1.1 + Math.PI / 2) / TAU), s = SKINS[(k * 23 + 19) % SKINS.length], c = CRATES[(k + 7) % 8], c2 = CRATES[6], c3 = CRATES[4]; crate(2.7, .3, 1.2, c[2], clamp(op * 1.4 - .3, 0, 1), 0, tm, 1, RAR[s[6]][1], c); crate(-2.7, .3, 1, c2[2], 0, 0, tm, 1.15, '', c2); crate(-2.6, 1.38, 1, c3[2], 0, 0, tm, 1.1, '', c3); if (op > .25) { const e = clamp((op - .25) * 2, 0, 1); drawGun3D(s[0], s[2], s[3], 2.7, 1.3 + e * 1.6, 1.4, .8 * e, tm * 1.3, .1, .25); Gfx.glow('beam', T(2.7, 2.6, 1.2, 2.2, 3.6, 1.6), SUN, .12 * e); } }
 }
 
@@ -357,7 +357,7 @@ function homeHTML() {
   const rs = rooms(); return `<h1>Crate Clash</h1><p class="lead">Everyone opens a crate. One minigame decides who keeps the lot. Richest player at the end wins.</p>
   <label for="nick">Your name</label><input id="nick" maxlength="14" autocomplete="off" placeholder="Player" value="${esc(Me.n)}">
   <div class="row2"><div><span class="lb">Colour</span><div class="sw">${COLORS.map(([n, c], i) => `<button data-col="${i}" aria-label="${n}" aria-pressed="${i === Me.c}" style="--c:${c}"></button>`).join('')}</div></div>
-  <div><span class="lb">Hat</span><div class="hat"><button data-hat="-1" aria-label="Previous hat">&#8249;</button><b>${HATS[Me.h]}</b><button data-hat="1" aria-label="Next hat">&#8250;</button></div></div></div>
+  <div><span class="lb">Hat</span><div class="hat"><button data-hat="-1" aria-label="Previous hat">&#8249;</button><b>${HATS[Me.h & 7]}</b><button data-hat="1" aria-label="Next hat">&#8250;</button></div></div></div>
   <div class="acts"><button class="big" data-do="create" ${netState === 'on' ? '' : 'disabled'}>Create a room</button><button class="big alt" data-do="solo">Play vs bots</button></div>
   <button class="golobby" data-show="go">${SITE ? 'Enter the hub' : 'Central hub'}${window.Friends && Friends.crowd ? ` <small>${Friends.crowd.toLocaleString('en-US')} inside</small>` : ''}</button>${SITE ? '<button class="goprivate" data-show="private">Private hub with a code</button>' : ''}
   <p id="msg" role="status">${esc(msg || (netState === 'wait' ? 'Connecting to online rooms...' : netState === 'slow' ? 'Still connecting. ' + NEEDS : netState === 'off' ? NEEDS : invited() ? 'You are invited to room ' + invited() + '. Pick a name, then press Join.' : ''))}</p>
@@ -416,7 +416,7 @@ function ui(force) {
 }
 document.addEventListener('click', e => {
   Snd.wake(); const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-  if (d.col) { Me.c = +d.col; save(); me2room(); ui(true); } else if (d.hat) { Me.h = (Me.h + +d.hat + 7) % 7; save(); me2room(); ui(true); }
+  if (d.col) { Me.c = +d.col; save(); me2room(); ui(true); } else if (d.hat) { Me.h = Me.h - (Me.h & 7) + ((Me.h & 7) + +d.hat + 7) % 7; save(); me2room(); ui(true); }
   else if (d.join) enter(d.join, false); else if (d.set && G.host) { G.g.cf[d.set] = +d.v; hostTick(); pub(true); ui(); }
   else if (d.pool && G.host) { const v = G.g.cf.pool ^ 1 << +d.pool; if (v) { G.g.cf.pool = v; pub(true); ui(true); } else toast('Keep at least one minigame on'); }
   else if (d.do === 'create') { let c = ''; while (c.length < 4) c += 'BCDFGHJKLMNPQRSTVWXZ'[Math.random() * 20 | 0]; b.disabled = true; enter(c, true).then(() => ui(true)); }

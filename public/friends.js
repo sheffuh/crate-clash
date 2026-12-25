@@ -9,7 +9,7 @@ const Friends = window.Friends = (() => {
   const LET = 'BCDFGHJKLMNPQRSTVWXZ', CODE = /^[B-DF-HJ-NP-TV-XZ2-9]{10}$/, ROOM = /^[A-Z]{4}$/, MAX = 100, ASK_MS = 90000, COUNT = 5000;
   const pair = c => [...c].map(q => LET[(LET.indexOf(q) + 10) % 20] || q).join(''); /* works both ways */
   const newRoom = () => [0, 0, 0, 0].map(() => LET[Math.random() * 20 | 0]).join(''), nice = c => c.slice(0, 5) + ' ' + c.slice(5), clean = s => String(s).toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const name = v => String(v || 'Player').slice(0, 14), who = q => ({ n: name(q.n), c: colour(q.c), h: clamp(q.h | 0, 0, 6) });
+  const name = v => String(v || 'Player').slice(0, 14), who = q => ({ n: name(q.n), c: colour(q.c), h: cleanLook(q.h) });
 
   /* ---------- what this browser keeps ---------- */
   let my = null;

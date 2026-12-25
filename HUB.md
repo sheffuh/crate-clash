@@ -90,7 +90,8 @@ There is no host and the server keeps nothing. Each person's page shares its own
 Clocks differ between players, so send "started, 3 seconds long", not a time of day. **Check everything that others share**: it can be anything.
 
 - `Hub.wear('ride', { draw(a, value, tm) { }, pose(a, value) { return { lift: .5, run: 0 }; } })` draws something with each person who shares
-  that key. An optional `step(a, value, dt)` runs every frame for each of them, after they moved, for things that follow. `pose` can return `hide`, `lift`, `run`, `air`, `cheer`, `tilt`, `roll`, `empty` (no skin in hand)
+  that key. An optional `step(a, value, dt)` runs every frame for each of them, after they moved, for things that follow. `pose` can return `hide`, `lift`, `run`, `air`, `cheer`, `tilt`, `roll`, `empty` (no skin in hand),
+  `sit` (1 on a chair, 2 astride, 3 driving) and `board` (standing sideways)
 - `Hub.model('skateboard', (row, x, y, z, size, turn, glow) => { })` draws SKINS of a type that is not a gun, on stands, in hands and in openings
 
 ### The public hub
@@ -142,3 +143,10 @@ Everyone on the website shares one public hub (`Show.open` is true there), so th
 - `Hub.wear('ride', ...)` in `garage.js` draws whatever people ride. A person on a ride has `a.rd`, its key
 - `public/play.js` is the match hall. People who watch a match have `v` and no `j` in their presence; `G.watch` is set on their page and `G.S.me` is empty, so a minigame must draw without it. One that shows a single player's view uses `S.me || S.eye || S.A[0]` and goes in `FOLLOW` in `main.js`
 - `public/menu.js` is the menu with rides and settings. `Menu.tab` adds a tab. Anything that turns the view by mouse or finger multiplies by `Settings.look(byTouch)` or `Settings.aim(byTouch, zoom)`, and `Settings.up` for up and down
+
+## Characters
+
+- `drawChar(x, y, z, turn, colour, look, tm, state, scale)` in `public/body.js` draws a person. `state` takes the poses above, plus `show`, `hold` (1 a gun in one hand, 2 in both), `punch`, `both`, `bib` (a team colour) and `far: true`, which draws only six boxes for people in the distance
+- `look` is one whole number, shared as `h`: hat, hair, clothes and accessory. Put a number from another player through `cleanLook` before drawing it
+- To add hair, clothes or an accessory, add it to the **end** of `HAIR`, `FITS` or `EXTRAS`, then to a case in `public/wardrobe.js`. Looks are shared by their place in those lists, so never reorder them
+- Every different shape costs draw calls. Nine people in nine different outfits add about 80 in a frame, so reuse the shapes that are there

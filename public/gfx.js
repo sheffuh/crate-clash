@@ -383,42 +383,6 @@ void main(){ vec4 c=texture(tx,uv); float k=1.-.75*smoothstep(fog.x,fog.y,d); o=
   });
 }
 
-/* ---------- characters ---------- */
-const COLORS = [['Coral', '#ff5a4e'], ['Lemon', '#ffc91f'], ['Sky', '#2f8fff'], ['Violet', '#9a4dff'], ['Orange', '#ff8a1f'], ['Bubblegum', '#ff6fb5'], ['Teal', '#0fa3a3'], ['Snow', '#f3ece0'], ['Lime', '#7ddc3c'], ['Cocoa', '#a5673a']];
-const HATS = ['None', 'Crown', 'Party', 'Cap', 'Antenna', 'Horns', 'Phones'];
-const shade = (h, k) => { const c = hexRGB(h); return k < 0 ? c.map(v => v * (1 + k)) : c.map(v => v + (1 - v) * k); };
-/* A crate-headed racer. st: run 0..1, air, sad, cheer, hand 0..1 (the arm on +x up to the mouth) */
-function drawChar(x, y, z, ang, ci, hat, tm, st = {}, sc = 1) {
-  const col = COLORS[ci % COLORS.length][1], dk = shade(col, -.32), lt = shade(col, .35), D = Gfx.draw;
-  const run = st.run || 0, ph = tm * 13, bob = st.air ? 0 : Math.abs(Math.sin(ph)) * .1 * run + Math.sin(tm * 2.4 + ci) * .018;
-  const hop = st.cheer ? Math.abs(Math.sin(tm * 6 + ci)) * .55 : 0;
-  const B = T(x, y + hop * sc, z, sc, sc, sc, ang, st.tilt || 0, st.roll || 0), P = (m, a, b, c, d, e, f, ry, rx, rz, co, em) => D(m, Mat.mul(B, T(a, b, c, d, e, f, ry, rx, rz)), co, em);
-  const sw = Math.sin(ph) * .8 * run;
-  P('rbox', -.17, .15, Math.sin(ph) * .2 * run, .24, .32, .3, 0, 0, 0, '#3a2145'); P('rbox', .17, .15, -Math.sin(ph) * .2 * run, .24, .32, .3, 0, 0, 0, '#3a2145');
-  P('rbox', 0, .46 + bob, 0, .62, .46, .46, 0, 0, 0, dk);
-  const up = st.cheer || st.air ? 2.5 : 0, jab = st.punch || 0, jr = Math.max(0, jab), jl = st.both ? jr : Math.max(0, -jab); /* punch: 1 right arm out, -1 left; both: both arms */
-  P('rbox', -.4 + jl * .1, .5 + bob + (up ? .16 : 0), jl * .42, .17, .42 + jl * .2, .2, 0, lerp(sw, -1.5, jl), (-.35 - up * .9) * (1 - jl), lt);
-  if (st.hand) { const q = -st.hand * 1.95; P('rbox', .4 - st.hand * .06, .66 + bob - .17 * Math.cos(q), -.17 * Math.sin(q), .17, .42, .2, 0, q, .35 - st.hand * .75, lt); }
-  else P('rbox', .4 - jr * .1, .5 + bob + (up ? .16 : 0), jr * .42, .17, .42 + jr * .2, .2, 0, lerp(-sw, -1.5, jr), (.35 + up * .9) * (1 - jr), lt);
-  const hy = 1.08 + bob * 1.6 - (st.sad ? .1 : 0), hx = st.sad ? .3 : -.04;
-  drawHead(Mat.mul(B, T(0, hy, 0, 1, 1, 1, 0, hx, 0)), ci, hat, tm, st);
-}
-/* the head on its own, for bodies that are animated elsewhere (emotes.js). Hd: where it is, as a matrix */
-function drawHead(Hd, ci, hat, tm, st = {}) {
-  const col = COLORS[ci % COLORS.length][1], dk = shade(col, -.32), D = Gfx.draw, Q = (m, a, b, c, d, e, f, ry, rx, rz, co, em) => D(m, Mat.mul(Hd, T(a, b, c, d, e, f, ry, rx, rz)), co, em);
-  Q('rbox', 0, 0, 0, 1.02, .84, .88, 0, 0, 0, col);
-  Q('box', 0, .29, 0, 1.05, .1, .91, 0, 0, 0, dk); Q('box', 0, -.31, 0, 1.05, .1, .91, 0, 0, 0, dk);
-  const bl = (tm * .7 + ci * .37) % 3 < .09 ? .1 : 1;
-  for (const s of [-1, 1]) { Q('ball', s * .22, .02, .42, .25, .32 * bl, .12, 0, 0, 0, '#ffffff', .35); Q('ball', s * .2, st.sad ? -.05 : .01, .478, .12, .18 * bl, .06, 0, 0, 0, '#1d1024'); }
-  Q('rbox', 0, -.2, .45, st.sad ? .16 : .24, st.cheer ? .12 : .06, .04, 0, 0, 0, '#1d1024');
-  if (hat === 1) { Q('cyl', 0, .5, 0, .62, .14, .62, 0, 0, 0, '#ffc91f', .15); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; Q('cone', Math.cos(a) * .25, .65, Math.sin(a) * .25, .16, .22, .16, 0, 0, 0, '#ffc91f', .15); } }
-  if (hat === 2) { Q('cone', 0, .72, 0, .5, .66, .5, 0, 0, 0, '#12b5b0'); Q('ball', 0, 1.06, 0, .18, .18, .18, 0, 0, 0, '#ffffff', .3); Q('ring', 0, .5, 0, .56, .5, .56, 0, 0, 0, '#ffffff'); }
-  if (hat === 3) { Q('rbox', 0, .5, 0, .84, .26, .74, 0, 0, 0, '#2b1736'); Q('rbox', 0, .42, .5, .7, .07, .42, 0, 0, 0, '#2b1736'); }
-  if (hat === 4) { Q('cyl', 0, .62, 0, .05, .44, .05, 0, 0, 0, '#2b1736'); Q('ball', 0, .88, 0, .2, .2, .2, 0, 0, 0, '#ff5a4e', .7); }
-  if (hat === 5) for (const s of [-1, 1]) Q('cone', s * .38, .56, 0, .22, .42, .22, 0, 0, -s * .4, '#fff3dc');
-  if (hat === 6) { Q('ring', 0, .1, 0, 1.24, .9, 1.24, 0, Math.PI / 2, 0, '#2b1736'); for (const s of [-1, 1]) Q('cyl', s * .56, 0, 0, .42, .16, .42, 0, 0, Math.PI / 2, '#ff5a4e'); }
-}
-
 /* ---------- confetti ---------- */
 const Bits = {
   l: [], burst(x, y, z, n, cols, p = 7) { for (let i = 0; i < n && this.l.length < 260; i++) { const a = Math.random() * TAU, r = Math.random() * p * .6; this.l.push({ x, y, z, vx: Math.cos(a) * r, vy: p * (.5 + Math.random() * .8), vz: Math.sin(a) * r, c: cols[i % cols.length], r: Math.random() * 6, t: 0, s: .1 + Math.random() * .13 }); } },

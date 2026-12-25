@@ -56,11 +56,16 @@ Coins buy cases outside matches. Everyone starts with 400, and you earn more by:
 - finishing challenges: three new ones each day, plus eight that can be done once
 - playing the daily trivia, five questions for 500 coins
 
-Besides the weapon crates, the shop sells 12 cases of things to use in the hub:
+Besides the weapon crates, the shop sells 17 cases of other things:
 
 - **Rides:** Skateboard, Bavarian (sports cars), JDM, Motorcycle, Dragon rider and Fantasy mount
 - **Pets:** Alley Cats, Good Dogs, Mini Dragons and Fantasy Friends
 - **Smokes:** Cloud Chaser (vapes) and Blown Glass (bongs)
+- **Looks:** Shonen Heroes, Magical Girls, Blade and Shadow, Academy Days and Neon Idols, each with ten anime hairstyles, outfits and accessories
+
+## Your character
+
+Everyone plays as a crate-headed character with a body, arms and legs. The **Character** tab of the menu changes its colour, hat, hair, clothes and accessory. Hair, clothes and accessories come from the five Looks cases. You can wear one of each, and other players see them in the lobby, matches, the hub and the 1v1 arena.
 
 ## The hub
 
@@ -97,6 +102,7 @@ The hub has its own day of 14 minutes, from noon through sunset to night, and ev
 The **Menu** button is in the top row of every screen, and the O key opens it in the hub and the arena.
 
 - **Rides** lists every ride you own. Pick one to equip it. If you are already riding in the hub, you switch to it on the spot.
+- **Character** changes how you look, with everything you own from the Looks cases.
 - **Settings** has separate mouse and touch sensitivity for looking around, aiming, and aiming down sights, from 0.20x to 3.00x. You can also invert looking up and down, and turn the sound on or off.
 
 ### Hub controls
@@ -111,7 +117,7 @@ The **Menu** button is in the top row of every screen, and the O key opens it in
 | F | Show off the skin in your hand |
 | M | Map |
 | R | Get on or off your ride |
-| O | Menu: rides and settings |
+| O | Menu: rides, character and settings |
 | G | Emotes |
 | H | Dap up |
 | C | Smoke, or go down on a flying ride |
@@ -173,11 +179,13 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `friends-server.js`, `swap.js`, `admin-server.js` | Who is online, trades and skin bets, admin powers |
 | `public/main.js` | Matches, rooms, lobby and results |
 | `public/gfx.js`, `public/armory.js` | The renderer (light, sky, shadows, lamps, wind and the quality levels), and the gun and crate models |
+| `public/body.js` | The characters: body, poses, hair, clothes and accessories |
+| `public/wardrobe.js` | The five Looks cases and the menu's Character tab |
 | `public/skins.js` | Skins, crates, prices and odds |
 | `public/games.js`, `games2.js`, `games3.js`, `trivia.js` | The minigames |
 | `public/rules.js` | The text on each minigame's rules card |
 | `public/shop.js`, `inventory.js`, `items.js` | Coins and cases, saved skins, and items for the hub |
-| `public/menu.js` | The menu with its rides and settings tabs. The top of the file explains how to add a tab |
+| `public/menu.js` | The menu, with its rides and settings tabs. The top of the file explains how to add a tab |
 | `public/hub.js`, `public/showroom.js` | The hub's map, and walking around in it |
 | `public/props.js`, `public/scenery.js` | Trees, flowers, streetlights, cars and signs; the hub's sky, birds and balloons |
 | `public/casino.js`, `poker.js`, `race.js`, `brooklyn.js`, `play.js`, `hoops.js`, `pong.js`, `chess.js`, `arena.js` | The places in the hub |
