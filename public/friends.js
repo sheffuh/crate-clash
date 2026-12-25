@@ -31,6 +31,7 @@ const Friends = window.Friends = (() => {
     s.onclose = () => { if (s !== ws) return; up = false; online.clear(); asks.clear(); draw(); setTimeout(dial, Math.min(30000, 1000 * 2 ** Math.min(tries++, 5)) * (.7 + Math.random() * .6)); };
   }
   function got(m) {
+    if (m.adm) dispatchEvent(new CustomEvent('crateadmin', { detail: m.adm }));
     if (m.me) { up = true; tries = 0; if (my.code !== m.me) { my.code = m.me; keep(); } }
     if (m.u) for (const id in m.u) {
       const v = m.u[id]; online.delete(id); if (!v || !v.ask) asks.delete(id); if (!v) continue;
@@ -177,6 +178,6 @@ const Friends = window.Friends = (() => {
   const sig = () => G.g ? G.g.ph === 'lobby' ? hubbers().join() : '' : [asks.size, my.l.length, ...[...online].map(([id, v]) => id + JSON.stringify(v))].join();
 
   link(); dial(); setInterval(tick, 250);
-  return { home, lobby, sig, pair, visit, get state() { return { my, online, asks, qs, up }; } };
+  return { home, lobby, sig, pair, visit, send: o => { if (up) ws.send(JSON.stringify(o)); }, get state() { return { my, online, asks, qs, up }; } };
 })();
 ui(true);

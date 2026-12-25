@@ -7,7 +7,7 @@ const Shop = (() => {
   /* ---------- odds and prices ---------- */
   /* chance of each rarity in a shop case. Every rarity above Mil-spec is rarer than in any match */
   const HARD = [.745, .18, .056, .015, .004];
-  const RATE = 10, BACK = .7, WELCOME = 300; /* coins for one dollar of skin, share of a case's price its skins sell for on average, coins to start with */
+  const RATE = 10, BACK = .7, WELCOME = 400; /* coins for one dollar of skin, share of a case's price its skins sell for on average, coins to start with */
   /* roll() decides the rarity from its first numbers, so hand it ones that land on k; skin, wear and value stay its own business */
   function pull(c, k, r) { let n = 0, q = 0; for (let i = 0; i < k; i++) q += ODDS[i] || 0; q += (ODDS[k] || 0) / 2; return roll(() => (n++, n === 1 ? 0 : n === 2 && k !== KNIFE ? q : r()), c, k === KNIFE ? 1 : 0); }
   function open1(c, r = Math.random) { let q = r(), k = 0; while (k < 4 && q >= HARD[k]) q -= HARD[k++]; if (typeof c === 'string') return Items.roll(Items.caseOf(c), k, r); const d = pull(c, k, r), s = SKINS[d.s]; return { ...d, key: s[0] + '/' + s[1] }; }
@@ -102,7 +102,8 @@ const Shop = (() => {
   }
   /* not a modal dialog, because those would cover the game's own notices */
   const behind = on => { for (const id of ['panel', 'tools', 'hud']) $(id).inert = on; };
-  function show() { if (G.g || box.open) return; photos(); tab = 'cases'; got = null; sure = ''; behind(true); box.show(); draw(); }
+  /* c: a case to open the shop at */
+  function show(c) { if (G.g || box.open) return; photos(); tab = c === undefined ? 'cases' : (sel = c, 'one'); got = null; sure = ''; behind(true); box.show(); draw(); }
   function close() { if (busy) finishSpin(); got = null; box.close(); }
 
   /* ---------- buying: the coins go and the skin is saved before the reel moves, so closing the page loses nothing ---------- */
@@ -150,5 +151,5 @@ const Shop = (() => {
       cases or the id of a hub case, and saves what was in it, returning { c, d: the item, id: its place in the inventory }, or null */
   const spend = n => { n = Math.ceil(n); load(); if (!(n >= 0) || S.coins < n) return false; S.coins -= n; save(); return true; };
   const buyCase = take;
-  return { show, get coins() { return load().coins; }, worth, price, HARD, open1, take, title, earn, spend, buyCase };
+  return { show, pic: c => (photos(), pic(c)), get coins() { return load().coins; }, worth, price, HARD, open1, take, title, earn, spend, buyCase };
 })();

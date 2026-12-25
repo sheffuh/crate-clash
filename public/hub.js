@@ -8,7 +8,7 @@ const Hub = window.Hub = (() => {
   const LAND = {
     casino: ['Casino', 0, -78, 52, 46, 0, '#d9a52a', 'Bet your skins'], poker: ['Poker room', 40, -84, 24, 30, 0, '#3f9a6a', 'Take a seat'], court: ['Basketball court', 77, -77, 46, 46, 0, '#e8742a', 'Up to 5 on 5'],
     range: ['Practice range', 78, 0, 46, 52, -Math.PI / 2, '#57b04a', 'Try your guns on targets'], park: ['Ride park', 77, 77, 50, 50, Math.PI, '#36a7c9', 'Ramps and open ground'],
-    garage: ['Garage', 0, 78, 52, 46, Math.PI, '#7d8fd0', 'Boards, bikes, cars and mounts'], lounge: ['Game lounge', -77, 77, 46, 46, Math.PI, '#c94f4f', 'Cup pong and chess'],
+    garage: ['Garage', 0, 78, 52, 46, Math.PI, '#7d8fd0', 'Boards, bikes, cars and mounts'], lounge: ['Game lounge', -77, 77, 46, 46, Math.PI, '#c94f4f', 'Beer pong and chess'],
     duel: ['1v1 arena', -78, 0, 46, 52, Math.PI / 2, '#b04fd0', 'Settle it with a friend'], garden: ['Garden', -77, -77, 46, 46, 0, '#4fae7a', 'Pets and a place to relax'],
     stage: ['Live case openings', 0, 0, 24, 24, 0, '#d98a1f', 'Open a case in front of everyone'],
     shop: ['Case shop', 0, 0, 7, 5, 0, '#93d562', 'Buy and sell'], trivia: ['Daily trivia', 0, 0, 7, 5, 0, '#4aa8e8', 'Free coins every day']
@@ -103,34 +103,43 @@ const Hub = window.Hub = (() => {
   function sheet(title, html, click, closed) { const o = live.sheet; live.sheet = title === null ? null : { title, html, click, closed }; if (o && o.closed) o.closed(); if (who) who.redraw(); }
   /* draws something with every person who shares that key: draw(a, value, tm), and pose(a, value) may return { hide, lift, run, air, tilt, roll }. step(a, value, dt) runs every frame, seen or not */
   function wear(key, o) { wears[key] = o; }
-  const worn = (a, f) => { const sh = a === who.me ? mine : a.sh; if (!sh) return; for (const k in wears) if (k in sh && wears[k][f]) try { const r = wears[k][f](a, sh[k], calm.matches ? 1 : performance.now() / 1000); if (f === 'pose' && r) return r; } catch (e) { console.error(e); } };
+  const worn = (a, f) => { const sh = a === who.me ? mine : a.sh; let all; if (!sh) return; for (const k in wears) if (k in sh && wears[k][f]) try { const r = wears[k][f](a, sh[k], calm.matches ? 1 : performance.now() / 1000); if (f === 'pose' && r) all = { ...r, ...all }; } catch (e) { console.error(e); } return all; };
   /* items that are not guns: draw(item row from SKINS, x, y, z, size, turn, glow) */
   function model(type, f) { models[type] = f; }
-  /* a button that is always there while walking: { id, label, key: 'KeyR', show(), use() } */
-  const actions = [], action = o => { actions.push(o); };
   function item(row, x, y, z, s, ry, em) { models[row[0]] ? models[row[0]](row, x, y, z, s, ry, em) : drawGun3D(row[0], row[2], row[3], x, y, z, s, ry, 0, em); }
-  function go(id, face = 1) { const p = plots[id], me = who.me; release(); if (!p || id === 'stage') { me.x = 0; me.z = 15; me.ang = Math.PI; } else { [me.x, me.z] = p.at(0, p.d / 2 + (p.w < 10 ? 4 : 6)); me.ang = Math.atan2(-p.s, -p.c); } me.y = me.vx = me.vy = me.vz = 0; who.view.yaw = me.ang; who.push(true); }
+  /* a button beside My skins while walking around, with a key of its own: { id, label, key: 'KeyG', press(), show() (optional) } */
+  const buttons = []; function button(o) { buttons.push(o); } const action = o => button({ ...o, press: () => o.use() });
+  const press = q => { const b = buttons.find(o => (o.id === q || o.key === q) && (!o.show || o.show())); if (!b) return false; try { b.press(); } catch (e) { console.error(e); } if (who) who.redraw(); return true; };
+  function go(id) { const p = plots[id], me = who.me; release(); if (!p || id === 'stage') { me.x = 0; me.z = 15; me.ang = Math.PI; } else { [me.x, me.z] = p.at(0, p.d / 2 + (p.w < 10 ? 4 : 6)); me.ang = Math.atan2(-p.s, -p.c); } me.y = me.vx = me.vy = me.vz = 0; who.view.yaw = me.ang; who.push(true); }
 
   /* ---------- the land itself ---------- */
   const tree = (x, z, k) => { const D = Gfx.draw; D('cyl', T(x, 1.1 * k, z, .45 * k, 2.2 * k, .45 * k), '#4a382c'); D('cone', T(x, 3.1 * k, z, 3.2 * k, 2.8 * k, 3.2 * k), '#2f5a42'); D('cone', T(x, 4.5 * k, z, 2.4 * k, 2.4 * k, 2.4 * k), '#3a6a4c'); };
   const lamp = (x, z) => { const D = Gfx.draw; D('cyl', T(x, 2.4, z, .16, 4.8, .16), '#22262b'); D('ball', T(x, 4.9, z, .6, .6, .6), '#ffe2b0', .9); Gfx.glow('ball', T(x, 4.9, z, 2.4, 2.4, 2.4), '#ffc878', .16); };
   const LAMPS = [...Array(16)].map((_, i) => { const a = (i + .5) / 16 * TAU; return [Math.sin(a) * 49.5, Math.cos(a) * 49.5]; }), TREES = [...Array(56)].map((_, i) => { const a = i * 2.399, r = 51 + (i * 37 % 52); return [Math.sin(a) * r, Math.cos(a) * r, .8 + (i * 7 % 5) * .14]; }).filter(([x, z]) => Math.abs(x) < 102 && Math.abs(z) < 102 && Math.abs(x) > 5 && Math.abs(z) > 5 && !Object.values(plots).some(p => inPlot(p, x, z, 3)));
+  /* flower beds between the stands and the road */
+  const BEDS = [...Array(12)].map((_, i) => { const a = (Math.floor(i / 3) * 90 + [15, 33.5, 56.5][i % 3]) * Math.PI / 180; return [Math.sin(a) * 31.4, Math.cos(a) * 31.4, a]; });
   function land() {
     const D = Gfx.draw, parts = []; const bake = (x, z, r, far, f) => parts.push({ x, z, r, far, b: Gfx.bake(f) });
     bake(0, 0, 999, 999, () => {
-      D('box', T(0, -.55, 0, SIZE * 2 + 60, 1, SIZE * 2 + 60), '#33483a'); D('cyl', T(0, -.24, 0, ROAD[1] * 2 + 3, .5, ROAD[1] * 2 + 3), '#6a7178'); D('cyl', T(0, -.22, 0, ROAD[1] * 2, .5, ROAD[1] * 2), '#24282e'); D('cyl', T(0, -.2, 0, ROAD[0] * 2, .5, ROAD[0] * 2), '#6a7178'); D('cyl', T(0, -.18, 0, ROAD[0] * 2 - 1.6, .5, ROAD[0] * 2 - 1.6), '#3c434b');
+      /* round floors, top one first: what lies under another is then skipped instead of being shaded twice. [diameter, height, colour, glow] */
+      for (const [w, y, c, e] of [[29, .05, '#2f353c'], [30, .035, '#4a525b'], [34.2, .02, '#454d56'], [34.7, 0, '#d98a1f', .7], [ROAD[0] * 2 - 1.6, -.02, '#3c434b'], [ROAD[0] * 2, -.04, '#6a7178'], [ROAD[1] * 2, -.06, '#24282e'], [ROAD[1] * 2 + 3, -.08, '#6a7178'], [340, -.13, '#33483a']]) D('cyl', T(0, y - .25, 0, w, .5, w), c, e);
       for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; D('box', T(Math.sin(a) * 78, -.235, Math.cos(a) * 78, 9, .5, 62, a), '#24282e'); }
-      D('cyl', T(0, -.16, 0, 30, .5, 30), '#4a525b'); D('cyl', T(0, -.14, 0, 29, .5, 29), '#2f353c');
       for (const p of Object.values(plots)) if (p.w > 10 && p.id !== 'stage') { p.draw('box', 0, -.23, 0, p.w + .8, .5, p.d + .8, p.colour); p.draw('box', 0, -.21, 0, p.w, .5, p.d, '#3a4048'); }
-      for (let i = 0; i < 48; i++) { const a = i / 48 * TAU, r = (ROAD[0] + ROAD[1]) / 2; D('box', T(Math.sin(a) * r, .035, Math.cos(a) * r, .22, .02, 2.4, a + Math.PI / 2), '#d8c88a', .3); }
+      /* paving rings and spokes, and a crossing where each path meets the road */
+      for (let i = 0; i < 24; i++) { const a = (i + .5) / 24 * TAU; D('box', T(Math.sin(a) * 25.7, -.002, Math.cos(a) * 25.7, .1, .01, 16, a), i % 2 ? '#565f69' : '#c98a3a', i % 2 ? 0 : .5); }
+      for (let i = 0; i < 4; i++) for (let k = -4; k <= 4; k++) { const a = i * Math.PI / 2, s = Math.sin(a), c = Math.cos(a); D('box', T(41 * s + k * c, -.04, 41 * c - k * s, .5, .02, 9.5, a), '#c9ced2', .1); }
+      for (let i = 0; i < 48; i++) { const a = i / 48 * TAU, r = (ROAD[0] + ROAD[1]) / 2; D('box', T(Math.sin(a) * r, -.04, Math.cos(a) * r, .22, .02, 2.4, a + Math.PI / 2), '#d8c88a', .3); }
       for (const [x, z, w, d] of [[0, -SIZE - .5, SIZE * 2 + 2, 1], [0, SIZE + .5, SIZE * 2 + 2, 1], [-SIZE - .5, 0, 1, SIZE * 2], [SIZE + .5, 0, 1, SIZE * 2]]) { D('box', T(x, 1.6, z, w, 3.2, d), '#3a4350'); D('box', T(x, 3.3, z, w + .2, .16, d + .2), '#d98a1f', .8); }
     });
-    for (const q of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) bake(q[0] * 60, q[1] * 60, 62, 115, () => { for (const [x, z, k] of TREES) if (x * q[0] >= 0 && z * q[1] >= 0) tree(x, z, k); for (const [x, z] of LAMPS) if (x * q[0] >= 0 && z * q[1] >= 0) lamp(x, z); });
+    for (const q of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) bake(q[0] * 60, q[1] * 60, 62, 115, () => { for (const [x, z, k] of TREES) if (x * q[0] >= 0 && z * q[1] >= 0) tree(x, z, k); for (const [x, z] of LAMPS) if (x * q[0] >= 0 && z * q[1] >= 0) lamp(x, z);
+      for (const [x, z, a] of BEDS) if (x * q[0] >= 0 && z * q[1] >= 0) { D('box', T(x, .3, z, 4.4, .6, 1.4, a), '#4a525b'); D('box', T(x, .62, z, 4, .1, 1, a), '#2b2119'); for (let i = 0; i < 7; i++) { const u = (i - 3) * .56, v = (i % 2 - .5) * .4; D('ball', T(x + u * Math.cos(a) + v * Math.sin(a), .85, z - u * Math.sin(a) + v * Math.cos(a), .62, .6, .62), ['#3f7a4a', '#4c8f58', '#d8577a', '#e0a83a'][(i * 3 + Math.abs(x | 0)) % 4], .12); } } });
     /* a skyline outside the wall */
     for (let s = 0; s < 4; s++) { const a = s * Math.PI / 2, c = Math.cos(a), n = Math.sin(a); bake(n * 122, c * 122, 110, 170, () => { for (let i = -7; i <= 7; i++) { const h = 12 + (i * i * 31 + s * 17) % 23, u = i * 15, v = 122 + (i * 7 + 49) % 9; D('box', T(u * c + v * n, h / 2, -u * n + v * c, 11, h, 9, a), '#2b3444', .12); for (let k = 0; k < 3; k++) D('box', T(u * c + (v - 4.6) * n, h * (.35 + k * .2), -u * n + (v - 4.6) * c, 8, .5, .1, a), k % 2 ? '#e8b868' : '#7fa8c8', .7); } }); }
     return parts;
   }
   for (const [x, z, k] of TREES) solids.push({ x, z, s: 0, c: 1, w: .3 * k, d: .3 * k, r: .5 * k, y0: 0, y1: 2.5 * k, off: false }); for (const [x, z] of LAMPS) solids.push({ x, z, s: 0, c: 1, w: .1, d: .1, r: .2, y0: 0, y1: 4.8, off: false });
+
+  for (const [x, z, a] of BEDS) solids.push({ x, z, s: Math.sin(a), c: Math.cos(a), w: 2.2, d: .7, r: 2.3, y0: 0, y1: .7, off: false });
 
   /* ---------- a sign over each plot, and an empty lot until its part is added ---------- */
   function gate(p) { const big = p.w > 10, z = p.d / 2, w = big ? 12 : p.w, h = big ? 6.2 : 3.6; for (const s of [-1, 1]) p.draw('box', s * w / 2, h / 2, z, big ? .6 : .2, h, big ? .6 : .2, '#2a2f36'); p.draw('box', 0, h, z, w + .6, big ? 1.5 : .8, .5, '#1c2126', .2); for (const s of [-1, 1]) p.draw('box', 0, h + s * (big ? .8 : .45), z, w + .8, .12, .6, p.colour, .9); }
@@ -138,7 +147,7 @@ const Hub = window.Hub = (() => {
 
   function draw(tm) {
     const F = (x, z, r) => Math.hypot(who.me.x - x, who.me.z - z) - r > 24; if (Gfx.ok && !bakedLand) bakedLand = land();
-    for (const q of bakedLand || []) if (near(q.x, q.z, q.far) && (q.r > 900 || inView(q.x, q.z, q.r, 5))) Gfx.batch(q.b, q.r < 900);
+    for (const q of bakedLand || []) if (near(q.x, q.z, q.far) && (q.r > 900 || inView(q.x, q.z, q.r, 5))) Gfx.batch(q.b, true);
     const e = Gfx.cam.eye; for (const id in plots) {
       const p = plots[id], R = Math.hypot(p.w, p.d) / 2, d = away(p, e[0], e[2]); if (d > 90 || !inView(p.x, p.z, R + 3, 3)) continue; Gfx.far = away(p, who.me.x, who.me.z) > 20;
       if (id !== 'stage') { if (!p.gate && Gfx.ok) p.gate = Gfx.bake(() => gate(p)); Gfx.batch(p.gate, Gfx.far); }
@@ -161,8 +170,8 @@ const Hub = window.Hub = (() => {
   const bind = o => { who = o; }, byes = [], quit = () => { release(); for (const f of byes) try { f(); } catch (e) { console.error(e); } if (live.sheet) sheet(null); for (const s of sections[live.here] || []) if (s.leave) s.leave(s.p); live.here = ''; live.thing = null; for (const k in mine) delete mine[k]; gone.clear(); post.length = 0; who = null; };
   return {
     /* onLeave(f): f runs whenever this player leaves the hub, for whatever reason, so an open bet can be settled */
-    onLeave: f => { byes.push(f); }, SIZE, TOP, ROAD, plots, RIMS, frame, section, things, ground, collide, sight, inView, near, say, share, peers, lead, emit, on, take, release, use, sheet, action, actions, wear, model, item, go, text,
+    onLeave: f => { byes.push(f); }, SIZE, TOP, ROAD, plots, RIMS, frame, section, things, ground, collide, sight, inView, near, say, share, peers, lead, emit, on, take, release, use, sheet, wear, model, item, button, action, go, text,
     get me() { return who && who.me; }, get view() { return who && who.view; }, get input() { return who && who.input(); }, get mode() { return live.mode; }, get here() { return live.here; }, get held() { return live.held; }, get id() { return who ? who.id() : ''; }, get people() { return who ? [...who.people.values(), who.me] : []; }, get online() { return !!who && who.online(); },
-    _: { live, draw, words, step, bind, quit, pack, unpack, worn, sent: () => gone.clear() }
+    _: { live, buttons, press, draw, words, step, bind, quit, pack, unpack, worn, sent: () => gone.clear() }
   };
 })();

@@ -1,0 +1,14 @@
+/* Live case openings (hub-cases.js) and reactions (reactions.js) */
+.livepick button{padding:8px}.livepick .case{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:3px}.livepick button:disabled{opacity:.45}.livepick span:last-child{color:var(--soft);font-size:15px}
+.livewon{display:grid;gap:4px;padding-top:6px;border-top:4px solid var(--c)}.livewon b{font:700 24px/1.1 var(--head)}.livewon p{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0 2px}
+#react{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:2;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;width:min(440px,calc(100% - 20px));padding:5px;background:#111416e0;border-radius:6px}#react[hidden]{display:none}
+#react button{min-width:0;min-height:46px;padding:0;font:26px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;background:none;border-color:transparent;transition:transform .12s}#react button:hover{background:var(--raise2)}#react button:active{transform:scale(1.25)}#react.rest button{opacity:.4}
+.reacting #toast,.reacting #wait{bottom:84px}
+[data-ph=show].reacting .showkeys{display:none}
+/* above the hub's own buttons, unless an opening has the screen to itself and there is room beside its one button */
+[data-ph=show] #react{bottom:84px}[data-ph=show].reacting #toast{bottom:150px}.hubhud:has(.livewon){top:62px;width:max-content}
+@media(min-width:801px){[data-ph=show] #react.low{bottom:14px}}@media(max-width:640px){.hubhud:has(.livewon){top:112px}}
+/* phones: clear of the walking stick, and small beside the one button when the screen is low and wide */
+@media(pointer:coarse){[data-ph=show] #react:not(.low){bottom:164px}}
+@media(max-height:480px){.hubhud:has(.livewon,.livecase){top:62px;left:10px;transform:none;width:auto;max-width:min(300px,42%)}#react button{min-height:40px;font-size:22px}[data-ph=show] #react:not(.low){bottom:auto;top:62px;width:min(340px,calc(100% - 20px))}[data-ph=show] #react.low{left:10px;bottom:10px;transform:none;width:min(340px,calc(100% - 170px))}.livewon b{font-size:19px}.livewon button{min-height:44px;font-size:17px;padding:4px 12px}}
+@media(prefers-reduced-motion:reduce){#react button{transition:none}}
