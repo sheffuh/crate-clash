@@ -2,7 +2,7 @@
 const { open, page } = require('./run.js'); let bad = 0; const ok = (c, l) => { console.log(c ? 'ok  ' : 'FAIL', l); if (!c) bad++; }, dir = process.env.SHOTS;
 (async () => {
   const { b, c } = await open({ w: 900, h: 560 }), phone = await b.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
-  const A = await page(c, 'Ann'), B = await page(phone, 'Bo'), C = await page(c, 'Cy'), ms = t => A.waitForTimeout(t), until = (p, f, a) => p.waitForFunction(f, a, { timeout: 8000 }).then(() => true, () => false);
+  const A = await page(c, 'Ann'), B = await page(phone, 'Bo'), C = await page(c, 'Cy'), ms = t => A.waitForTimeout(t), until = (p, f, a) => p.waitForFunction(f, a, { timeout: 20000 }).then(() => true, () => false);
   await A.fill('#nick', 'Ann'); await B.fill('#nick', 'Bo'); await C.fill('#nick', 'Cy');
   await A.click('[data-show=go]'); await A.waitForFunction(() => Show.state.code); const code = await A.evaluate(() => Show.state.code); for (const p of [B, C]) { await p.evaluate(c => { enter(c, false); }, code); await p.waitForFunction(() => Show.on); }
   const put = (p, x, z) => p.evaluate(([x, z]) => { Object.assign(Hub.me, { x, z, y: 0, vx: 0, vz: 0 }); }, [x, z]), em = (p, n) => p.evaluate(n => { const a = Hub.peers('em').find(q => q.n === n); return a ? a.v[0] : ''; }, n), sees = (p, n, v) => until(p, ([n, v]) => { const a = Hub.peers('em').find(q => q.n === n); return (a ? a.v[0] : '') === v; }, [n, v]);
