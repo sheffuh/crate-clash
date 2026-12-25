@@ -116,15 +116,17 @@ void main(){ float k=smoothstep(-.7,1.,u.y); vec3 c=mix(bot,top,k); vec2 q=vec2(
     return out;
   }
   function makeMeshes() {
+    const ring = (N, K) => surf(N, K, (u, v) => { const a = -u * TAU, b = v * TAU, r = .43 + .07 * Math.cos(b); return [[Math.cos(a) * r, .07 * Math.sin(b), Math.sin(a) * r], [Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)]]; }, []);
+    const low = (k, v) => { addMesh(k + '-', v); };
     addMesh('box', cube(0, 1)); addMesh('rbox', cube(.16, 6));
-    addMesh('ball', surf(20, 12, (u, v) => { const a = -u * TAU, b = (v - .5) * Math.PI, n = [Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)]; return [n.map(x => x * .5), n]; }, []));
+    const ball = (N, K) => surf(N, K, (u, v) => { const a = -u * TAU, b = (v - .5) * Math.PI, n = [Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)]; return [n.map(x => x * .5), n]; }, []); addMesh('ball', ball(20, 12));
     const lathe = (r0, r1, N) => {
       const o = surf(N, 1, (u, v) => { const a = -u * TAU, r = lerp(r0, r1, v), s = (r0 - r1), l = Math.hypot(1, s); return [[Math.cos(a) * r, v - .5, Math.sin(a) * r], [Math.cos(a) / l, s / l, Math.sin(a) / l]]; }, []);
       for (const [y, r, s] of [[.5, r1, 1], [-.5, r0, -1]]) if (r) surf(N, 1, (u, v) => { const a = -u * TAU * s; return [[Math.cos(a) * r * (1 - v), y, Math.sin(a) * r * (1 - v)], [0, s, 0]]; }, o);
       return o;
     };
-    addMesh('cyl', lathe(.5, .5, 40)); addMesh('cone', lathe(.5, 0, 20)); addMesh('beam', surf(24, 1, (u, v) => { const a = -u * TAU, r = lerp(.35, .5, v); return [[Math.cos(a) * r, v - .5, Math.sin(a) * r], [Math.cos(a), 0, Math.sin(a)]]; }, []));
-    addMesh('ring', surf(40, 8, (u, v) => { const a = -u * TAU, b = v * TAU, r = .43 + .07 * Math.cos(b); return [[Math.cos(a) * r, .07 * Math.sin(b), Math.sin(a) * r], [Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)]]; }, []));
+    addMesh('cyl', lathe(.5, .5, 40)); addMesh('cone', lathe(.5, 0, 20)); low('rbox', cube(.16, 2)); low('ball', ball(10, 6)); low('cyl', lathe(.5, .5, 12)); low('cone', lathe(.5, 0, 8)); low('ring', ring(16, 4)); addMesh('beam', surf(24, 1, (u, v) => { const a = -u * TAU, r = lerp(.35, .5, v); return [[Math.cos(a) * r, v - .5, Math.sin(a) * r], [Math.cos(a), 0, Math.sin(a)]]; }, []));
+    addMesh('ring', ring(40, 8));
     for (const k in extra) addMesh(k, extra[k]);
   }
   /* smooth body lofted through stations [z, bottom, top, half width, p, taper] in z order. p: 1 round to .3 boxy; taper narrows the top.
@@ -170,7 +172,9 @@ void main(){ float k=smoothstep(-.7,1.,u.y); vec3 c=mix(bot,top,k); vec2 q=vec2(
   function bake(f) { rec = {}; try { f(); } finally { const r = rec; rec = null; for (const k in r) { r[k].d = r[k].d.slice(0, r[k].c * FL); r[k].g = r[k].g.slice(0, r[k].gc * FL); } return r; } }
   function add(m, key, cnt, src, n) { if (!n) return; const i = m[cnt] * FL; let d = m[key]; if (i + n * FL > d.length) { const q = new Float32Array(Math.max(d.length * 2, i + n * FL)); q.set(d); d = m[key] = q; } d.set(src, i); m[cnt] += n; }
   function batch(b, away = far) { if (!ok || !b) return; for (const k in b) { add(meshes[k], away ? 'f' : 'd', away ? 'fc' : 'c', b[k].d, b[k].c); add(meshes[k], 'g', 'gc', b[k].g, b[k].gc); } }
-  function draw(name, mat, col, emis = 0) { if (!ok) return; const c = typeof col === 'string' ? hexRGB(col) : col, off = far && !rec; put(into(name), off ? 'f' : 'd', off ? 'fc' : 'c', mat, c[0], c[1], c[2], emis); }
+  /* small or far parts get a simpler shape: the eye cannot tell, and there are many of them */
+  const SMALL = 14, small = (name, m) => { const e = cam.eye, x = m[12] - e[0], y = m[13] - e[1], z = m[14] - e[2], q = Math.max(m[0] * m[0] + m[1] * m[1] + m[2] * m[2], m[4] * m[4] + m[5] * m[5] + m[6] * m[6], m[8] * m[8] + m[9] * m[9] + m[10] * m[10]); return q * SMALL * SMALL < x * x + y * y + z * z; };
+  function draw(name, mat, col, emis = 0) { if (!ok) return; if (!rec && meshes[name + '-'] && small(name, mat)) name += '-'; const c = typeof col === 'string' ? hexRGB(col) : col, off = far && !rec; put(into(name), off ? 'f' : 'd', off ? 'fc' : 'c', mat, c[0], c[1], c[2], emis); }
   function glow(name, mat, col, a = .5) { if (!ok) return; const c = typeof col === 'string' ? hexRGB(col) : col; put(into(name), 'g', 'gc', mat, c[0], c[1], c[2], a); }
   function setCam() {
     const D = Math.hypot(cam.eye[0] - cam.at[0], cam.eye[1] - cam.at[1], cam.eye[2] - cam.at[2]), asp = W / H;
@@ -183,11 +187,11 @@ void main(){ float k=smoothstep(-.7,1.,u.y); vec3 c=mix(bot,top,k); vec2 q=vec2(
     const w = vp[3] * x + vp[7] * y + vp[11] * z + vp[15];
     return [((vp[0] * x + vp[4] * y + vp[8] * z + vp[12]) / w * .5 + .5) * W, (.5 - (vp[1] * x + vp[5] * y + vp[9] * z + vp[13]) / w * .5) * H, w];
   }
-  function pass(cnt, key) {
+  function pass(cnt, key, simple) {
     for (const k in meshes) {
-      const m = meshes[k]; if (!m[cnt]) continue;
-      gl.bindVertexArray(m.vao); gl.bindBuffer(gl.ARRAY_BUFFER, m.ib); gl.bufferData(gl.ARRAY_BUFFER, m[key].subarray(0, m[cnt] * FL), gl.DYNAMIC_DRAW);
-      gl.drawArraysInstanced(gl.TRIANGLES, 0, m.n, m[cnt]);
+      const m = meshes[k]; if (!m[cnt]) continue; const q = simple && meshes[k + '-'] || m;
+      gl.bindVertexArray(q.vao); gl.bindBuffer(gl.ARRAY_BUFFER, q.ib); gl.bufferData(gl.ARRAY_BUFFER, m[key].subarray(0, m[cnt] * FL), gl.DYNAMIC_DRAW);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, q.n, m[cnt]);
     }
   }
   function flush(t) {
@@ -197,7 +201,7 @@ void main(){ float k=smoothstep(-.7,1.,u.y); vec3 c=mix(bot,top,k); vec2 q=vec2(
     const LVP = Mat.mul(Mat.ortho(17, 1, 70), Mat.look([L[0] * 35 + fx, L[1] * 35, L[2] * 35 + fz], [fx, 0, fz]));
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
     gl.bindFramebuffer(gl.FRAMEBUFFER, shFbo); gl.viewport(0, 0, SH, SH); gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.useProgram(progShadow.p); gl.uniformMatrix4fv(progShadow.u.VP, false, LVP); pass('c', 'd'); for (const l of layers) l.shadow(LVP);
+    gl.useProgram(progShadow.p); gl.uniformMatrix4fv(progShadow.u.VP, false, LVP); pass('c', 'd', true); for (const l of layers) l.shadow(LVP);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT);
     gl.useProgram(progMain.p); let u = progMain.u;
     gl.uniformMatrix4fv(u.VP, false, vp); gl.uniformMatrix4fv(u.LVP, false, LVP); gl.uniform3fv(u.eye, cam.eye); gl.uniform3fv(u.L, L);
