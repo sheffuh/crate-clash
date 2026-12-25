@@ -15,13 +15,15 @@
 <canvas id="gl"></canvas><canvas id="over" aria-label="Game view"></canvas>
 <div id="hud" hidden><p><span id="rnd"></span><span id="clock"></span></p><ul id="chips"></ul></div>
 <main id="panel"><h1>Crate Clash</h1><p class="lead">Everyone opens a crate. One minigame decides who keeps the lot. Richest player at the end wins.</p><p>Loading the crates...</p></main>
-<div id="tools"><button id="mute">Sound on</button><button id="quit" hidden>Leave</button></div>
+<div id="tools"><button id="bag" data-do="inv"><i aria-hidden="true"></i><span>Inventory</span><b id="bagn"></b></button><button id="mute">Sound on</button><button id="quit" hidden>Leave</button></div>
+<dialog id="inv" aria-labelledby="invh"></dialog>
 <div id="wait" hidden>The host dropped out. Finding a new one...</div><div id="toast" role="status" hidden></div>
 <script src="net.js"></script>
 <script src="gfx.js"></script>
 <script src="armory.js"></script>
 <script src="games.js"></script>
 <script src="main.js"></script>
+<script src="inventory.js"></script>
 <script src="dark-ui.js"></script>
 </body>
 </html>
