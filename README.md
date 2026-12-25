@@ -15,6 +15,8 @@ There is nothing to install and no account to make. It works with a keyboard and
 5. The winner of the minigame takes the whole pot.
 6. After the last round, the player with the most money in skins wins the match.
 
+Up to eight more people can watch a match while it runs. Type the room code and press **Watch**, or use **Watch** beside a friend's name. A watcher can take over a bot's seat when a round ends.
+
 The host chooses 3, 5, 7 or 10 rounds, which crates and minigames to use, how good the bots are, and how many seats bots fill.
 
 ## Minigames
@@ -67,6 +69,7 @@ The hub is a large 3D world where up to ten people walk around, show off skins a
 | Place | What you can do |
 |---|---|
 | Plaza | Show your skins on your own stand, open a case live in front of everyone, visit the case shop and daily trivia |
+| Match hall | Start or join a full match, play any single minigame, or watch a match from this hub or a friend's |
 | Casino | Bet skins or coins on crash, roulette, blackjack and the wheel of fortune. The odds are shown on every game |
 | 1v1 arena | First-person duels, first to 5 rounds, against a friend or a bot |
 | Practice range | Try your guns on targets |
