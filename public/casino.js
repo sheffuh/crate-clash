@@ -49,7 +49,7 @@ const Casino = (() => {
     const r = res[k]; if (!r || act) return '<div class="outcome" role="status"></div>'; const { mult, bet: b, paid } = r, gain = Stakes.value(b) * (mult - 1), inSkins = b.skins.length > 0;
     const head = mult > 1 ? `You win ${inSkins ? usd(gain / Stakes.RATE) : num(Math.floor(gain + 1e-6)) + ' coins'}` : mult === 1 ? 'A draw. Your bet comes back' : `You lose ${Stakes.text(b)}`;
     const more = mult > 1 && inSkins ? `<p>Your ${b.skins.length > 1 ? b.skins.length + ' skins are' : 'skin is'} back${paid.won.length ? ', and you get:' : `, with ${num(paid.coins)} coins.`}</p>${paid.won.length ? `<ul>${paid.won.map(i => `<li style="--c:${RAR[i.k][1]}"><img alt="" src="${iconURL(i.s)}"><b>${esc(SKINS[i.s][1])}</b><span>${usd(i.v)}</span></li>`).join('')}${paid.coins ? `<li class="plus">${amount(paid.coins)}</li>` : ''}</ul>` : ''}` : '';
-    return `<div class="outcome ${mult > 1 ? 'won' : mult < 1 ? 'lost' : ''}" role="status"><h2>${head}</h2>${more}</div>`;
+    return `<div class="outcome ${mult > 1 ? 'gain' : mult < 1 ? 'lost' : ''}" role="status"><h2>${head}</h2>${more}</div>`;
   }
   const odds = (head, rows, back, extra = '') => `<table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => i ? `<td>${c}</td>` : `<th>${c}</th>`).join('')}</tr>`).join('')}</tbody></table><p class="fine">${extra}On average ${back} of what is bet comes back, so the house wins over time.</p>`;
   const past = (k, f) => { const l = load().log[k]; return `<ul class="past" aria-label="Latest results, newest first">${(Array.isArray(l) && !act ? l : past[k] || []).map(f).join('')}</ul>`; };
@@ -83,10 +83,10 @@ const Casino = (() => {
   function draw() {
     if (!box.open) return; const a = box.contains(document.activeElement) && document.activeElement, ds = a ? a.dataset : {}, f = a && (a.id ? '#' + a.id : ['tab', 'act', 'colour'].filter(k => ds[k]).map(k => `[data-${k}="${ds[k]}"]`)[0]), inBet = a && bet.el.contains(a), top = box.scrollTop;
     if (!$('casinostage')) {
-      box.innerHTML = '<header><h1>Casino</h1><span id="casinocoins"></span><button data-act="close">Close</button></header><div class="seg" role="group" aria-label="Game" id="casinotabs"></div><div class="floor"><section id="casinostage"></section><aside></aside></div><p class="fine">Skins and coins are part of the game only. They cannot be bought with money or cashed out.</p>'; box.querySelector('aside').append(bet.el);
+      box.innerHTML = '<header><h1>Casino</h1><span id="casinocoins"></span><button data-act="close">Close</button></header><div class="seg" role="group" aria-label="Game" id="casinotabs"></div><div class="floor"><section id="casinostage"></section><aside></aside><section id="casinoodds"></section></div><p class="fine">Skins and coins are part of the game only. They cannot be bought with money or cashed out.</p>'; box.querySelector('aside').append(bet.el);
     }
     $('casinotabs').innerHTML = Object.entries(NAMES).map(([k, t]) => `<button data-tab="${k}" aria-pressed="${k === game}" ${act ? 'disabled' : ''}>${t}</button>`).join('');
-    $('casinostage').innerHTML = `<h2 class="sr">${NAMES[game]}</h2>${VIEW[game].stage()}${outcome(game)}<details ${oddsOpen ? 'open' : ''}><summary>Odds and rules</summary>${VIEW[game].odds()}</details>`;
+    $('casinostage').innerHTML = `<h2 class="sr">${NAMES[game]}</h2>${VIEW[game].stage()}${outcome(game)}`; $('casinoodds').innerHTML = `<details ${oddsOpen ? 'open' : ''}><summary>Odds and rules</summary>${VIEW[game].odds()}</details>`;
     bet.draw(locked()); refresh(); paint(); box.scrollTop = top;
     if (!inBet && a) { const e = f && box.querySelector(f) || box.querySelector('.play .big'); if (e && !e.disabled) e.focus({ preventScroll: true }); }
   }
@@ -140,11 +140,11 @@ const Casino = (() => {
   function paint() { if (box.open) ({ crash: paintCrash, roulette: paintBelt, wheel: paintWheel, blackjack: () => { } })[game](); }
   function paintCrash() {
     const c = box.querySelector('.sky canvas'); if (!c) return; const [x, w, h] = fit(c), o = unfinished('crash'), r = !o && res.crash && res.crash.rec, t = o ? Math.max(0, (Date.now() - o.t0) / 1000) : r ? reach(r.end) : 0, m = o ? climb(t) : r ? r.end : 1, T = Math.max(8, t * 1.12), M = Math.max(2, m * 1.15), L = 46, B = 26, px = s => L + s / T * (w - L - 14), py = v => h - B - (v - 1) / (M - 1) * (h - B - 18), bad = r && !r.out;
-    x.font = '600 13px Barlow, system-ui'; x.fillStyle = '#a9b3b6'; x.strokeStyle = '#3a4349'; x.lineWidth = 1; x.textAlign = 'right'; x.textBaseline = 'middle'; const st = [.25, .5, 1, 2, 5, 10, 20, 50].find(s => (M - 1) / s <= 5) || 50; for (let v = 1; v <= M; v += st) { x.fillText(v + '×', L - 8, py(v)); x.beginPath(); x.moveTo(L, py(v)); x.lineTo(w - 8, py(v)); x.stroke(); }
+    x.font = '600 13px Barlow, system-ui'; x.fillStyle = '#a9b3b6'; x.strokeStyle = '#3a4349'; x.lineWidth = 1; x.textAlign = 'right'; x.textBaseline = 'middle'; const st = [.25, .5, 1, 5, 10, 20, 50].find(s => (M - 1) / s <= 5) || 50; for (let v = 1; v <= M; v = st > 1 && v === 1 ? st : v + st) { x.fillText(v + '×', L - 8, py(v)); x.beginPath(); x.moveTo(L, py(v)); x.lineTo(w - 8, py(v)); x.stroke(); }
     x.textAlign = 'center'; const ss = [2, 5, 10, 20].find(s => T / s <= 6) || 20; for (let s = 0; s <= T; s += ss) x.fillText(s + 's', px(s), h - 10);
     if (t > 0) { x.beginPath(); for (let i = 0; i <= 80; i++) x.lineTo(px(t * i / 80), py(Math.min(m, Math.exp(GROW * t * i / 80)))); x.strokeStyle = bad ? '#ff8478' : '#93d562'; x.lineWidth = 4; x.lineJoin = 'round'; x.stroke(); x.lineTo(px(t), h - B); x.lineTo(px(0), h - B); x.fillStyle = bad ? '#ff847826' : '#93d56226'; x.fill(); }
     const mark = r ? r.out : o && o.auto; if (mark && mark <= M) { x.setLineDash([6, 6]); x.strokeStyle = '#ffcf40'; x.lineWidth = 2; x.beginPath(); x.moveTo(L, py(mark)); x.lineTo(w - 8, py(mark)); x.stroke(); x.setLineDash([]); }
-    const e = box.querySelector('.mult'), s = o ? Date.now() < o.t0 ? 'Starting' : times2(m) : r ? (r.out ? 'You left at ' + times2(r.out) + '<small>It crashed at ' + times2(r.end) + '</small>' : 'Crashed at ' + times2(r.end)) : 'Place a bet<small>Cash out before it crashes</small>'; if (e.sig !== s) { e.sig = s; e.innerHTML = s; } e.className = 'mult' + (bad ? ' bad' : r ? ' good' : '');
+    const e = box.querySelector('.mult'), s = o ? Date.now() < o.t0 ? 'Starting' : times2(m) : r ? (r.out ? times2(r.out) + '<small>You cashed out here<br>It crashed at ' + times2(r.end) + '</small>' : times2(r.end) + '<small>Crashed</small>') : 'Place a bet<small>Cash out before it crashes</small>'; if (e.sig !== s) { e.sig = s; e.innerHTML = s; } e.className = 'mult' + (bad ? ' bad' : r ? ' good' : '');
   }
   let beltOff = 0; const times2 = m => m.toFixed(2) + '×';
   function paintBelt() {

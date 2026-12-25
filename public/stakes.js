@@ -47,7 +47,8 @@ const Stakes = (() => {
     if (out.coins) Shop.change(out.coins); return out;
   }
 
-  /* ---------- choosing a stake: a panel that any game can show. on() is called after every change ---------- */
+  /* ---------- choosing a stake: a panel that any game can show. on() is called after every change.
+     Call draw() to show it, draw(true) while a bet is in play. get() is what take() wants, why() says what is wrong with it ---------- */
   function picker(on, { coinsOnly = false } = {}) {
     let mode = '', coins = 100, picked = [];
     const el = document.createElement('div'); el.className = 'stake';
@@ -57,7 +58,9 @@ const Stakes = (() => {
     const worthNow = () => mode === 'skins' ? value({ skins: skins() }) : coins;
     const why = () => mode === 'skins' ? (picked.length ? '' : 'Pick at least one skin') : coins < MIN_COINS ? `The smallest bet is ${MIN_COINS} coins` : coins > Shop.coins ? 'You do not have that many coins' : '';
     const label = () => mode === 'skins' ? usd(dollars(skins())) : num(coins) + ' coins';
+    /* while a bet is in play the panel stays as it was: the balance and the inventory would give the result away */
     function draw(locked) {
+      if (locked && el.innerHTML) { for (const e of el.querySelectorAll('button,input')) e.disabled = true; return; }
       const l = owned(); if (!mode) mode = l.length && !coinsOnly ? 'skins' : 'coins'; picked = picked.filter(id => l.some(i => i.id === id)); const d = locked ? 'disabled' : '', old = el.querySelector('ul'), top = old ? old.scrollTop : 0, a = el.contains(document.activeElement) && document.activeElement, f = a && (a.dataset.pick ? `[data-pick="${CSS.escape(a.dataset.pick)}"]` : a.dataset.mode ? `[data-mode="${a.dataset.mode}"]` : a.dataset.coin ? `[data-coin="${a.dataset.coin}"]` : a.tagName === 'INPUT' ? 'input' : '');
       el.innerHTML = `<h2>Your bet</h2>${coinsOnly ? '' : `<div class="seg" role="group" aria-label="Bet with">${[['skins', 'Skins'], ['coins', 'Coins']].map(([k, t]) => `<button data-mode="${k}" aria-pressed="${k === mode}" ${d}>${t}</button>`).join('')}</div>`}
       ${mode === 'coins' ? `<label for="stakecoins">Coins to bet</label><input id="stakecoins" type="text" inputmode="numeric" autocomplete="off" value="${coins || ''}" ${d}><div class="quick">${[['half', 'Half'], ['double', 'Double'], ['max', 'All']].map(([k, t]) => `<button data-coin="${k}" ${d}>${t}</button>`).join('')}</div><p class="fine">You have ${num(Shop.coins)} coins. A coin bet pays coins.</p>`
