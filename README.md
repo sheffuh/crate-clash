@@ -34,7 +34,7 @@ In the 3D games, move with WASD or the arrow keys and press Space or click for t
 
 ## Skins and crates
 
-There are 71 weapon skins, 15 of them knives, in eight crates: Alley, Arcade, Canopy, Frost, Neon, Inferno, Dragon and Vault. Prices follow rarity, so any skin is worth more than every skin of the rarity below it.
+There are 76 weapon skins, 20 of them knives. All but the five ruby knives are in eight crates: Alley, Arcade, Canopy, Frost, Neon, Inferno, Dragon and Vault. Prices follow rarity, so any skin is worth more than every skin of the rarity below it.
 
 | Rarity | Worth about | Chance in a shop case |
 |---|---|---|
@@ -43,8 +43,19 @@ There are 71 weapon skins, 15 of them knives, in eight crates: Alley, Arcade, Ca
 | Classified | $54 to $91 | 5.6% |
 | Covert | $93 to $146 | 1.5% |
 | Knife | $147 to $189 | 0.4% |
+| Ruby knife | $266 to $346 | Knife case only |
 
 Matches have better odds than the shop, and knives get likelier every round. A knife can bring someone back into a match without deciding it alone.
+
+The **Knife case** has its own odds. It is sold only in the shop and never turns up in a match:
+
+| Inside | Chance |
+|---|---|
+| Gravel, the cheapest skin in the game | 90% |
+| One of the 15 regular knives | 9% |
+| A ruby knife: karambit, butterfly, bowie, dagger or bayonet | 1% |
+
+Like every case, it costs more coins than its contents sell for on average (about 70% comes back), so opening it over and over doesn't make coins. Ruby knives are cut like red gemstones. They are for showing off, trading, wagers and the 1v1 arena, and casino and poker winnings are never paid in them.
 
 Skins you win are kept in your **inventory**. They don't carry over into the money of your next match.
 
@@ -56,16 +67,17 @@ Coins buy cases outside matches. Everyone starts with 400, and you earn more by:
 - finishing challenges: three new ones each day, plus eight that can be done once
 - playing the daily trivia, five questions for 500 coins
 
-Besides the weapon crates, the shop sells 17 cases of other things:
+Besides the weapon crates and the Knife case, the shop sells 23 cases of other things:
 
 - **Rides:** Skateboard, Bavarian (sports cars), JDM, Motorcycle, Dragon rider and Fantasy mount
 - **Pets:** Alley Cats, Good Dogs, Mini Dragons and Fantasy Friends
 - **Smokes:** Cloud Chaser (vapes) and Blown Glass (bongs)
 - **Looks:** Shonen Heroes, Magical Girls, Blade and Shadow, Academy Days and Neon Idols, each with ten anime hairstyles, outfits and accessories
+- **Things to wear:** Shady Business (glasses), Caped Crew (capes), Court Legends (basketball high-tops), Street Runners (low runners), Packed Up (everyday backpacks) and Loud Packs (streetwear backpacks). The brands and designs are made up
 
 ## Your character
 
-Everyone plays as a crate-headed character with a body, arms and legs. The **Character** tab of the menu changes its colour, hat, hair, clothes and accessory. Hair, clothes and accessories come from the five Looks cases. You can wear one of each, and other players see them in the lobby, matches, the hub and the 1v1 arena.
+Everyone plays as a crate-headed character with a body, arms and legs. The **Character** tab of the menu changes its colour, hat, hair, clothes, accessory, glasses, cape, sneakers and backpack. Everything but the colour and hat comes from cases. You can wear one of each at the same time, and other players see them in the lobby, matches, the hub and the 1v1 arena.
 
 ## The hub
 
@@ -87,6 +99,7 @@ Strangers meet there, so there is no text chat, and the worst words are kept out
 | 1v1 arena | First-person duels, first to 5 rounds, against a friend or a bot |
 | Practice range | Try your guns on targets |
 | Basketball court | Arcade games from 1v1 to 5v5, with bots in the empty places |
+| Street soccer | Arcade soccer in an outdoor cage, from 1v1 to 5v5, with bots in the empty places and a keeper on each side. The ball bounces off the walls. Tricks, passes off the wall, steals and goals fill your team's heat, and full heat turns the next hard shot into a power shot that counts double |
 | Game lounge | Beer pong, with skin bets if both players want, and chess |
 | Garage and ride park | Choose a ride and take it over the ramps |
 | Race track | West of the hub: 3 laps for up to 10 drivers. Bots fill the grid to 5, and people without a ride get a loaner. All rides are equally fast there. Winning pays no coins |
@@ -95,15 +108,17 @@ Strangers meet there, so there is no text chat, and the worst words are kept out
 
 You can also trade skins (both sides must confirm), add friends and invite them, react to openings with emoji, dance, and dap up another player.
 
-The hub has its own day of 14 minutes, from noon through sunset to night, and everybody sees the same sky. At night the streetlights and windows come on. A coloured beam stands over the entrance of every section, lit boards carry the names, and signposts on the plaza point the way.
+**Finding your way:** the map (M, or a tap on the small round map) has a marker for every area, for the hub alone or with Brooklyn around it. Pick a place or a friend and choose **Guide me there** or **Go there now**. While you are guided, yellow arrows on the ground and a line on the maps show the way by road, and the compass at the top of the screen shows the direction and the metres left. The compass also carries a marker for every area around you. All of it works on foot and on a ride, in the hub and in Brooklyn.
+
+The hub has its own day of 14 minutes, from noon through sunset to night, and everybody sees the same sky. At night the streetlights and windows come on. A coloured beam stands over the entrance of every section, neon signs with pictures carry the names, and signposts on the plaza point the way. Walls, half walls and hedges divide the sections. Between them are an open-air gallery of framed skins, billboards and murals. The arcade machines are only for show.
 
 ### Menu and settings
 
 The **Menu** button is in the top row of every screen, and the O key opens it in the hub and the arena.
 
 - **Rides** lists every ride you own. Pick one to equip it. If you are already riding in the hub, you switch to it on the spot.
-- **Character** changes how you look, with everything you own from the Looks cases.
-- **Settings** has separate mouse and touch sensitivity for looking around, aiming, and aiming down sights, from 0.20x to 3.00x. You can also invert looking up and down, and turn the sound on or off.
+- **Character** changes how you look, with everything you own to wear.
+- **Settings** has separate mouse and touch sensitivity for looking around, aiming, and aiming down sights, from 0.20x to 3.00x. You can also invert looking up and down, and turn the sound on or off. **Graphics** is Auto, High, Medium or Low. Auto lowers the level when the game runs slowly, and raises it again.
 
 ### Hub controls
 
@@ -115,7 +130,7 @@ The **Menu** button is in the top row of every screen, and the O key opens it in
 | Drag the mouse, or Z and X | Look around |
 | E | Use what is in front of you |
 | F | Show off the skin in your hand |
-| M | Map |
+| M | Map: guide me to a place, or go straight there |
 | R | Get on or off your ride |
 | O | Menu: rides, character and settings |
 | G | Emotes |
@@ -179,16 +194,18 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `friends-server.js`, `swap.js`, `admin-server.js` | Who is online, trades and skin bets, admin powers |
 | `public/main.js` | Matches, rooms, lobby and results |
 | `public/gfx.js`, `public/armory.js` | The renderer (light, sky, shadows, lamps, wind and the quality levels), and the gun and crate models |
-| `public/body.js` | The characters: body, poses, hair, clothes and accessories |
-| `public/wardrobe.js` | The five Looks cases and the menu's Character tab |
+| `public/body.js` | The characters: body, poses and everything they wear |
+| `public/wardrobe.js` | The eleven cases of things to wear, and the menu's Character tab |
 | `public/skins.js` | Skins, crates, prices and odds |
 | `public/games.js`, `games2.js`, `games3.js`, `trivia.js` | The minigames |
 | `public/rules.js` | The text on each minigame's rules card |
 | `public/shop.js`, `inventory.js`, `items.js` | Coins and cases, saved skins, and items for the hub |
 | `public/menu.js` | The menu, with its rides and settings tabs. The top of the file explains how to add a tab |
+| `public/nav.js`, `public/nav.css` | The map, the small map, the compass and the way to a place |
 | `public/hub.js`, `public/showroom.js` | The hub's map, and walking around in it |
 | `public/props.js`, `public/scenery.js` | Trees, flowers, streetlights, cars and signs; the hub's sky, birds and balloons |
-| `public/casino.js`, `poker.js`, `race.js`, `brooklyn.js`, `play.js`, `hoops.js`, `pong.js`, `chess.js`, `arena.js` | The places in the hub |
+| `public/decor.js` | Walls, hedges, framed skins, posters, murals and the pictures on the signs. `node test/decor.js` checks that nothing blocks the way |
+| `public/casino.js`, `poker.js`, `race.js`, `brooklyn.js`, `play.js`, `hoops.js`, `soccer.js`, `pong.js`, `chess.js`, `arena.js` | The places in the hub |
 
 The order of the script tags in `public/index.html` matters. To add something to the hub, read [HUB.md](HUB.md). Never rename a skin or item, because saved inventories find them by name.
 

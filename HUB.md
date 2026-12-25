@@ -14,6 +14,7 @@ Code at the top of your file runs when the page loads. `Hub.me`, `Hub.view` and 
 | `casino` | north | 52 x 46 | crash, roulette, blackjack, wheel |
 | `poker` | beside the casino | 24 x 30 | poker |
 | `court` | north east | 46 x 46 | basketball |
+| `soccer` | south west, between the 1v1 arena and the lounge | 21 x 33 | street soccer. Keep it open to the sky: its camera looks in from above the south side |
 | `range` | east | 46 x 52 | practice range |
 | `park` | south east | 50 x 50 | ramps, open ground to ride on |
 | `garage` | south | 52 x 46 | boards, cars, bikes, mounts, dragons |
@@ -50,7 +51,8 @@ Hub.section('lounge', {
 - `p.say(text, x, y, z, size, colour)`, `p.sub(x, z, turn)` for a smaller space such as one table, `p.at(x, z)` to world, `p.local(X, Z)` back
 
 `Hub.world({ draw, step, words, floor(x, z, y) })` is for scenery that belongs to no plot, in world coordinates, and
-`Hub.spots.id = [name, x, z, direction]` adds a place to the map.
+`Hub.spots.id = [name, x, z, direction]` adds a place to the map. Every plot is on the map and the compass by itself, with the picture `ART[id]` from
+`public/decor.js`. `Nav.to(id)` leads the player there, and a mode that leaves them walking or riding about sets `nav: true`.
 
 ## Taking over the camera and controls
 
@@ -133,6 +135,8 @@ Everyone on the website shares one public hub (`Show.open` is true there), so th
 - `Props.squares(size)` keeps scattered scenery in squares and draws only those in view.
 - A glow below zero makes a part sway in the wind. Each new shape name costs a draw call, so change the colour rather than the shape.
 - `Hub.hour = 0..1` holds the time of day still (0 noon, .5 sunset, .72 midnight), and `null` lets it run. `Hub.quiet = true` takes the traffic off the avenue; tests use both.
+- `Decor` (decor.js) builds walls and decorations: `wall`, `half` (a half wall with plants), `hedge`, `column`, `bench`, `planter`, `cabinet`, and `frame(F, picture, x, y, z, width)` for a framed picture on the +z side. Each leaves itself out when it would touch a wall, a road or a thing people use; `Decor.skipped` lists those. There is room for 64 pictures and they cost one draw together. Its place is after all sections, so it sees what they built.
+- After adding anything solid, run `node test/decor.js`. It walks and drives to every section.
 - Keep new solids out of `Hub.PATHS` and the gate roads. `Hub.lawn(x, z, pad)` is true on open grass.
 
 ## Rides, items and the button bar
@@ -147,6 +151,6 @@ Everyone on the website shares one public hub (`Show.open` is true there), so th
 ## Characters
 
 - `drawChar(x, y, z, turn, colour, look, tm, state, scale)` in `public/body.js` draws a person. `state` takes the poses above, plus `show`, `hold` (1 a gun in one hand, 2 in both), `punch`, `both`, `bib` (a team colour) and `far: true`, which draws only six boxes for people in the distance
-- `look` is one whole number, shared as `h`: hat, hair, clothes and accessory. Put a number from another player through `cleanLook` before drawing it
-- To add hair, clothes or an accessory, add it to the **end** of `HAIR`, `FITS` or `EXTRAS`, then to a case in `public/wardrobe.js`. Looks are shared by their place in those lists, so never reorder them
-- Every different shape costs draw calls. Nine people in nine different outfits add about 80 in a frame, so reuse the shapes that are there
+- `look` is one whole number, shared as `h`: hat, hair, clothes, accessory, glasses, cape, sneakers and backpack. It is larger than 32 bits, so read it with `Body.read` and make it with `Body.pack`, not with `>>`. Put a number from another player through `cleanLook` before drawing it
+- To add something to wear, add it to the **end** of `HAIR`, `FITS`, `EXTRAS`, `EYES`, `CAPES`, `KICKS` or `BAGS` (up to 63 each), then to a case in `public/wardrobe.js`. Looks are shared by their place in those lists, so never reorder them
+- Every different shape costs draw calls. Nine people who each wear seven different things add about 150 in a frame, so reuse the shapes that are there

@@ -12,7 +12,7 @@
   const B0 = 44, B1 = 74, B2 = 114, B3 = 142, RISE = 6.6, ease = t => t * t * (3 - 2 * t), high = x => x <= B0 || x >= B3 ? 0 : x < B1 ? RISE * ease((x - B0) / (B1 - B0)) : x > B2 ? RISE * ease((B3 - x) / (B3 - B2)) : RISE + Math.sin((x - B1) / (B2 - B1) * Math.PI) * .5;
 
   /* ---------- streets ---------- */
-  const strip = (x0, z0, x1, z1, top, [col, m], em = 0) => { /* cut into pieces so that far ones are left out */ const nx = Math.ceil((x1 - x0) / CELL), nz = Math.ceil((z1 - z0) / CELL), w = (x1 - x0) / nx, d = (z1 - z0) / nz; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const x = x0 + w * (i + .5), z = z0 + d * (j + .5); put(x, z, () => D('box@' + m, T(x, top - .1, z, w, .2, d), col, em)); } };
+  const strip = (x0, z0, x1, z1, top, [col, m], em = 0) => { Hub.strips.push([x0, z0, x1, z1, m]); /* cut into pieces so that far ones are left out */ const nx = Math.ceil((x1 - x0) / CELL), nz = Math.ceil((z1 - z0) / CELL), w = (x1 - x0) / nx, d = (z1 - z0) / nz; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const x = x0 + w * (i + .5), z = z0 + d * (j + .5); put(x, z, () => D('box@' + m, T(x, top - .1, z, w, .2, d), col, em)); } };
   const PAVE = ['#949a9e', 'tile'], TAR = ['#3a3f45', 'tar'], SAND = ['#dcc08a', 'sand'], SEA = ['#2f9fe0', 'water'], LAWN = ['#437538', 'grass'], DECK = ['#a8825a', 'wood'];
   strip(-196, -196, 73, -107, -.1, PAVE); strip(115, -196, 196, -107, -.1, PAVE); strip(107, -107, 196, 107, -.1, PAVE); strip(-196, 107, 196, 158, -.1, PAVE); strip(-196, 158, 22, 196, -.1, PAVE); strip(-124, -107, -107, 107, -.1, PAVE); strip(-196, -107, -124, -72, -.1, LAWN); strip(-196, 72, -124, 107, -.1, PAVE);
   strip(22, 158, 196, 172, -.04, DECK); strip(22, 172, 196, 184, -.08, SAND); strip(22, 184, 196, 232, -.12, SEA); strip(73, -232, 115, -107, -.12, SEA);
@@ -161,10 +161,11 @@
     Gfx.far = was;
   }
 
+  const FINE = new Set(['tuft', 'bloom', 'arch', 'bay', 'ball', 'cyl-', 'ball-', 'cone', 'ring', 'carTop', 'carBody', 'box@wood', 'cyl@stone', 'cyl@water']);
   Hub.world({
     floor: (x, z) => x > B0 && x < B3 && Math.abs(z - N) < 8 ? high(x) : 0,
     draw(tm) {
-      if (!Gfx.ok) return; const me = Hub.me; for (const c of cells.values()) { if (!Hub.near(c.x, c.z, 190) || !Hub.inView(c.x, c.z, 40, 8)) continue; if (!c.b) c.b = Gfx.bake(() => { for (const f of c.l) f(); }); Gfx.batch(c.b, Math.abs(me.x - c.x) > 40 || Math.abs(me.z - c.z) > 40); }
+      if (!Gfx.ok) return; const me = Hub.me; for (const c of cells.values()) { if (!Hub.near(c.x, c.z, 190) || !Hub.inView(c.x, c.z, 40, 8)) continue; if (!c.b) { c.b = Gfx.bake(() => { for (const f of c.l) f(); }); /* the same without its small shapes, for far away: each kind of shape costs a draw */ c.far = Object.fromEntries(Object.entries(c.b).filter(([k]) => !FINE.has(k))); } Gfx.batch(Hub.near(c.x, c.z, 62) ? c.b : c.far, Math.abs(me.x - c.x) > 40 || Math.abs(me.z - c.z) > 40); }
       const was = Gfx.far, t = calm.matches ? 40 : wheelTime(); Gfx.far = true; train(t); wheel(wheelTime()); coaster(t); Gfx.far = was; streets(t);
       if (Gfx.cam.sky && Gfx.cam.sky.night > .3) shine.draw(95); const e = Gfx.cam.eye; for (const [s, x, y, z, turn, h, wide, off, far] of signs) if (Hub.near(x, z, far) && Hub.inView(x, z, 4, y)) Props.board(s, x, y, z, turn, h, '#ffffff', wide, off);
     },

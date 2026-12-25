@@ -143,7 +143,7 @@ const Show = window.Show = (() => {
   function stand1(b, a, tm) {
     if (!seen(b) || !Hub.near(b.x, b.z, 90)) return; const D = Gfx.draw, P = (m, x, y, z, w, h, d, col, em) => { const [X, Z] = at(b, x, z); D(m, T(X, y, Z, w, h, d, b.rot), col, em); }, tint = a ? COLORS[a.c][1] : '#3a3e45';
     P('box', 0, 2.05, .12, 5.2, 3, .16, '#3a4149', .3); P('box', 0, 3.62, .16, 5.2, .16, .26, tint, a ? .45 : 0); for (const s of [-1, 1]) P('box', s * 2.62, 2.05, .16, .08, 3.3, .24, '#4a5058');
-    if (!front(b)) return; P('cyl', HERO[0], .35, HERO[2], 1.7, .7, 1.7, '#22262b'); P('cyl', HERO[0], .74, HERO[2], 1.8, .1, 1.8, tint, a ? .25 : 0); if (!a) return;
+    if (!a && window.Decor) { const [X, Z] = at(b, 0, .23); Decor.show('mural' + STANDS.indexOf(b) % 8, X, 2.1, Z, b.rot, 4.7, 2.6, .12); } if (!front(b)) return; P('cyl', HERO[0], .35, HERO[2], 1.7, .7, 1.7, '#22262b'); P('cyl', HERO[0], .74, HERO[2], 1.8, .1, 1.8, tint, a ? .25 : 0); if (!a) return;
     const near = Math.hypot(Gfx.cam.eye[0] - b.x, Gfx.cam.eye[2] - b.z) < 19;
     a.dk.forEach((d, i) => {
       const col = RAR[d.k][1]; if (!i) { const [X, Z] = at(b, HERO[0], HERO[2]); gun(d, X, HERO[1] + Math.sin(tm * 1.4 + b.x) * .05, Z, .62, tm * .8 + b.x, .9); Gfx.glow('beam', T(X, 1.95, Z, 1.6, 2.3, 1.6), col, .05 + .03 * d.k); return; }
@@ -186,8 +186,11 @@ const Show = window.Show = (() => {
 
   /* ---------- buttons and the skin list ---------- */
   const root = document.createElement('div'); root.id = 'show'; root.hidden = true; document.body.insertBefore(root, $('tools'));
+  /* a button that is replaced while a finger is on it would lose the press, so new contents wait until it is let go */
+  let pressed = 0, owed = false; root.addEventListener('pointerdown', e => { if (e.target.closest('button:not([data-hold])')) pressed = performance.now(); }, true);
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { if (!pressed) return; pressed = 0; if (owed) setTimeout(() => { if (owed) draw(true); }); }, true);
   function draw(force) {
-    if (!on) return; const off = !!room && !room.connected(); down = off ? down || performance.now() : 0; $('wait').hidden = !(down && performance.now() - down > 1500); if (!$('wait').hidden) $('wait').textContent = 'Connection lost. Reconnecting...';
+    if (!on) return; if (pressed && performance.now() - pressed < 1500) { owed = owed || !!force; return; } pressed = 0; owed = false; const off = !!room && !room.connected(); down = off ? down || performance.now() : 0; $('wait').hidden = !(down && performance.now() - down > 1500); if (!$('wait').hidden) $('wait').textContent = 'Connection lost. Reconnecting...';
     const s = [code, people.size, info() && info().n, open, flex, touch, !!joining, me.hd && me.hd.id, Hub._.live.thing && Hub.text(Hub._.live.thing.label), Hub.mode && Hub.mode.hud && Hub.mode.hud(), Hub._.buttons.map(b => (!b.show || b.show()) && Hub.text(b.label))].join(); if (!force && s === sig) return; sig = s; $('panel').hidden = $('hud').hidden = $('quit').hidden = true; document.body.dataset.ph = 'show'; root.hidden = false;
     const old = $('showbag'), top = old ? old.scrollTop : 0, act = root.contains(document.activeElement) && document.activeElement.dataset, focus = act && [act.show, act.id], wide = isOpen(), n = wide && info() ? Math.max(info().n, people.size + 1) : people.size + 1, st = shown().map(d => d.id), M = Hub.mode, H = Hub._.live.sheet, U = Hub._.live.thing, oldS = $('hubsheet'), topS = oldS ? oldS.scrollTop : 0;
     root.innerHTML = `<div class="showtop"><p>${wide ? '<span class="open">Public hub</span>' : code ? `Hub <span class="code">${esc(code)}</span>` : 'Central hub'}<span>${joining ? 'Connecting...' : wide ? n.toLocaleString('en-US') + ' here' : code ? n + ' of ' + STANDS.length + ' here' : 'Only you'}</span></p>${M ? '' : `<button data-show="map">Map</button>${code ? '<button data-show="copy" aria-label="Copy invite link"><span class="long">Copy invite link</span><span class="short">Invite</span></button>' : ''}<button data-show="leave">Leave</button>`}</div>
@@ -198,12 +201,13 @@ const Show = window.Show = (() => {
   }
   /* who the map can take you to: everyone in a hub of friends, and only your friends in the public one */
   const pals = () => info() ? info().who.filter(q => window.Friends && Friends.state.my.l.some(f => f.ok && f.id === q[5])).map(q => ({ id: q[0], n: texts(q[1]), x: +q[3] || 0, z: +q[4] || 0 })) : [...people.values()];
-  /* the map: walk there, or jump straight to a part of the hub */
+  /* the map (nav.js) with everyone on it, not only the closest */
   function map() {
-    if (Hub._.live.sheet && Hub._.live.sheet.map) return Hub.sheet(null); if (info()) room.who(); const spot = p => p.id === 'poker' ? pos(40, -44) : p.id === 'play' ? pos(-40, 44) : pos(p.x, p.z), pos = (x, z) => `left:${50 + clamp(x / Hub.INNER, -1.04, 1.04) * 46}%;top:${50 + clamp(z / Hub.INNER, -1.04, 1.04) * 46}%`;
-    Hub.sheet('Map', () => `<p class="fine">Choose a place to go straight there.</p><div class="hubmap"><i class="road"></i><button data-hub="" style="${pos(0, 0)}">Plaza</button>${Object.values(Hub.plots).filter(p => !p.booth && p.id !== 'stage' && Math.abs(p.x) < Hub.INNER).map(p => `<button data-hub="${p.id}" style="${spot(p)};--c:${p.colour}">${esc(p.name)}</button>`).join('')}${(info() ? info().who.map(q => ({ n: texts(q[1]), c: colour(q[2]), x: +q[3] || 0, z: +q[4] || 0 })) : [...people.values()]).map(a => `<b style="${pos(a.x, a.z)};background:${COLORS[a.c][1]}" title="${esc(a.n)}"></b>`).join('')}<b class="you" style="${pos(me.x, me.z)}" title="You"></b></div>
-    <div class="hubjump">${Object.values(Hub.plots).filter(p => p.booth).map(p => `<button data-hub="${p.id}">${esc(p.name)}</button>`).join('')}${slot >= 0 || !isOpen() ? '<button data-hub="*">Your stand</button>' : ''}</div><h3>Outside the wall</h3><div class="hubjump">${Object.entries(Hub.spots).map(([id, s]) => `<button data-hub="${id}">${esc(s[0])}</button>`).join('')}${Object.values(Hub.plots).filter(p => Math.abs(p.x) > Hub.INNER).map(p => `<button data-hub="${p.id}">${esc(p.name)}</button>`).join('')}</div>${touch ? '' : '<p class="fine">WASD to walk, Shift to run, drag to look, Space to jump, E to use, F to show off your skin, O for the menu and settings.</p>'}${pals().length ? `<h3>Go to a friend</h3><div class="hubjump">${pals().map(a => `<button data-hub="@${esc(a.id)}">${esc(a.n)}</button>`).join('')}</div>` : ''}`,
-      id => { Hub.sheet(null); if (id === '*') { Hub.release(); sit(slot < 0 ? 0 : slot); } else if (id[0] === '@') { const a = pals().find(q => q.id === id.slice(1)); if (a) beside(a.x, a.z); } else Hub.go(id); push(true); }); Hub._.live.sheet.map = 1; if (info()) { const r = room, was = r.hub.whoAt, t = setInterval(() => { if (room !== r || !Hub._.live.sheet || !Hub._.live.sheet.map) return clearInterval(t); if (r.hub && r.hub.whoAt !== was) { clearInterval(t); draw(true); } }, 100); }
+    if (Hub._.live.sheet && Hub._.live.sheet.map) return Hub.sheet(null); if (info()) room.who();
+    Nav.open({ all: () => info() ? info().who.map(q => ({ id: q[0], n: texts(q[1]), c: COLORS[colour(q[2])][1], x: +q[3] || 0, z: +q[4] || 0 })) : [...people.values()].map(a => ({ id: a.id, n: a.n, c: COLORS[a.c][1], x: a.x, z: a.z })), pals,
+      stand: () => { const b = STANDS[slot]; return b ? at(b, 0, 5) : null; },
+      jump(id) { if (id === '*') { Hub.release(); sit(slot < 0 ? 0 : slot); } else if (id[0] === '@') { const a = pals().find(q => q.id === id.slice(1)); if (a) { Hub.release(); beside(a.x, a.z); } } else Hub.go(id === 'plaza' ? '' : id); push(true); } });
+    Hub._.live.sheet.map = 1; if (info()) { const r = room, was = r.hub.whoAt, t = setInterval(() => { if (room !== r || !Hub._.live.sheet || !Hub._.live.sheet.map) return clearInterval(t); if (r.hub && r.hub.whoAt !== was) { clearInterval(t); draw(true); } }, 100); }
   }
   root.addEventListener('click', e => { const b = e.target.closest('[data-hub]'); if (!b || !on) return; const S = Hub._.live.sheet, M = Hub.mode; if (S && b.closest('#hubsheet')) { if (S.click) S.click(b.dataset.hub, b); } else if (M && M.click) M.click(b.dataset.hub, b); if (on) draw(true); });
   /* a mode's own buttons can be held down */
@@ -216,7 +220,7 @@ const Show = window.Show = (() => {
     if (d.show === 'flex' || d.show === 'jump') b.blur();
   });
   addEventListener('keydown', e => {
-    if (!on || document.querySelector('dialog[open]') || /INPUT|SELECT/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return; const M = Hub.mode; if (e.code === 'Escape' && Hub._.live.sheet) return Hub.sheet(null); if (M) { if (e.code === 'Escape') { if (!M.noExit) Hub.release(); return; } if (/BUTTON/.test(e.target.tagName) && /Space|Enter/.test(e.code)) return; const b = (M.buttons || []).find(q => q.key === e.code); if (b) { e.preventDefault(); if (!e.repeat) holdBtn(b.id, true); keys[e.code] = 1; return; } if (M.key && M.key(e.code, true, e)) { e.preventDefault(); return; } if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); keys[e.code] = 1; return; }
+    if (!on || document.querySelector('dialog[open]') || /INPUT|SELECT/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return; const M = Hub.mode; if (e.code === 'Escape' && Hub._.live.sheet) return Hub.sheet(null); if (M) { if (e.code === 'Escape') { if (!M.noExit) Hub.release(); return; } if (M.nav && e.code === 'KeyM') { if (!e.repeat) map(); return; } if (/BUTTON/.test(e.target.tagName) && /Space|Enter/.test(e.code)) return; const b = (M.buttons || []).find(q => q.key === e.code); if (b) { e.preventDefault(); if (!e.repeat) holdBtn(b.id, true); keys[e.code] = 1; return; } if (M.key && M.key(e.code, true, e)) { e.preventDefault(); return; } if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); keys[e.code] = 1; return; }
     if (e.code === 'Escape' && open) { open = false; draw(true); return; }
     if (/BUTTON/.test(e.target.tagName) && /Space|Enter/.test(e.code)) return; if (DIR[e.code] || /^(Space|KeyZ|KeyX|ShiftLeft|ShiftRight)$/.test(e.code)) { e.preventDefault(); if (e.code === 'Space') { keys.Space = 1; if (!e.repeat) jump = 1; } else keys[e.code] = 1; } else if (e.code === 'KeyE' && !e.repeat) Hub.use(); else if (e.code === 'KeyM' && !e.repeat) map(); else if (e.code === 'KeyF' && !e.repeat) showOff(); else if (!e.repeat) Hub._.press(e.code);
   });
@@ -233,7 +237,7 @@ const Show = window.Show = (() => {
   if (/^[A-Z]{4}$/.test(back)) { const t = setInterval(() => { if (netState === 'wait') return; clearInterval(t); if (netState === 'on' && !G.g && !G.joining && !on) go(back); }, 100); setTimeout(() => clearInterval(t), 8000); }
   /* skins came or went while the lobby was open, as in a trade */
   function refresh() { if (!on) return; readBag(); me.dk = shown(); if (!me.hd || !bag.some(d => d.id === me.hd.id)) held = me.hd = me.hd ? shown()[0] || null : null; push(true); draw(true); }
-  return { onLeave: Hub.onLeave, adopt, go, find, hide, hides, unhide, get hidden() { return [...new Set(hidden.values())]; }, get open() { return on && isOpen(); }, paint, refresh, ui: draw, leave: out, get on() { return on; }, get state() { return { code, room, slot, me, people, bag }; } };
+  return { onLeave: Hub.onLeave, map, adopt, go, find, hide, hides, unhide, get hidden() { return [...new Set(hidden.values())]; }, get open() { return on && isOpen(); }, paint, refresh, ui: draw, leave: out, get on() { return on; }, get state() { return { code, room, slot, me, people, bag }; } };
 })();
 
 /* while the lobby is open it draws and handles the screen in place of the menus */
