@@ -115,7 +115,7 @@ The **Menu** button is in the top row of every screen, and the O key opens it in
 
 - **Rides** lists every ride you own. Pick one to equip it. If you are already riding in the hub, you switch to it on the spot.
 - **Character** changes how you look, with everything you own to wear.
-- **Settings** has separate mouse and touch sensitivity for looking around, aiming, and aiming down sights, from 0.20x to 3.00x. You can also invert looking up and down, and turn the sound on or off.
+- **Settings** has separate mouse and touch sensitivity for looking around, aiming, and aiming down sights, from 0.20x to 3.00x. You can also invert looking up and down, and turn the sound on or off. **Graphics** is Auto, High, Medium or Low. Auto lowers the level when the game runs slowly, and raises it again.
 
 ### Hub controls
 
