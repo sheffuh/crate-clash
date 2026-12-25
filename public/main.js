@@ -341,6 +341,7 @@ function homeHTML() {
   <p id="msg" role="status">${esc(msg || (netState === 'wait' ? 'Connecting to online rooms...' : netState === 'slow' ? 'Still connecting. ' + NEEDS : netState === 'off' ? NEEDS : invited() ? 'You are invited to room ' + invited() + '. Pick a name, then press Join.' : ''))}</p>
   <label for="code">Join a friend's room</label><form id="joinf"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" value="${invited()}" placeholder="4-letter code" aria-label="Room code"><button>Join</button></form>
   ${rs.length ? `<span class="lb">Open rooms</span><ul class="rooms">${rs.map(r => `<li><span><b>${esc(r.n)}</b> ${r.k} of ${MAXP} players${r.ph ? ', in a match' : ''}</span><button data-join="${r.code}">Join ${r.code}</button></li>`).join('')}</ul>` : ''}
+  ${typeof Inventory === 'undefined' ? '' : Inventory.home()}
   <p class="fine">All money and skins are pretend.</p>`;
 }
 function lobbyHTML() {
