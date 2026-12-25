@@ -3,7 +3,7 @@
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto'), { WebSocketServer } = require('ws'), swap = require('./swap.js'), poker = require('./poker.js');
 
-const PORT = process.env.PORT || 3000, MAX_PEOPLE = 14, MAX_ROOMS = 200, MAX_BYTES = 8192, TICK = 50, QUIET = 25000;
+const PORT = process.env.PORT || 3000, MAX_PEOPLE = 14, MAX_WATCH = 8, SLOW = 200, MAX_ROOMS = 200, MAX_BYTES = 8192, TICK = 50, QUIET = 25000;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 
 /* ---------- files: read once, sent compressed ---------- */
@@ -24,8 +24,18 @@ const rooms = new Map(), sockets = new WebSocketServer({ noServer: true, maxPayl
 const send = (ws, o) => { if (ws.readyState === 1) ws.send(typeof o === 'string' ? o : JSON.stringify(o)); };
 
 /* who is online, for the friends list (friends-server.js) */
-const friends = require('./friends-server.js')(code => { const r = rooms.get('clash-' + code.toLowerCase()); return r ? r.people.size : 0; }, (ws, q, m) => admin.order(ws, adminServer.ipOf(q), m));
+const roomOf = code => rooms.get('clash-' + code.toLowerCase()), sizeOf = code => { const r = roomOf(code); return r ? [...r.people.values()].filter(p => !watches(p)).length : 0; };
+const friends = require('./friends-server.js')(sizeOf, code => live(roomOf(code)), (ws, q, m) => admin.order(ws, adminServer.ipOf(q), m));
 const adminServer = require('./admin-server.js'), admin = adminServer(rooms, code => friends.socketOf(code));
+
+/* people who only watch a match say so in the address they connect to, and with `v` in their state until they take a seat (`j`).
+   They have places of their own, so they never keep a player out, and get their updates less often to save traffic */
+function watches(p) { return p.state ? !!p.state.v && !p.state.j : p.watch; }
+/* what the hub shows about a match: whether it is running, the round, the minigame, and who plays */
+function live(r) {
+  if (!r) return 0; const people = [...r.people.values()], h = people.find(p => p.state && obj(p.state.g)); if (!h) return 0; const g = h.state.g, int = (v, b) => Number.isInteger(v) && v >= 0 && v <= b ? v : 0;
+  return { ph: String(g.ph).slice(0, 6), rd: int(g.rd, 20), R: int(obj(g.cf) && g.cf.R, 20), mi: int(g.mi, 200), w: people.filter(watches).length, max: MAX_WATCH, P: (Array.isArray(g.P) ? g.P : []).slice(0, 10).filter(obj).map(p => [String(p.n).slice(0, 14), int(p.c, 30), int(p.h, 30), String(p.id).startsWith('bot:') ? 1 : 0]) };
+}
 
 server.on('upgrade', (q, sock, head) => {
   const no = (code, why) => { sock.end(`HTTP/1.1 ${code} ${why}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`); }; sock.on('error', () => { });
@@ -36,18 +46,19 @@ server.on('upgrade', (q, sock, head) => {
   const name = (/^\/room\/([a-z0-9][a-z0-9_.-]{0,47})$/.exec(u.pathname) || [])[1], id = u.searchParams.get('id') || '', key = u.searchParams.get('key') || '';
   if (!name || !/^[a-z0-9]{16}$/.test(id) || !/^[a-z0-9]{16}$/.test(key)) return no(400, 'Bad Request');
   if (from !== q.headers.host) return no(403, 'Forbidden'); /* only this site's own page may use the rooms */
-  sockets.handleUpgrade(q, sock, head, ws => enter(ws, name, id, key, adminServer.ipOf(q)));
+  sockets.handleUpgrade(q, sock, head, ws => enter(ws, name, id, key, adminServer.ipOf(q), u.searchParams.get('watch') === '1'));
 });
 
-function enter(ws, name, id, key, ip) {
+function enter(ws, name, id, key, ip, watch) {
   ws.on('error', () => { }); if (admin.banned(name, id, ip)) return ws.close(4005, 'removed'); let r = rooms.get(name); const old = r && r.people.get(id);
-  if (old && old.key !== key) return ws.close(4003, 'taken'); if (r ? !old && r.people.size >= MAX_PEOPLE : rooms.size >= MAX_ROOMS) return ws.close(4001, 'full');
-  if (!r) rooms.set(name, r = { name, people: new Map(), out: new Map(), timer: null });
-  if (old) old.ws.terminate(); flush(r); const me = { ws, key, ip, state: old ? old.state : null, heard: Date.now(), n: 0 }; r.people.set(id, me);
+  if (old && old.key !== key) return ws.close(4003, 'taken'); if (r ? !old && [...r.people.values()].filter(p => watches(p) === watch).length >= (watch ? MAX_WATCH : MAX_PEOPLE) : rooms.size >= MAX_ROOMS) return ws.close(4001, 'full');
+  if (!r) rooms.set(name, r = { name, people: new Map(), out: new Map(), timer: null, late: new Map(), lateT: null });
+  if (old) old.ws.terminate(); flush(r); const me = { ws, key, ip, watch, state: old ? old.state : null, heard: Date.now(), n: 0 }; r.people.set(id, me);
   send(ws, { all: Object.fromEntries([...r.people].filter(([k, p]) => k !== id && p.state).map(([k, p]) => [k, p.state])) });
   ws.on('message', (raw, bin) => {
     if (r.people.get(id) !== me || bin) return; me.heard = Date.now(); const text = raw.toString(); if (text === 'ping') return send(ws, 'pong'); if (++me.n > 400) return ws.close(4004, 'too fast');
     let m; try { m = JSON.parse(text); } catch { return; } if (!obj(m)) return;
+    if (r.lateT && watches(me)) { clearTimeout(r.lateT); flushLate(r); } /* someone taking a seat must not miss what was still on its way */
     if (obj(m.f)) { me.state = m.f; r.out.set(id, { f: m.f }); }
     else if (obj(m.p)) {
       if (!me.state) return send(ws, { again: 1 }); const n = { ...me.state }; for (const k of Object.keys(m.p)) if (m.p[k] === null) delete n[k]; else n[k] = m.p[k]; if (Object.keys(n).length > 48) return;
@@ -57,10 +68,18 @@ function enter(ws, name, id, key, ip) {
   });
   ws.on('close', () => { if (r.people.get(id) === me) leave(r, id); });
 }
-function leave(r, id) { r.people.delete(id); r.out.set(id, { x: 1 }); flush(r); if (!r.people.size) { clearTimeout(r.timer); if (rooms.get(r.name) === r) rooms.delete(r.name); } }
+function leave(r, id) { r.people.delete(id); r.out.set(id, { x: 1 }); flush(r); if (!r.people.size) { clearTimeout(r.timer); clearTimeout(r.lateT); if (rooms.get(r.name) === r) rooms.delete(r.name); } }
 function flush(r) {
-  clearTimeout(r.timer); r.timer = null; if (!r.out.size) return; const rows = [...r.out].map(([id, o]) => [id, JSON.stringify(id) + ':' + JSON.stringify(o)]); r.out.clear();
-  for (const [id, p] of r.people) { if (p.ws.bufferedAmount > 1e6) { p.ws.terminate(); continue; } const them = rows.filter(q => q[0] !== id); if (them.length) send(p.ws, '{"u":{' + them.map(q => q[1]).join() + '}}'); }
+  clearTimeout(r.timer); r.timer = null; if (!r.out.size) return; let slow = false; for (const p of r.people.values()) if (watches(p)) slow = true;
+  if (slow) { for (const [id, o] of r.out) r.late.set(id, join(r.late.get(id), o)); if (!r.lateT) r.lateT = setTimeout(flushLate, SLOW, r); }
+  pass(r, r.out, false); r.out.clear();
+}
+function flushLate(r) { r.lateT = null; pass(r, r.late, true); r.late.clear(); }
+/* two updates of one person as one. The newest value of everything wins */
+function join(a, b) { if (!a || b.f || b.x) return b; if (a.x) return b; if (!a.f) return { p: { ...a.p, ...b.p } }; const f = { ...a.f }; for (const k in b.p) if (b.p[k] === null) delete f[k]; else f[k] = b.p[k]; return { f }; }
+function pass(r, out, watching) {
+  const rows = [...out].map(([id, o]) => [id, JSON.stringify(id) + ':' + JSON.stringify(o)]);
+  for (const [id, p] of r.people) { if (watches(p) !== watching) continue; if (p.ws.bufferedAmount > 1e6) { p.ws.terminate(); continue; } const them = rows.filter(q => q[0] !== id); if (them.length) send(p.ws, '{"u":{' + them.map(q => q[1]).join() + '}}'); }
 }
 /* a phone that lost its signal never says goodbye */
 setInterval(() => { const t = Date.now(); for (const r of [...rooms.values()]) for (const [id, p] of [...r.people]) { p.n = 0; if (t - p.heard > QUIET) { p.ws.terminate(); if (r.people.get(id) === p) leave(r, id); } } }, 5000).unref();

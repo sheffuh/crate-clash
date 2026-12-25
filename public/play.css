@@ -1,0 +1,6 @@
+/* watching a match (main.js) and the match hall in the hub (play.js) */
+#watch{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:max-content;max-width:100%;margin-top:6px;pointer-events:auto}#watch[hidden]{display:none}
+#watch span{display:flex;align-items:center;min-height:32px;padding:2px 12px;background:#111416e0;border-radius:4px;font-weight:600;font-size:15px}#watch button{min-height:44px;padding:4px 14px;font-size:17px;background:#1c2124e6}
+.hubsheet .lead{margin:12px 0}.hubsheet .pool [aria-pressed=false]{color:var(--text);text-decoration:none}.hubsheet .acts{margin-top:14px}
+.playpick{position:sticky;bottom:-16px;margin:12px -16px -16px;padding:12px 16px 16px;background:#15191c;border-top:1px solid var(--line)}.playpick p{margin:0 0 4px}
+.watchl{list-style:none;margin:12px 0 0;padding:0}.watchl li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.watchl li>span{flex:1;display:grid;gap:2px;min-width:0}.watchl small{font-size:14px;color:var(--soft)}.watchl .faces{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}

@@ -20,6 +20,7 @@ Code at the top of your file runs when the page loads. `Hub.me`, `Hub.view` and 
 | `lounge` | south west | 46 x 46 | beer pong at x below 2, chess at x above 2 |
 | `duel` | west | 46 x 52 | 1v1 |
 | `garden` | north west | 46 x 46 | pets at x below 0, vapes and bongs at x above 0 |
+| `play` | south, beside the garage | 24 x 30 | start, join or watch a match |
 | `stage` | middle | 24 x 24 | live case openings |
 | `track` | outside the wall, west | 140 x 72 | race track |
 | `trivia`, `shop` | booths on the plaza | 7 x 5 | daily trivia, case shop |
@@ -108,3 +109,4 @@ Clocks differ between players, so send "started, 3 seconds long", not a time of 
 - `public/smoke-hub.js` is the vapes, the bongs and their lounge. A `pose` with `hand` from 0 to 1 raises the arm on the +x side to the mouth. When several parts pose the same person, their poses are combined and `hide` wins
 - `Hub.button` adds a button beside My skins while walking. Its R key is taken by rides
 - `Hub.wear('ride', ...)` in `garage.js` draws whatever people ride. A person on a ride has `a.rd`, its key
+- `public/play.js` is the match hall. People who watch a match have `v` and no `j` in their presence; `G.watch` is set on their page and `G.S.me` is empty, so a minigame must draw without it. One that shows a single player's view uses `S.me || S.eye || S.A[0]` and goes in `FOLLOW` in `main.js`
