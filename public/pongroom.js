@@ -84,7 +84,7 @@ const PongRoom = window.PongRoom = (() => {
   /* ---------- throwing ---------- */
   function steer(dt) { if (!myThrow()) return; aimA = clamp(aimA + ((held.ArrowRight || held.KeyD ? 1 : 0) - (held.ArrowLeft || held.KeyA ? 1 : 0)) * dt * -.09, -.2, .2); aimP = clamp(aimP + ((held.ArrowUp || held.KeyW ? 1 : 0) - (held.ArrowDown || held.KeyS ? 1 : 0)) * dt * .22, 0, 1); }
   function pointer(kind, e) {
-    if (kind === 'down') { if (myThrow() && !drag) drag = { id: e.pointerId, x: e.clientX, y: e.clientY, a: aimA, p: aimP }; } else if (drag && drag.id === e.pointerId) { if (kind === 'up') drag = null; else { aimA = clamp(drag.a - (e.clientX - drag.x) * .0005, -.2, .2); aimP = clamp(drag.p - (e.clientY - drag.y) * .0022, 0, 1); } } return true;
+    if (kind === 'down') { if (myThrow() && !drag) drag = { id: e.pointerId, x: e.clientX, y: e.clientY, a: aimA, p: aimP }; } else if (drag && drag.id === e.pointerId) { if (kind === 'up') drag = null; else { const k = Settings.aim(e.pointerType !== 'mouse'); aimA = clamp(drag.a - (e.clientX - drag.x) * .0005 * k, -.2, .2); aimP = clamp(drag.p - (e.clientY - drag.y) * .0022 * k, 0, 1); } } return true;
   }
   function key(code, down, e) { if (!down) { held[code] = 0; return true; } if (e && e.repeat) return true; if (code === 'Space' || code === 'Enter') toss(); else if (code === 'KeyB') { low = !low; aimP = low ? .45 : .5; panel(true); } else held[code] = 1; return code !== 'Tab'; }
   addEventListener('blur', () => { for (const k in held) held[k] = 0; drag = null; });

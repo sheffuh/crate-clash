@@ -59,7 +59,7 @@ const Wardrobe = (() => {
   /* a photo of me as I look now */
   const portrait = () => { const k = 'me:' + Me.c + ':' + Me.h, url = Items.photo(k, .98, .96, () => drawChar(0, 0, 0, .55, Me.c, Me.h, .6)); return url ? `<img class="wearpic" alt="Your character" src="${url}">` : ''; };
   function click(id) {
-    const i = id.indexOf(':'), a = id.slice(0, i), b = id.slice(i + 1); if (a === 'case') return Shop.show(b); if (a === 'col') Me.c = colour(+b); else if (a === 'hat') Me.h = cleanLook(Me.h - (Me.h & 7) + +b); else return Items.use(a, b || null);
+    const i = id.indexOf(':'), a = id.slice(0, i), b = id.slice(i + 1); if (a === 'case') { $('menu').close(); if (G.g) return toast('Leave the match first to open cases'); return Shop.show(b); } if (a === 'col') Me.c = colour(+b); else if (a === 'hat') Me.h = cleanLook(Me.h - (Me.h & 7) + +b); else return Items.use(a, b || null);
     if (Hub.me) Hub.me.c = Me.c; changed();
   }
   return { html, click, sync };

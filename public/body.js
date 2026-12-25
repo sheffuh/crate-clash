@@ -41,7 +41,7 @@ const Body = (() => {
     function rbox(x, y, z, w, h, d, rx = 0, ry = 0, rz = 0, rad = .3) {
       const s = [w, h, d], r = min(w, h, d) * rad, M = T(x, y, z, 1, 1, 1, ry, rx, rz), S = hi ? 3 : 1, put = (p, n) => [M[0] * p[0] + M[4] * p[1] + M[8] * p[2] + M[12], M[1] * p[0] + M[5] * p[1] + M[9] * p[2] + M[13], M[2] * p[0] + M[6] * p[1] + M[10] * p[2] + M[14], M[0] * n[0] + M[4] * n[1] + M[8] * n[2], M[1] * n[0] + M[5] * n[1] + M[9] * n[2], M[2] * n[0] + M[6] * n[1] + M[10] * n[2]];
       const cut = (u, L) => S === 1 ? (u - .5) * L : [-L / 2, -L / 2 + r, L / 2 - r, L / 2][Math.round(u * 3)];
-      for (const [a, b, c] of [[0, 1, 2], [1, 2, 0], [2, 0, 1]]) for (const e of [1, -1]) grid(S, S, (u, v) => { const p = [0, 0, 0]; p[a] = e * s[a] / 2; p[b] = cut(u, s[b]); p[c] = cut(v, s[c]); if (S === 1) { const n = [0, 0, 0]; n[a] = e; return put(p, n); } const k = p.map((q, i) => clamp(q, r - s[i] / 2, s[i] / 2 - r)), n = unit(sub(p, k)); return put(k.map((q, i) => q + n[i] * r), n); });
+      for (const [a, b, c] of [[0, 1, 2], [1, 2, 0], [2, 0, 1]]) for (const e of [1, -1]) grid(S, S, (u, v) => { const p = [0, 0, 0]; p[a] = e * s[a] / 2; p[b] = cut(u, s[b]); p[c] = cut(v, s[c]); if (S === 1) { /* rounded by its light only */ const n = p.map((q, i) => q / s[i] * .9); n[a] += e * .75; return put(p, unit(n)); } const k = p.map((q, i) => clamp(q, r - s[i] / 2, s[i] / 2 - r)), n = unit(sub(p, k)); return put(k.map((q, i) => q + n[i] * r), n); });
     }
     function ball(x, y, z, rx, ry = rx, rz = rx, v0 = 0, v1 = 1) { grid(hi ? 12 : 6, hi ? 8 : 4, (u, v) => { const a = u * TAU, b = (lerp(v0, v1, v) - .5) * PI, n = [cos(a) * cos(b), sin(b), sin(a) * cos(b)]; return [x + n[0] * rx, y + n[1] * ry, z + n[2] * rz, ...unit([n[0] / rx, n[1] / ry, n[2] / rz])]; }); }
     /* cloth round the torso between two angles (0 is the left side, 90 the front) and two heights, `off` away from it.
@@ -244,7 +244,7 @@ const Body = (() => {
   function far(x, y, z, ang, ci, look, tm, st, sc) {
     const L = read(look), F = L.fit, col = paintOf(ci), D = Gfx.draw, B = T(x, y, z, sc, sc, sc, ang, st.tilt || 0, st.roll || 0), hip = st.sit ? SIT : HIP, q = (a, b, c, d, e, f, rx, co) => D('box', Mat.mul(B, T(a, hip + b, c, d, e, f, 0, rx)), co);
     const run = st.sit ? 0 : st.run || 0, sw = sin(tm * 13) * run, up = st.cheer || st.air || st.show, top = F ? tint(F.top, tm) : shade(col, -.32), wide = F && F.parts.find(p => /coat|robe|skirt|tutu|cape/.test(p[0])), arm = F && F.arm ? tint(F.arm, tm) : F ? shade(col, .35) : top;
-    q(0, HEAD, 0, .84, .68, .72, 0, col); if (L.hair) q(0, HEAD + .3, -.06, .94, /blaze|spiky|mane/.test(L.hair.s) ? .62 : .32, .84, 0, tint(L.hair.c, tm)); else if (L.hat) q(0, HEAD + .42, 0, .5, .24, .5, 0, ['', '#ffc91f', '#12b5b0', '#2b1736', '#ff5a4e', '#fff3dc', '#ff5a4e'][L.hat]);
+    q(0, HEAD, 0, .84, .68, .72, 0, col); if (L.hair) q(0, HEAD + .3, -.05, .94, /blaze|spiky|mane/.test(L.hair.s) ? .62 : .32, .9, 0, tint(L.hair.c, tm)); else if (L.hat) q(0, HEAD + .42, 0, .5, .24, .5, 0, ['', '#ffc91f', '#12b5b0', '#2b1736', '#ff5a4e', '#fff3dc', '#ff5a4e'][L.hat]);
     q(0, .18, 0, .46, .52, .3, 0, top); for (const s of [-1, 1]) q(s * .33, up ? .6 : .12, up ? .04 : 0, .13, .52, .14, up ? 0 : s * sw * .7, arm);
     if (st.sit) q(0, -.1, .22, .4, .22, .5, .5, F && F.leg ? tint(F.leg, tm) : '#2e3440'); else q(0, -.36, sw * .06, wide ? .52 : .34, .68, wide ? .36 : .22 + abs(sw) * .22, 0, wide ? tint(wide[1], tm) : F ? tint(F.shin, tm) : '#2e3440');
   }
