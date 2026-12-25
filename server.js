@@ -24,7 +24,8 @@ const rooms = new Map(), sockets = new WebSocketServer({ noServer: true, maxPayl
 const send = (ws, o) => { if (ws.readyState === 1) ws.send(typeof o === 'string' ? o : JSON.stringify(o)); };
 
 /* who is online, for the friends list (friends-server.js) */
-const friends = require('./friends-server.js')(code => { const r = rooms.get('clash-' + code.toLowerCase()); return r ? r.people.size : 0; });
+const friends = require('./friends-server.js')(code => { const r = rooms.get('clash-' + code.toLowerCase()); return r ? r.people.size : 0; }, (ws, q, m) => admin.order(ws, adminServer.ipOf(q), m));
+const adminServer = require('./admin-server.js'), admin = adminServer(rooms, code => friends.socketOf(code));
 
 server.on('upgrade', (q, sock, head) => {
   const no = (code, why) => { sock.end(`HTTP/1.1 ${code} ${why}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`); }; sock.on('error', () => { });
@@ -33,14 +34,14 @@ server.on('upgrade', (q, sock, head) => {
   const name = (/^\/room\/([a-z0-9][a-z0-9_.-]{0,47})$/.exec(u.pathname) || [])[1], id = u.searchParams.get('id') || '', key = u.searchParams.get('key') || '';
   if (!name || !/^[a-z0-9]{16}$/.test(id) || !/^[a-z0-9]{16}$/.test(key)) return no(400, 'Bad Request');
   if (from !== q.headers.host) return no(403, 'Forbidden'); /* only this site's own page may use the rooms */
-  sockets.handleUpgrade(q, sock, head, ws => enter(ws, name, id, key));
+  sockets.handleUpgrade(q, sock, head, ws => enter(ws, name, id, key, adminServer.ipOf(q)));
 });
 
-function enter(ws, name, id, key) {
-  ws.on('error', () => { }); let r = rooms.get(name); const old = r && r.people.get(id);
+function enter(ws, name, id, key, ip) {
+  ws.on('error', () => { }); if (admin.banned(name, id, ip)) return ws.close(4005, 'removed'); let r = rooms.get(name); const old = r && r.people.get(id);
   if (old && old.key !== key) return ws.close(4003, 'taken'); if (r ? !old && r.people.size >= MAX_PEOPLE : rooms.size >= MAX_ROOMS) return ws.close(4001, 'full');
   if (!r) rooms.set(name, r = { name, people: new Map(), out: new Map(), timer: null });
-  if (old) old.ws.terminate(); flush(r); const me = { ws, key, state: old ? old.state : null, heard: Date.now(), n: 0 }; r.people.set(id, me);
+  if (old) old.ws.terminate(); flush(r); const me = { ws, key, ip, state: old ? old.state : null, heard: Date.now(), n: 0 }; r.people.set(id, me);
   send(ws, { all: Object.fromEntries([...r.people].filter(([k, p]) => k !== id && p.state).map(([k, p]) => [k, p.state])) });
   ws.on('message', (raw, bin) => {
     if (r.people.get(id) !== me || bin) return; me.heard = Date.now(); const text = raw.toString(); if (text === 'ping') return send(ws, 'pong'); if (++me.n > 400) return ws.close(4004, 'too fast');

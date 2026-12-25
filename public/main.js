@@ -120,7 +120,7 @@ async function enter(code, host, again) {
       for (const t = performance.now(); !G.g && G.room === r && performance.now() - t < (r.peers().some(p => !p.sameTab) ? 12000 : 3500);) { if (window.Show && Show.adopt(r, code)) return; /* the code belongs to a skin lobby */ await new Promise(f => setTimeout(f, 250)); }
       if (G.room === r) { if (G.g) { keepRoom(code); say(''); await new Promise(f => setTimeout(f, 1500)); if (G.room === r && G.g && !G.host && roomFull()) leave('Room ' + code + ' is full. It holds ' + MAXP + ' players.'); } else leave(again ? 'Room ' + code + ' has closed.' : 'Nobody is hosting room ' + code + '. Check the code, or create a room.'); }
     }
-  } catch (e) { if (G.joining === tk) { G.room = null; say(shut(e) ? NEEDS : 'Could not join the room. Try again in a moment.'); } }
+  } catch (e) { if (G.joining === tk) { G.room = null; say(shut(e) ? NEEDS : e && e.code === 'removed' ? 'An admin removed you from this room. Try again in ten minutes.' : 'Could not join the room. Try again in a moment.'); } }
   finally { if (G.joining === tk) G.joining = 0; }
 }
 /* the platform ended this room under us: keep the match on screen and join again, unless it is final */
@@ -190,7 +190,7 @@ function judge(t) {
   if (t > 3) for (const a of G.S.A) if (!a.bot && !a.me && !a.done && (!a.seen || performance.now() - a.nt > 4000)) { a.bot = true; const p = G.room && G.room.peers().find(q => q.peer === a.id), m = p && p.presence.m; a.quiet = m && m.k === G.S.key && m.t || -1; toast(a.n + ' went quiet, a bot is filling in'); }
   const S = G.S, d = S.def, A = S.A, live = A.filter(a => !a.done); let end = t > d.dur + (d.surv ? 0 : .7) || !!d.end && t > 1 && d.end(S);
   if (d.surv && t > 1) { if (live.length <= 1) end = true; else if (!live.some(a => !a.bot)) { S.dull = S.dull || t; if (t - S.dull > 4) end = true; } }
-  if (d.ended && d.ended(S, t)) end = true; /* a minigame may finish before its time is up */
+  if (d.ended && d.ended(S, t) || S.cut) end = true; /* a minigame may finish before its time is up */
   if (!end) { S.endT = 0; return; } S.endT = S.endT || t; if (t - S.endT < .9) return;
   /* once every person is out the round is cut short, and the remaining bots get a skill-weighted finish time */
   const sc = A.map(a => d.surv && !a.done ? (S.dull && live.length > 1 ? Math.round((t + (.3 + a.sk) * a.r() * 14) * 10) / 10 : 999) : Math.round(a.score * 1000) / 1000), rk = ranks(sc, G.g.rd); setPh('res', { sc, W: [...G.g.W, rk[0]] });
