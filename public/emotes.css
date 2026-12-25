@@ -6,3 +6,4 @@
 /* two more buttons: keep them off the key hints, and off the stick on phones */
 @media(max-width:1180px){.showkeys{display:none}}
 @media(max-width:640px){.showacts{left:146px}}
+.hubhud:has(.dapup){top:auto;bottom:96px;font-size:17px;line-height:1.35}@media(max-height:480px){.hubhud:has(.dapup){bottom:16px}}
