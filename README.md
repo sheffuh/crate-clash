@@ -99,6 +99,7 @@ Strangers meet there, so there is no text chat, and the worst words are kept out
 | 1v1 arena | First-person duels, first to 5 rounds, against a friend or a bot |
 | Practice range | Try your guns on targets |
 | Basketball court | Arcade games from 1v1 to 5v5, with bots in the empty places |
+| Street soccer | Arcade soccer in an outdoor cage, from 1v1 to 5v5, with bots in the empty places and a keeper on each side. The ball bounces off the walls. Tricks, passes off the wall, steals and goals fill your team's heat, and full heat turns the next hard shot into a power shot that counts double |
 | Game lounge | Beer pong, with skin bets if both players want, and chess |
 | Garage and ride park | Choose a ride and take it over the ramps |
 | Race track | West of the hub: 3 laps for up to 10 drivers. Bots fill the grid to 5, and people without a ride get a loaner. All rides are equally fast there. Winning pays no coins |
@@ -109,7 +110,7 @@ You can also trade skins (both sides must confirm), add friends and invite them,
 
 **Finding your way:** the map (M, or a tap on the small round map) has a marker for every area, for the hub alone or with Brooklyn around it. Pick a place or a friend and choose **Guide me there** or **Go there now**. While you are guided, yellow arrows on the ground and a line on the maps show the way by road, and the compass at the top of the screen shows the direction and the metres left. The compass also carries a marker for every area around you. All of it works on foot and on a ride, in the hub and in Brooklyn.
 
-The hub has its own day of 14 minutes, from noon through sunset to night, and everybody sees the same sky. At night the streetlights and windows come on. A coloured beam stands over the entrance of every section, neon signs with pictures carry the names, and signposts on the plaza point the way. Walls, half walls and hedges divide the sections. Between them are an open-air gallery of framed skins, a fountain garden, billboards and murals. The arcade machines are only for show.
+The hub has its own day of 14 minutes, from noon through sunset to night, and everybody sees the same sky. At night the streetlights and windows come on. A coloured beam stands over the entrance of every section, neon signs with pictures carry the names, and signposts on the plaza point the way. Walls, half walls and hedges divide the sections. Between them are an open-air gallery of framed skins, billboards and murals. The arcade machines are only for show.
 
 ### Menu and settings
 
@@ -204,7 +205,7 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `public/hub.js`, `public/showroom.js` | The hub's map, and walking around in it |
 | `public/props.js`, `public/scenery.js` | Trees, flowers, streetlights, cars and signs; the hub's sky, birds and balloons |
 | `public/decor.js` | Walls, hedges, framed skins, posters, murals and the pictures on the signs. `node test/decor.js` checks that nothing blocks the way |
-| `public/casino.js`, `poker.js`, `race.js`, `brooklyn.js`, `play.js`, `hoops.js`, `pong.js`, `chess.js`, `arena.js` | The places in the hub |
+| `public/casino.js`, `poker.js`, `race.js`, `brooklyn.js`, `play.js`, `hoops.js`, `soccer.js`, `pong.js`, `chess.js`, `arena.js` | The places in the hub |
 
 The order of the script tags in `public/index.html` matters. To add something to the hub, read [HUB.md](HUB.md). Never rename a skin or item, because saved inventories find them by name.
 
