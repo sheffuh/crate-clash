@@ -371,6 +371,7 @@ const Arena = window.Arena = (() => {
 
   /* ---------- coming and going ---------- */
   function open(o = {}) {
+    dispatchEvent(new Event('blur')); /* the hub lets go of its keys */
     if (on) close(); on = true; onLeave = o.onLeave || null; before = { fog: Gfx.cam.fog, range: Gfx.cam.range, sh: Gfx.cam.sh, sky: Gfx.cam.sky }; Gfx.cam.sky = null; code = String(o.code || '').toUpperCase(); D = pair = drill = null; md = 'range'; panel = ''; sig = sent = ''; people.clear(); myPeer = ''; calmDown(); last = performance.now(); readBag(); W.slot = 'gun'; for (const k in stats) stats[k] = 0; hits = []; lines = []; marks = []; note = null; byTouch = touch; Bits.l = []; toRange();
     if (/^[A-Z]{4}$/.test(code) && Lobby) join(code); if (o.mode === 'queue' && code && Lobby) md = 'wait'; else if (o.mode) panel = o.mode === 'range' ? '' : 'duel'; draw(true);
   }

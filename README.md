@@ -184,7 +184,7 @@ The **My skins** button at the bottom of the hub opens a panel with four tabs. *
 | C | Smoke, or go down on a flying ride |
 | V | Watch a live opening |
 
-The mouse is freed by itself when a panel or a table game opens. If you switch the locked mouse off in the settings, drag to look around.
+You stop walking when a menu or panel opens, and keys pressed in it don't move you. The mouse is freed by itself when a panel or a table game opens. If you switch the locked mouse off in the settings, drag to look around.
 
 On a phone, drag on the left side to walk and use the buttons on screen. On a ride, pull back to brake and then reverse. On the race track, hold **Brake / reverse**.
 

@@ -245,6 +245,8 @@ const DIR = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], 
 const playing = () => G.g && G.g.ph === 'play' && G.S;
 addEventListener('keydown', e => { Snd.wake(); if (!e.repeat && (e.code === 'Space' || e.code === 'Enter') && G.g && !playing() && !/INPUT|SELECT|BUTTON|SUMMARY/.test(e.target.tagName)) { e.preventDefault(); skip(); return; } if (!playing() || /INPUT|SELECT/.test(e.target.tagName)) return; if (DIR[e.code] || e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (e.repeat) return; K[e.code] = 1; KeyNav = true; if (DIR[e.code]) In.step = DIR[e.code]; else { In.p = 1; In.a = 1; } } });
 addEventListener('keyup', e => { K[e.code] = 0; if (e.code === 'Space' || e.code === 'Enter') In.a = 0; }); addEventListener('blur', clearInput);
+/* a dialog hides the keyup of a key that was down when it opened, so every game lets go of its keys and fingers first, as it does when the window loses focus */
+for (const f of ['show', 'showModal']) { const real = HTMLDialogElement.prototype[f]; HTMLDialogElement.prototype[f] = function () { if (!this.open) dispatchEvent(new Event('blur')); return real.call(this); }; }
 const pad = $('over');
 pad.addEventListener('pointerdown', e => {
   Snd.wake(); if (!playing()) { if (G.g && G.g.ph !== 'intro') skip(); return; } e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch { } const d = G.S.def; KeyNav = false;
