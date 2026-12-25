@@ -3,7 +3,7 @@
    Nav.to(id) leads there, Nav.to(null) stops. A mode of Hub.take that leaves you walking or riding about sets nav: true */
 'use strict';
 const Nav = window.Nav = (() => {
-  const SIZE = Hub.SIZE, PX = 3, CELL = 2, N = SIZE * 2 / CELL, UNSEEN = 1e9, PLACE = { brooklyn: '#c9795a', bridge: '#c4a888', train: '#6fae8c', seaside: '#4ab8e8' };
+  const SIZE = Hub.SIZE, PX = 3, CELL = 2, N = SIZE * 2 / CELL, UNSEEN = 1e9, PLACE = { brooklyn: '#c9795a', bridge: '#c4a888', train: '#6fae8c', seaside: '#4ab8e8', cloud: '#d06aff', gallery: '#ffcf50' };
   const diff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)), el = (tag, id, html) => { const e = document.createElement(tag); e.id = id; e.hidden = true; e.innerHTML = html; document.body.insertBefore(e, $('tools')); return e; };
 
   /* ---------- the places: { id, name, colour, x, z where the marker is, to: where the way leads } ---------- */

@@ -165,7 +165,7 @@
   Hub.world({
     floor: (x, z) => x > B0 && x < B3 && Math.abs(z - N) < 8 ? high(x) : 0,
     draw(tm) {
-      if (!Gfx.ok) return; const me = Hub.me; for (const c of cells.values()) { if (!Hub.near(c.x, c.z, 190) || !Hub.inView(c.x, c.z, 40, 8)) continue; if (!c.b) { c.b = Gfx.bake(() => { for (const f of c.l) f(); }); /* the same without its small shapes, for far away: each kind of shape costs a draw */ c.far = Object.fromEntries(Object.entries(c.b).filter(([k]) => !FINE.has(k))); } Gfx.batch(Hub.near(c.x, c.z, 62) ? c.b : c.far, Math.abs(me.x - c.x) > 40 || Math.abs(me.z - c.z) > 40); }
+      if (!Gfx.ok || Hub.indoors && Hub.indoors.shut) return; const me = Hub.me; for (const c of cells.values()) { if (!Hub.near(c.x, c.z, 190) || !Hub.inView(c.x, c.z, 40, 8)) continue; if (!c.b) { c.b = Gfx.bake(() => { for (const f of c.l) f(); }); /* the same without its small shapes, for far away: each kind of shape costs a draw */ c.far = Object.fromEntries(Object.entries(c.b).filter(([k]) => !FINE.has(k))); } Gfx.batch(Hub.near(c.x, c.z, 62) ? c.b : c.far, Math.abs(me.x - c.x) > 40 || Math.abs(me.z - c.z) > 40); }
       const was = Gfx.far, t = calm.matches ? 40 : wheelTime(); Gfx.far = true; train(t); wheel(wheelTime()); coaster(t); Gfx.far = was; streets(t);
       if (Gfx.cam.sky && Gfx.cam.sky.night > .3) shine.draw(95); const e = Gfx.cam.eye; for (const [s, x, y, z, turn, h, wide, off, far] of signs) if (Hub.near(x, z, far) && Hub.inView(x, z, 4, y)) Props.board(s, x, y, z, turn, h, '#ffffff', wide, off);
     },

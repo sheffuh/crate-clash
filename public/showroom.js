@@ -141,7 +141,7 @@ const Show = window.Show = (() => {
     const k = Math.max(1.2, Hub.sight(head, eye(dist)) * dist); view.dist = k < view.dist ? k : lerp(view.dist || k, k, Gfx.ease(.08)); dist = view.dist; Object.assign(Gfx.cam, { eye: eye(dist), at: [X + s * 1.5, Y + 1.7, Z + q * 1.5], base: .92 + view.wide * .06 }); Gfx.setCam();
   }
   function stand1(b, a, tm) {
-    if (!seen(b) || !Hub.near(b.x, b.z, 90)) return; const D = Gfx.draw, P = (m, x, y, z, w, h, d, col, em) => { const [X, Z] = at(b, x, z); D(m, T(X, y, Z, w, h, d, b.rot), col, em); }, tint = a ? COLORS[a.c][1] : '#3a3e45';
+    if (Hub.unseen(b.x, 0, b.z) || !seen(b) || !Hub.near(b.x, b.z, 90)) return; const D = Gfx.draw, P = (m, x, y, z, w, h, d, col, em) => { const [X, Z] = at(b, x, z); D(m, T(X, y, Z, w, h, d, b.rot), col, em); }, tint = a ? COLORS[a.c][1] : '#3a3e45';
     P('box', 0, 2.05, .12, 5.2, 3, .16, '#3a4149', .3); P('box', 0, 3.62, .16, 5.2, .16, .26, tint, a ? .45 : 0); for (const s of [-1, 1]) P('box', s * 2.62, 2.05, .16, .08, 3.3, .24, '#4a5058');
     if (!a && window.Decor) { const [X, Z] = at(b, 0, .23); Decor.show('mural' + STANDS.indexOf(b) % 8, X, 2.1, Z, b.rot, 4.7, 2.6, .12); } if (!front(b)) return; P('cyl', HERO[0], .35, HERO[2], 1.7, .7, 1.7, '#22262b'); P('cyl', HERO[0], .74, HERO[2], 1.8, .1, 1.8, tint, a ? .25 : 0); if (!a) return;
     const near = Math.hypot(Gfx.cam.eye[0] - b.x, Gfx.cam.eye[2] - b.z) < 19;
@@ -156,7 +156,7 @@ const Show = window.Show = (() => {
     let i = 0; [...all].sort((a, b) => a.off - b.off).forEach(a => { i += a.sh && a.sh.ride ? 2 : 1; /* a ride costs more than a person */ const was = a.lod || 0, k = i <= n && a.off < 45 || a === me ? 0 : i < n * 1.8 && a.off < 70 ? 1 : 2; if (a.lod === undefined) a.lod = k; else if (k === was) a.wait = 0; else if ((a.wait = (a.wait || 0) + 1) > 12) { a.lod = k; a.wait = 0; } }); /* a moment's wait, so nobody flickers between two looks */
   }
   function person(a, tm, seed) {
-    if (a.hid) return; const close = Math.hypot(a.x - Gfx.cam.eye[0], a.y + 1 - Gfx.cam.eye[1], a.z - Gfx.cam.eye[2]) < 1.8, mode = Hub.mode; if (a === me ? mode && mode.hideMe : close) return; if (!Hub.inView(a.x, a.z, 5, a.y) || !Hub.near(a.x, a.z, 130)) return; Gfx.far = !Hub.near(a.x, a.z, 32);
+    if (a.hid || a !== me && Hub.unseen(a.x, a.y, a.z)) return; const close = Math.hypot(a.x - Gfx.cam.eye[0], a.y + 1 - Gfx.cam.eye[1], a.z - Gfx.cam.eye[2]) < 1.8, mode = Hub.mode; if (a === me ? mode && mode.hideMe : close) return; if (!Hub.inView(a.x, a.z, 5, a.y) || !Hub.near(a.x, a.z, 130)) return; Gfx.far = !Hub.near(a.x, a.z, 32);
     Gfx.coarse = a.lod > 0; Gfx.far = Gfx.far || a.lod > 1; Hub._.worn(a, 'draw'); const pose = Hub._.worn(a, 'pose') || {}; if (pose.hide) { Gfx.far = Gfx.coarse = false; return; } const run = Math.min(1, Math.hypot(a.vx || 0, a.vz || 0) / 5); drawChar(a.x, a.y + (pose.lift || 0), a.z, a.ang, a.c, a.h, tm + seed, { run: a.on ? run : 0, air: !a.on, show: a.fx, hold: a.hd && !pose.empty && a.lod < 2 ? 1 : 0, ...pose, far: a.lod > 1 }, .92); Gfx.far = Gfx.coarse = false; if (a.lod > 1 || !a.hd || pose.empty || !Hub.near(a.x, a.z, 40)) return; const s = Math.sin(a.ang), c = Math.cos(a.ang);
     if (a.fx) { gun(a.hd, a.x, a.y + 2.8 + Math.sin(tm * 3) * .06, a.z, .72, tm * 1.7, .8); Gfx.glow('beam', T(a.x, a.y + 2.4, a.z, 1.7, 4.4, 1.7), RAR[a.hd.k][1], .06 + .035 * a.hd.k); }
     else gun(a.hd, a.x - c * .33 + s * .48, a.y + (pose.sit ? pose.lift + .34 : .88), a.z + s * .33 + c * .48, .46, a.ang - Math.PI / 2, .2);
@@ -165,13 +165,13 @@ const Show = window.Show = (() => {
   function words(all) {
     const small = Gfx.w < 700, fx = Math.sin(view.yaw), fz = Math.cos(view.yaw);
     for (const [s, a] of shownBy()) {
-      const b = STANDS[s]; if (!b || !seen(b) || !front(b)) continue; const far = Math.hypot(b.x - me.x, b.z - me.z), [X, Z] = at(b, 0, .3), sum = a.dk.reduce((s, d) => s + d.v, 0);
+      const b = STANDS[s]; if (!b || Hub.unseen(b.x, 0, b.z) || !seen(b) || !front(b)) continue; const far = Math.hypot(b.x - me.x, b.z - me.z), [X, Z] = at(b, 0, .3), sum = a.dk.reduce((s, d) => s + d.v, 0);
       if (far < 15) say2(a === me ? 'Your stand' + (sum ? ', ' + usd(sum) : '') : a.n + (sum ? ', ' + usd(sum) : ''), X, 4.02, Z, small ? 14 : 18, a === me ? UI.go : INK); if (!a.dk.length && far < 9) say2(a === me ? 'Skins you win go here' : 'No skins yet', X, 2.2, Z, 14, UI.soft);
       if (far > 7.5) continue; let best = -1, bd = 9; const px = me.x + fx * 1.2, pz = me.z + fz * 1.2, sp = a.dk.map((d, i) => { const w = i ? WALL[i - 1] : [0, .5], [x, z] = at(b, w[0], i ? .45 : 3), q = Math.hypot(x - px, z - pz) + (i ? 0 : .3) + (i && w[1] < 2 ? .1 : 0); if (q < bd) { bd = q; best = i; } return [x, i ? w[1] - .33 : .5, z]; });
       const ppu = Math.abs(Gfx.project(...sp[0] || [X, 1, Z])[0] - Gfx.project((sp[0] || [X])[0] + b.c, 1, (sp[0] || [0, 0, Z])[2] - b.s)[0]);
       a.dk.forEach((d, i) => { if (i !== best) say2(usd(d.v), ...sp[i], small ? 11 : 13, '#fff', i ? ppu * 1.4 : 0); }); if (best >= 0) { const d = a.dk[best], p = Gfx.project(...sp[best]); if (p[2] > .5) plate(d, p[0], p[1]); }
     }
-    for (const a of all) if ((a !== me || a.fx) && !a.hid && Hub.near(a.x, a.z, a.lod > 1 ? 14 : 45)) { const y = a.y + (a.fx && a.hd ? 3.75 : 2.35), p = Gfx.project(a.x, y, a.z); if (p[2] < .5) continue; if (a !== me) txt(cx, a.n, p[0], p[1] - (a.fx && a.hd ? 40 : 0), small ? 13 : 15, INK, 1); if (a.fx && a.hd) plate(a.hd, p[0], p[1]); }
+    for (const a of all) if ((a !== me || a.fx) && !a.hid && !Hub.unseen(a.x, a.y, a.z) && Hub.near(a.x, a.z, a.lod > 1 ? 14 : 45)) { const y = a.y + (a.fx && a.hd ? 3.75 : 2.35), p = Gfx.project(a.x, y, a.z); if (p[2] < .5) continue; if (a !== me) txt(cx, a.n, p[0], p[1] - (a.fx && a.hd ? 40 : 0), small ? 13 : 15, INK, 1); if (a.fx && a.hd) plate(a.hd, p[0], p[1]); }
   }
   /* name, wear, rarity and price of one skin */
   function plate(d, x, y) {

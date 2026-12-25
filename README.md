@@ -103,13 +103,14 @@ Strangers meet there, so there is no text chat, and the worst words are kept out
 | Garage and ride park | Choose a ride and take it over the ramps |
 | Race track | West of the hub: 3 laps for up to 10 drivers. Bots fill the grid to 5, and people without a ride get a loaner. All rides are equally fast there. Winning pays no coins |
 | Mini Brooklyn | A road around the outside of the hub to drive: brownstones, shops under the elevated train, the bridge, a park with a pond, and a seaside with a wheel to ride. Cars and people go about on their own, and cars wait if you stand in front of them |
-| Garden | Pets and the Cloud Lounge |
+| Garden | Pets, and the Cloud Lounge in its own building |
+| Skin gallery | Framed skins, for looking only |
 
 You can also trade skins (both sides must confirm), add friends and invite them, react to openings with emoji, dance, and dap up another player.
 
 **Finding your way:** the map (M, or a tap on the small round map) has a marker for every area, for the hub alone or with Brooklyn around it. Pick a place or a friend and choose **Guide me there** or **Go there now**. While you are guided, yellow arrows on the ground and a line on the maps show the way by road, and the compass at the top of the screen shows the direction and the metres left. The compass also carries a marker for every area around you. All of it works on foot and on a ride, in the hub and in Brooklyn.
 
-The hub has its own day of 14 minutes, from noon through sunset to night, and everybody sees the same sky. At night the streetlights and windows come on. A coloured beam stands over the entrance of every section, neon signs with pictures carry the names, and signposts on the plaza point the way. Walls, half walls and hedges divide the sections. Between them are an open-air gallery of framed skins, a fountain garden, billboards and murals. The arcade machines are only for show.
+The hub has its own day of 14 minutes, from noon through sunset to night, and everybody sees the same sky. At night the streetlights and windows come on. A coloured beam stands over the entrance of every section, neon signs with pictures carry the names, and signposts on the plaza point the way. The areas are inside buildings, each with its own look: a red and gold casino with chandeliers, a green poker club, a brick and neon game lounge, a steel garage, a match hall with a cube of screens, lobbies for the practice range and the 1v1 arena, a purple Cloud Lounge, and a gallery of framed skins. You can walk or ride in through the wide doorways, and land on the roofs. The race track, basketball court, ride park, street soccer court and the pets' garden are outdoors, with walls, half walls and hedges round some of them. The arcade machines are only for show.
 
 ### Menu and settings
 
@@ -203,6 +204,7 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `public/nav.js`, `public/nav.css` | The map, the small map, the compass and the way to a place |
 | `public/hub.js`, `public/showroom.js` | The hub's map, and walking around in it |
 | `public/props.js`, `public/scenery.js` | Trees, flowers, streetlights, cars and signs; the hub's sky, birds and balloons |
+| `public/buildings.js` | The buildings: walls, roofs, doorways, lamps and what makes each inside its own |
 | `public/decor.js` | Walls, hedges, framed skins, posters, murals and the pictures on the signs. `node test/decor.js` checks that nothing blocks the way |
 | `public/casino.js`, `poker.js`, `race.js`, `brooklyn.js`, `play.js`, `hoops.js`, `pong.js`, `chess.js`, `arena.js` | The places in the hub |
 

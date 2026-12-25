@@ -124,11 +124,11 @@ const Hub = window.Hub = (() => {
 
   /* ---------- the land itself ---------- */
   /* paths from the road to the plots that no straight road reaches: [x, z at the plot, x, z at the road, whose it is] */
-  const PATHS = [['garden', -72, -53, -35, -33.5], ['court', 72, -53, 35, -33.5], ['lounge', -72, 53, -35, 33.5], ['park', 72, 51, 35, 33.5], ['poker', 40, -68, 40, -27.5], ['play', -40, 68, -40, 27.5], ['soccer', -70, 37.75, -39, 21]].map(([id, x0, z0, x1, z1]) => { const l = Math.hypot(x1 - x0, z1 - z0); return { id, x0, z0, x1, z1, l, u: (x1 - x0) / l, v: (z1 - z0) / l, a: Math.atan2(x1 - x0, z1 - z0), w: 6 }; });
+  const PATHS = [['garden', -72, -53, -35, -33.5], ['court', 72, -53, 35, -33.5], ['lounge', -77, 53.2, -35, 33.5], ['park', 72, 51, 35, 33.5], ['poker', 40, -68, 40, -27.5], ['play', -40, 68, -40, 27.5], ['soccer', -70, 37.75, -39, 21], ['gallery', 61, -36.2, 38, -25.5]].map(([id, x0, z0, x1, z1]) => { const l = Math.hypot(x1 - x0, z1 - z0); return { id, x0, z0, x1, z1, l, u: (x1 - x0) / l, v: (z1 - z0) / l, a: Math.atan2(x1 - x0, z1 - z0), w: 6 }; });
   const pathGap = (x, z) => Math.min(...PATHS.map(p => { const t = clamp((x - p.x0) * p.u + (z - p.z0) * p.v, 0, p.l); return Math.hypot(x - p.x0 - p.u * t, z - p.z0 - p.v * t) - p.w / 2; }));
   const onPlot = (x, z, pad) => Object.values(plots).some(p => p.w > 10 && inPlot(p, x, z, pad)), avenue = (x, z, pad) => Math.min(Math.abs(x), Math.abs(z)) < 4.6 + pad;
   /* open grass inside the wall, at least pad from anything */
-  const lawn = (x, z, pad = 0) => Math.hypot(x, z) > ROAD[1] + 1.8 + pad && Math.abs(x) < INNER - 1 - pad && Math.abs(z) < INNER - 1 - pad && !onGateRoad(x, z, pad + .3) && !avenue(x, z, pad) && pathGap(x, z) > pad + .3 && !onPlot(x, z, pad + .6);
+  const lawn = (x, z, pad = 0) => Math.hypot(x, z) > ROAD[1] + 1.8 + pad && Math.abs(x) < INNER - 1 - pad && Math.abs(z) < INNER - 1 - pad && !onGateRoad(x, z, pad + .3) && !avenue(x, z, pad) && pathGap(x, z) > pad + .3 && !onPlot(x, z, pad + .6) && !(Math.abs(x - 80.8) < 18.6 + pad && Math.abs(z + 36.2) < 8.4 + pad); /* the last is the skin gallery (buildings.js) */
   /* true on a road or path, where nothing solid may stand */
   const road = (x, z) => { const r = Math.hypot(x, z); return r > ROAD[0] - 1 && r < ROAD[1] + 1 || onGateRoad(x, z, 1.4) || avenue(x, z, .8) && r > 30 && !onPlot(x, z, -2) || pathGap(x, z) < .5; };
   /* streetlights: [x, z, which way the arm leans, whose colour it carries] */
@@ -160,7 +160,7 @@ const Hub = window.Hub = (() => {
       /* round floors, top one first: what lies under another is then skipped instead of being shaded twice. [diameter, height, colour, glow, surface] */
       for (const [w, y, c, e, m] of [[29, .05, '#59636d', 0, '@tile'], [30, .035, '#8b949c', 0, '@tile'], [34.2, .02, '#6c7680', 0, '@tile'], [34.7, 0, '#e8a03a', .9, ''], [ROAD[0] * 2 - 1.6, -.02, '#626c76', 0, '@tile'], [ROAD[0] * 2, -.04, '#9aa2a8', 0, '@tile'], [ROAD[1] * 2, -.06, '#3a3f45', 0, '@tar'], [ROAD[1] * 2 + 3, -.08, '#8f979d', 0, '@tile'], [640, -.13, '#437538', 0, '@grass']]) D('cyl' + m, T(0, y - .25, 0, w, .5, w), c, e);
       for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; D('box@tile', T(Math.sin(a) * 78, -.235, Math.cos(a) * 78, 9, .5, 62, a), '#8d8478'); }
-      for (const p of PATHS) { const x = (p.x0 + p.x1) / 2, z = (p.z0 + p.z1) / 2; D('box@tile', T(x, -.325, z, p.w, .5, p.l + 2, p.a), '#a09684'); for (const s of [-1, 1]) D('box', T(x + p.v * s * (p.w / 2 + .1), -.312, z - p.u * s * (p.w / 2 + .1), .22, .5, p.l, p.a), plots[p.id].colour, .12); }
+      for (const p of PATHS) { const x = (p.x0 + p.x1) / 2, z = (p.z0 + p.z1) / 2; D('box@tile', T(x, -.325, z, p.w, .5, p.l + 2, p.a), '#a09684'); for (const s of [-1, 1]) D('box', T(x + p.v * s * (p.w / 2 + .1), -.312, z - p.u * s * (p.w / 2 + .1), .22, .5, p.l, p.a), (plots[p.id] || { colour: '#ffcf50' }).colour, .12); }
       for (const p of Object.values(plots)) if (p.w > 10 && p.id !== 'stage') { p.draw('box', 0, -.23, 0, p.w + 1.4, .5, p.d + 1.4, p.colour, .3); const [m, c] = { casino: ['box', '#6a2a38'], poker: ['box', '#24523e'], lounge: ['box@wood', '#8a6448'], park: ['box@tar', '#5a626a'], play: ['box@wood', '#6a7280'] }[p.id] || ['box@tile', '#5d666f']; p.draw(m, 0, -.21, 0, p.w, .5, p.d, c); }
       /* paving rings and spokes, and a crossing where each path meets the road */
       for (let i = 0; i < 24; i++) { const a = (i + .5) / 24 * TAU; D('box', T(Math.sin(a) * 25.7, -.002, Math.cos(a) * 25.7, .12, .01, 16, a), i % 2 ? '#a0a8ae' : '#e8a03a', i % 2 ? 0 : .7); }
@@ -186,16 +186,20 @@ const Hub = window.Hub = (() => {
 
   function draw(tm) {
     if (Hub.sky) Hub.sky(); const F = (x, z, r) => Math.hypot(who.me.x - x, who.me.z - z) - r > 24; if (Gfx.ok && !bakedLand) bakedLand = land();
-    for (const q of bakedLand || []) if (near(q.x, q.z, q.far) && (q.r > 900 || inView(q.x, q.z, q.r, 5))) Gfx.batch(q.b, true); yard.draw(105, 6); blooms.draw(60, -99, 1); if (Gfx.cam.sky && Gfx.cam.sky.night > .3) lights.draw(75); if (Gfx.quality !== 'low') meadow.draw(24, -99, 1);
+    const shut = Hub.indoors && Hub.indoors.shut; for (const q of shut ? (bakedLand || []).slice(0, 1) : bakedLand || []) if (near(q.x, q.z, q.far) && (q.r > 900 || inView(q.x, q.z, q.r, 5))) Gfx.batch(q.b, true); if (!shut) { yard.draw(105, 6); blooms.draw(60, -99, 1); if (Gfx.cam.sky && Gfx.cam.sky.night > .3) lights.draw(75); if (Gfx.quality !== 'low') meadow.draw(24, -99, 1); }
     const e = Gfx.cam.eye; for (const id in plots) {
-      const p = plots[id], R = Math.hypot(p.w, p.d) / 2, d = away(p, e[0], e[2]); if (d > 90 || !inView(p.x, p.z, R + 3, 3)) continue; Gfx.far = away(p, who.me.x, who.me.z) > 20;
+      const p = plots[id], R = Math.hypot(p.w, p.d) / 2, d = away(p, e[0], e[2]); if (shut && Hub.indoors.F !== p && Hub.indoors.of !== p) continue; if (d > 90 || !inView(p.x, p.z, R + 3, 3)) continue; Gfx.far = away(p, who.me.x, who.me.z) > 20;
       if (id !== 'stage') { if (!p.gate && Gfx.ok) p.gate = Gfx.bake(() => gate(p)); Gfx.batch(p.gate, Gfx.far); }
-      for (const s of sections[id] || []) { if (d > s.range) continue; try { if (s.still) { if (!s.bake && Gfx.ok) s.bake = Gfx.bake(() => s.still(p)); if (s.bake) Gfx.batch(s.bake, Gfx.far); } if (s.draw) s.draw(p, tm); } catch (x) { console.error(x); } } Gfx.far = false;
+      for (const s of sections[id] || []) { if (d > s.range || !shown(s)) continue; try { if (s.still) { if (!s.bake && Gfx.ok) s.bake = Gfx.bake(() => s.still(p)); if (s.bake) Gfx.batch(s.bake, Gfx.far); } if (s.draw) s.draw(p, tm); } catch (x) { console.error(x); } } Gfx.far = false;
     }
-    signs(e);
+    if (!shut) signs(e);
     for (const w of worlds) if (w.draw) try { w.draw(tm); } catch (x) { console.error(x); }
     if (live.mode && live.mode.draw) live.mode.draw(tm); if (live.thing && !live.mode) { const t = live.thing; Gfx.glow('ring', T(t.x, ground(t.x, t.z, who.me.y) + .12, t.z, 1.8, 1, 1.8), UI.go, .5); }
   }
+  /* what stands in a building (buildings.js) is only drawn when one can see inside. A section of an open plot names its building: o.house */
+  const shown = s => { const h = s.house ? Hub.houses.find(q => q.id === s.house) : s.p.house; return !h || h.open; };
+  /* true when walls hide whatever is at x, z */
+  function unseen(x, y, z) { for (const h of Hub.houses) if (y < h.H && h.holds(x, z)) return !h.open; return !!Hub.indoors && Hub.indoors.shut; }
   /* names on the boards, a beam of light over every entrance to steer by, and the arms of the signposts */
   function signs(e) {
     const night = Gfx.cam.sky ? Gfx.cam.sky.night : 1; for (const id in plots) {
@@ -207,7 +211,7 @@ const Hub = window.Hub = (() => {
   }
   function words(tm) {
     const e = Gfx.cam.eye, small = Gfx.w < 700;
-    for (const id in sections) for (const s of sections[id]) if (s.words && away(s.p, e[0], e[2]) < 40) try { s.words(s.p, tm); } catch (x) { console.error(x); }
+    for (const id in sections) for (const s of sections[id]) if (s.words && shown(s) && away(s.p, e[0], e[2]) < 40) try { s.words(s.p, tm); } catch (x) { console.error(x); }
     for (const w of worlds) if (w.words) try { w.words(tm); } catch (x) { console.error(x); }
     if (live.mode && live.mode.words) live.mode.words(tm); else if (live.thing) { const t = live.thing; say(text(t.label), t.x, who.me.y * .5 + t.y + .5, t.z, small ? 14 : 17, UI.go); }
   }
@@ -222,7 +226,7 @@ const Hub = window.Hub = (() => {
   const bind = o => { who = o; }, byes = [], quit = () => { release(); for (const f of byes) try { f(); } catch (e) { console.error(e); } if (live.sheet) sheet(null); for (const s of sections[live.here] || []) if (s.leave) s.leave(s.p); live.here = ''; live.thing = null; for (const k in mine) delete mine[k]; gone.clear(); post.length = 0; who = null; };
   return {
     /* onLeave(f): f runs whenever this player leaves the hub, for whatever reason, so an open bet can be settled */
-    onLeave: f => { byes.push(f); }, SIZE, INNER, GATES, spots, world, TOP, ROAD, LAMPS, TREES, PATHS, lawn, road, paved: live.paved, plots, RIMS, frame, section, things, solids, strips: [], ground, collide, sight, inView, near, say, share, peers, lead, emit, on, take, release, use, sheet, wear, model, item, button, action, go, text,
+    onLeave: f => { byes.push(f); }, SIZE, INNER, GATES, spots, world, TOP, ROAD, LAMPS, TREES, PATHS, lawn, road, paved: live.paved, plots, RIMS, frame, section, things, solids, strips: [], houses: [], indoors: null, unseen, ground, collide, sight, inView, near, say, share, peers, lead, emit, on, take, release, use, sheet, wear, model, item, button, action, go, text,
     get me() { return who && who.me; }, get view() { return who && who.view; }, get input() { return who && who.input(); }, get mode() { return live.mode; }, get here() { return live.here; }, get held() { return live.held; }, get id() { return who ? who.id() : ''; }, get people() { return who ? [...who.people.values(), who.me] : []; }, get online() { return !!who && who.online(); },
     _: { live, buttons, press, draw, words, step, bind, quit, pack, unpack, worn, sent: () => gone.clear() }
   };
