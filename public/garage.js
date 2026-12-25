@@ -10,7 +10,7 @@
   function ride() {
     if (mode) return Hub.release(mode); const me = Hub.me, key = Riding.mount(me); if (key === null) return pick(); const s = Riding.spec(me), extra = Riding.cam(me); me.y = Math.max(me.y, 0); me.rise = 0; yaw = Hub.view.yaw; Hub.share('ride', key); Snd.jump(); let dist = 6; const t0 = performance.now();
     mode = Hub.take({
-      id: 'ride', exit: 'Get off', pitch: s.fly ? [-.5, 1.2] : [.05, 1.1],
+      id: 'ride', exit: 'Get off', nav: true, pitch: s.fly ? [-.5, 1.2] : [.05, 1.1],
       buttons: [...s.fly ? [{ id: 'down', label: 'Down', key: 'KeyC', big: false }, { id: 'up', label: 'Up', key: 'Space' }] : [{ id: 'up', label: s.hop ? 'Jump' : 'Drift', key: 'Space' }], { id: 'boost', label: 'Boost', key: 'ShiftLeft' }],
       hud: () => { const n = Items.of(key).name; return performance.now() - t0 > 8000 ? '' : touch ? esc(n) : esc(n) + '. WASD to ride, ' + (s.fly ? 'Space to climb, C to go down' : s.hop ? 'Space to jump' : 'Space to drift') + ', Shift to boost, R to get off'; },
       key(code, down) { if (code === 'KeyR' && down) { Hub.release(mode); return true; } return false; },
