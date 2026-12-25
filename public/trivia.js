@@ -60,7 +60,7 @@ GAMES.push((() => {
       box(c, x, y, w, h, ok ? '#2f5a22' : bad ? '#6d231f' : i === sel ? '#45525a' : '#262c30', ok ? GRN : bad ? RED : i === sel || KeyNav && me && sel < 0 && !dim && i === me.cur ? '#eef1f0' : '#3a4349');
       const k = Math.min(26, h * .5), tag = tell && (s.k === 'q' || w > 110) ? ok ? '\u2713' : bad ? '\u2715' : '' : s.k === 'q' ? LET[i] : ''; let l = 10; if (s.col) { c.fillStyle = PAL[i][1]; c.fillRect(x + 2, y + h - 7, w - 4, 5); }
       if (tag || s.k === 'q') { box(c, x + 7, y + h / 2 - k / 2, k, k, '#0d1011', 0, 3); txt(c, tag, x + 7 + k / 2, y + h / 2 + 1, k * .62, ok ? GRN : bad ? RED : AMB); l = k + 14; }
-      fitTxt(c, s.opt[i], x + (l + w - 8) / 2, y + h / 2 + 1, Math.min(s.k === 'q' ? 22 : 26, h * .42), w - l - 10, '#eef1f0'); c.globalAlpha = 1;
+      if (s.k === 'q') para(c, s.opt[i], x + (l + w - 8) / 2, y + h / 2 + 1, Math.min(22, h * .42), w - l - 10, h - 6, '#eef1f0'); else fitTxt(c, s.opt[i], x + (l + w - 8) / 2, y + h / 2 + 1, Math.min(26, h * .42), w - l - 10, '#eef1f0'); c.globalAlpha = 1;
     } S.box = B;
   }
   function trapArt(c, s, u, R) {
@@ -117,12 +117,12 @@ GAMES.push((() => {
     id: 'quiz', name: 'Killhouse quiz', kind: '2D', dur: DUR, act: '',
     how: 'Answer wrong and a trap decides if you drop. Ghosts can still win: race everyone to the exit.', keys: 'Click or tap, or use 1 to 4, or arrows and Space',
     start(S) {
-      /* two of the three questions are pop culture, in any order */
-      const r = rng(S.seed), pop = shuffle([...TRIVIA.pop], r), qs = shuffle([pop[0], pop[1], shuffle([...TRIVIA.general], r)[0]], r), kinds = shuffle(Object.keys(TRAP), r).slice(0, 3); S.sl = []; const tr = kinds.map(k => ({ id: k, ...TRAP[k](r) }));
+      /* an easy, a medium and a hard question, in that order, from three different categories */
+      const r = rng(S.seed), qs = shuffle(Object.values(TRIVIA.cats), r).slice(0, 3).map((c, i) => { const l = c[TRIVIA.levels[i]]; return l[r() * l.length | 0]; }), kinds = shuffle(Object.keys(TRAP), r).slice(0, 3); S.sl = []; const tr = kinds.map(k => ({ id: k, ...TRAP[k](r) }));
       /* questions stretch a little so that the run always starts at the same time */
       const ask = (TRAPS - tr.reduce((s, q) => s + q.show + PICK + OUT, 0)) / 3 - REVEAL; let t = START;
       tr.forEach((q, i) => {
-        const [text, ans, ...bad] = qs[i], opt = shuffle([ans, ...bad], r); S.sl.push({ k: 'q', i: i * 2, no: i + 1, t, open: t + .5, lock: t + ask, text, opt, safe: opt.map(o => o === ans), line: LINES[r() * LINES.length | 0] }); t += ask + REVEAL;
+        const [text, ans, ...bad] = qs[i], opt = shuffle([ans, ...bad], r); S.sl.push({ k: 'q', i: i * 2, no: i + 1, t, open: t + .5, lock: t + ask, text, cat: qs[i].cat, level: qs[i].level, opt, safe: opt.map(o => o === ans), line: LINES[r() * LINES.length | 0] }); t += ask + REVEAL;
         S.sl.push({ k: 't', i: i * 2 + 1, no: i + 1, t, open: t + q.show, lock: t + q.show + PICK, ...q }); t += q.show + PICK + OUT;
       });
       S.run = t; S.go = t + 2; const cats = shuffle([...TRIVIA.sort], r); S.items = []; for (const k of cats.slice(0, 10)) S.items.push(...shuffle([...shuffle([...k.yes], r).slice(0, 4).map(s => ({ s, cat: k.name, yes: 1 })), ...shuffle([...k.no], r).slice(0, 4).map(s => ({ s, cat: k.name, yes: 0 }))], r).slice(0, 6)); S.bang = {}; S.at = []; S.box = null; quizKey = 0;
@@ -153,7 +153,7 @@ GAMES.push((() => {
       if (s) {
         const tell = t >= s.lock, left = clamp((s.lock - t) / (s.lock - s.open), 0, 1), mk = v ? mark(v, s.i) : 0, wide = s.k === 't' || W > 700 && ph < 230, cols = wide ? 4 : 2, bh = clamp((bot - top) * (cols === 4 ? .38 : .58), cols === 4 ? 40 : 88, cols === 4 ? 70 : 150), Q = { x: R.x, w: R.w, y: bot - bh, h: bh }, A = { x: R.x, w: R.w, y: top + 2, h: bot - bh - top - 10 };
         if (s.k === 'q') {
-          head('Question ' + s.no + ' of 3', tell ? '' : Math.ceil(s.lock - t) + 's'); const note = low ? 0 : 24; para(c, s.text, cx0, A.y + (A.h - note) / 2, W < 560 ? 24 : 30, A.w, A.h - note, '#eef1f0');
+          head(s.no + '/3 ' + s.cat + ', ' + s.level, tell ? '' : Math.ceil(s.lock - t) + 's'); const note = low ? 0 : 24; para(c, s.text, cx0, A.y + (A.h - note) / 2, W < 560 ? 24 : 30, A.w, A.h - note, '#eef1f0');
           if (note) { const m = tell && mk ? mk === 1 ? 'Correct. One step closer to the exit.' : v.y ? 'Wrong. The trap can cost you a step.' : 'Wrong. Survive the trap or drop.' : '\u201c' + s.line + '\u201d'; fitTxt(c, m, cx0, A.y + A.h - 10, 16, A.w, tell && mk ? mk === 1 ? GRN : '#ff8478' : '#a9b3b6'); } else if (tell && mk) txt(c, mk === 1 ? 'Correct' : 'Wrong', R.x + R.w, hy, 14, mk === 1 ? GRN : '#ff8478', 0, 'right');
           buttons(c, S, s.i, Q, cols, s, me, tell, t < s.open);
         } else {

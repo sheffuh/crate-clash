@@ -31,6 +31,8 @@ There are 29, and the host can switch any of them off.
 | Writing, drawing and guessing | Last word, Name that skin, Tall tale, Bad sketch, Read the room, Price check, Mystery sketch, Line it up, Sneaky bid |
 | Trivia | Killhouse quiz |
 
+The Killhouse quiz has 977 questions in 13 categories: Pokemon, video games, shooters, movies, TV shows, music, anime, superheroes, sports, soccer, tech and brands, science and nature, and world and culture. Every question is easy (502), medium (293) or hard (182). A quiz asks one of each, in that order and from three different categories, and everyone gets the same questions.
+
 **Three point shootout:** everyone shoots at the same hoop at once, each from their own spot, for one minute. Hold the button to fill the bar and let go in the green, which moves after every shot. There are no rebounds to fetch: the next ball is in your hands half a second later.
 
 **Street soccer:** no teams, so it works with any number of players. There is one ball for every two players, a computer keeper in each goal, and every goal in either net is yours alone. Hold the button and let go to shoot. Without a ball, press it to slide in and steal one. A ball kept for 6 seconds gets away. In both games the most points after a minute wins, and whoever got there first wins a tie.
@@ -70,7 +72,7 @@ Coins buy cases outside matches. Everyone starts with 400, and you earn more by:
 
 - selling skins, at 10 coins for each dollar of value
 - finishing challenges: three new ones each day, plus eight that can be done once
-- playing the daily trivia, five questions for 500 coins
+- playing the daily trivia, five questions for 500 coins: two easy, two medium and one hard, each from a different category. A question you miss comes back, so finishing always pays
 
 Besides the weapon crates and the Knife case, the shop sells 23 cases of other things:
 
