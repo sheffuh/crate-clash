@@ -8,7 +8,7 @@ const secret = new Map(); let leaks = 0, seen = 0, shown = 0; /* gid.hand.name -
 function person(n, room, k = key(), l = []) {
   const p = { n, k, id: idOf(k), t: [], res: {}, raw: 0, on: true, brain: null }; p.dial = (extra = l) => new Promise(f => {
     const ws = p.ws = new WebSocket(`ws://localhost:${PORT}/poker`, { origin: `http://localhost:${PORT}` }); ws.on('open', () => { ws.send(JSON.stringify({ t: 'hi', key: k, room, n, l: extra })); setTimeout(f, 30); }); ws.on('close', c => p.code = c); ws.on('error', () => { });
-    ws.on('message', d => { const m = JSON.parse(d); if (m.t === 'res') p.res[m.gid] = m.r; if (m.t !== 'table') return; p.t[m.i] = m; if (/deck|style/.test(d)) leaks++;
+    ws.on('message', d => { if (String(d) === 'pong') return; const m = JSON.parse(d); if (m.t === 'res') p.res[m.gid] = m.r; if (m.t !== 'table') return; p.t[m.i] = m; if (/deck|style/.test(d)) leaks++;
       if (m.board && m.ph === 'play') { const key = `${room}${m.i}.${m.gid}.${m.hands}.`, over = m.seats.some(s => s && s.won), left = m.seats.filter(s => s && s.live && !s.fold), all = left.filter(s => !s.chips).length >= left.length - 1; m.seats.forEach((s, i) => { if (!s || !Array.isArray(s.cards)) return; if (i === m.me) { secret.set(key + i, s.cards.join()); return; } seen++; if (!over && !all || s.fold) { leaks++; console.log('LEAK', n, JSON.stringify(m)); } else shown++; }); }
       if (p.brain && m.can) { const a = p.brain(m); if (a) p.send({ t: 'act', h: m.hands, b: m.board.length, a: a[0], to: a[1] }); } });
   }); p.send = o => p.ws.readyState === 1 && p.ws.send(JSON.stringify(o)); p.hang = () => p.ws.terminate(); setInterval(() => p.ws.readyState === 1 && p.ws.send('ping'), 5000).unref(); return p;
