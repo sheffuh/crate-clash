@@ -165,7 +165,7 @@ const Show = window.Show = (() => {
     if (d.show === 'flex' || d.show === 'jump') b.blur();
   });
   addEventListener('keydown', e => {
-    if (!on || /INPUT|SELECT/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'Escape' && open) { open = false; draw(true); return; }
+    if (!on || document.querySelector('dialog[open]') || /INPUT|SELECT/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'Escape' && open) { open = false; draw(true); return; }
     if (/BUTTON/.test(e.target.tagName) && /Space|Enter/.test(e.code)) return; if (DIR[e.code] || /^(Space|KeyQ|KeyE)$/.test(e.code)) { e.preventDefault(); if (e.code === 'Space') { if (!e.repeat) jump = 1; } else keys[e.code] = 1; } else if (e.code === 'KeyF' && !e.repeat) showOff();
   });
   addEventListener('keyup', e => { keys[e.code] = 0; }); addEventListener('blur', drop0);

@@ -11,3 +11,5 @@
 #showbag img{grid-column:1/-1;width:100%;height:auto;display:block}#showbag b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #showbag [data-show=pick]{background:none;color:var(--soft)}#showbag [data-show=pick][aria-pressed=true]{color:var(--go2);border-color:var(--go)}
 @media(max-width:640px){.showtop p{font-size:17px;padding:4px 10px}.showtop button{font-size:15px;padding:4px 10px}.showacts{right:10px;bottom:14px}.showacts button{font-size:17px;padding:6px 12px}#showbag{top:114px}}
+/* the lobby has its own list of skins, with buttons to hold one and put it on the stand */
+[data-ph=show] #bag{display:none}
