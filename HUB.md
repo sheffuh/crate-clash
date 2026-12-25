@@ -147,6 +147,6 @@ Everyone on the website shares one public hub (`Show.open` is true there), so th
 ## Characters
 
 - `drawChar(x, y, z, turn, colour, look, tm, state, scale)` in `public/body.js` draws a person. `state` takes the poses above, plus `show`, `hold` (1 a gun in one hand, 2 in both), `punch`, `both`, `bib` (a team colour) and `far: true`, which draws only six boxes for people in the distance
-- `look` is one whole number, shared as `h`: hat, hair, clothes and accessory. Put a number from another player through `cleanLook` before drawing it
-- To add hair, clothes or an accessory, add it to the **end** of `HAIR`, `FITS` or `EXTRAS`, then to a case in `public/wardrobe.js`. Looks are shared by their place in those lists, so never reorder them
-- Every different shape costs draw calls. Nine people in nine different outfits add about 80 in a frame, so reuse the shapes that are there
+- `look` is one whole number, shared as `h`: hat, hair, clothes, accessory, glasses, cape, sneakers and backpack. It is larger than 32 bits, so read it with `Body.read` and make it with `Body.pack`, not with `>>`. Put a number from another player through `cleanLook` before drawing it
+- To add something to wear, add it to the **end** of `HAIR`, `FITS`, `EXTRAS`, `EYES`, `CAPES`, `KICKS` or `BAGS` (up to 63 each), then to a case in `public/wardrobe.js`. Looks are shared by their place in those lists, so never reorder them
+- Every different shape costs draw calls. Nine people who each wear seven different things add about 150 in a frame, so reuse the shapes that are there

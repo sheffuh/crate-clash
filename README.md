@@ -56,16 +56,17 @@ Coins buy cases outside matches. Everyone starts with 400, and you earn more by:
 - finishing challenges: three new ones each day, plus eight that can be done once
 - playing the daily trivia, five questions for 500 coins
 
-Besides the weapon crates, the shop sells 17 cases of other things:
+Besides the weapon crates, the shop sells 23 cases of other things:
 
 - **Rides:** Skateboard, Bavarian (sports cars), JDM, Motorcycle, Dragon rider and Fantasy mount
 - **Pets:** Alley Cats, Good Dogs, Mini Dragons and Fantasy Friends
 - **Smokes:** Cloud Chaser (vapes) and Blown Glass (bongs)
 - **Looks:** Shonen Heroes, Magical Girls, Blade and Shadow, Academy Days and Neon Idols, each with ten anime hairstyles, outfits and accessories
+- **Things to wear:** Shady Business (glasses), Caped Crew (capes), Court Legends (basketball high-tops), Street Runners (low runners), Packed Up (everyday backpacks) and Loud Packs (streetwear backpacks). The brands and designs are made up
 
 ## Your character
 
-Everyone plays as a crate-headed character with a body, arms and legs. The **Character** tab of the menu changes its colour, hat, hair, clothes and accessory. Hair, clothes and accessories come from the five Looks cases. You can wear one of each, and other players see them in the lobby, matches, the hub and the 1v1 arena.
+Everyone plays as a crate-headed character with a body, arms and legs. The **Character** tab of the menu changes its colour, hat, hair, clothes, accessory, glasses, cape, sneakers and backpack. Everything but the colour and hat comes from cases. You can wear one of each at the same time, and other players see them in the lobby, matches, the hub and the 1v1 arena.
 
 ## The hub
 
@@ -102,7 +103,7 @@ The hub has its own day of 14 minutes, from noon through sunset to night, and ev
 The **Menu** button is in the top row of every screen, and the O key opens it in the hub and the arena.
 
 - **Rides** lists every ride you own. Pick one to equip it. If you are already riding in the hub, you switch to it on the spot.
-- **Character** changes how you look, with everything you own from the Looks cases.
+- **Character** changes how you look, with everything you own to wear.
 - **Settings** has separate mouse and touch sensitivity for looking around, aiming, and aiming down sights, from 0.20x to 3.00x. You can also invert looking up and down, and turn the sound on or off.
 
 ### Hub controls
@@ -179,8 +180,8 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `friends-server.js`, `swap.js`, `admin-server.js` | Who is online, trades and skin bets, admin powers |
 | `public/main.js` | Matches, rooms, lobby and results |
 | `public/gfx.js`, `public/armory.js` | The renderer (light, sky, shadows, lamps, wind and the quality levels), and the gun and crate models |
-| `public/body.js` | The characters: body, poses, hair, clothes and accessories |
-| `public/wardrobe.js` | The five Looks cases and the menu's Character tab |
+| `public/body.js` | The characters: body, poses and everything they wear |
+| `public/wardrobe.js` | The eleven cases of things to wear, and the menu's Character tab |
 | `public/skins.js` | Skins, crates, prices and odds |
 | `public/games.js`, `games2.js`, `games3.js`, `trivia.js` | The minigames |
 | `public/rules.js` | The text on each minigame's rules card |
