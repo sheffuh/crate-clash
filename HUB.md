@@ -74,9 +74,12 @@ Hub.release(m);
 vehicles, balls and bullets. `Hub.sheet(title, html, click)` opens a panel. `Hub.onLeave(f)` runs when the player leaves the hub.
 
 `Hub.button({ id, label, key: 'KeyG', press, show })` adds a button beside "My skins" for while people walk around. Taken keys:
-WASD and arrows, Shift, Space, E, F, M, O, Z, X, and from `emotes.js` G, H and the number keys. `Hub.mode` is set while the player is seated, riding or playing something.
+WASD and arrows, Shift, Space, E, F, M, O, Q, Z, X, and from `emotes.js` G, H and the number keys. `Hub.mode` is set while the player is seated, riding or playing something.
 
 To animate a whole body yourself, return `{ hide: true }` from `pose` and draw your own in `draw` (see `Hub.wear` below).
+
+On a computer the mouse is locked to the camera while people walk and ride (`public/mouselook.js`). It is freed by itself in a mode with `pointer`,
+`covers`, `noStick` or `data-hub` buttons in its `hud`, and while a sheet or dialog is open. Set `look: true` or `look: false` on a mode to decide yourself.
 
 ## Sharing with the others
 

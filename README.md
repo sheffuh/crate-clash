@@ -152,7 +152,7 @@ The **Menu** button is in the top row of every screen, and the O key opens it in
 - **Rides** lists every ride you own. The **Rides** button at the bottom of the hub (or T) opens it too. Pick one to equip it, then press **Get on**, or R at any time in the hub. If you are already riding, picking another switches to it on the spot.
 - **Character** changes how you look, with everything you own to wear.
 - **Sound** has separate volumes for everything together, the music and the sound effects, a switch for all sound and one for the hub music, and **Next track**.
-- **Settings** has separate mouse and touch sensitivity for looking around, aiming, and aiming down sights, from 0.20x to 3.00x. You can also invert looking up and down, and turn the sound on or off. **Graphics** is Auto, High, Medium or Low. Auto lowers the level when the game runs slowly, and raises it again.
+- **Settings** has separate mouse and touch sensitivity for looking around, aiming, and aiming down sights, from 0.20x to 3.00x. You can also invert looking up and down, choose whether the mouse moves the camera in the hub without clicking, and turn the sound on or off. **Graphics** is Auto, High, Medium or Low. Auto lowers the level when the game runs slowly, and raises it again.
 
 ### Hub controls
 
@@ -161,7 +161,9 @@ The **Menu** button is in the top row of every screen, and the O key opens it in
 | WASD or arrow keys | Walk |
 | Shift | Run, or boost on a ride |
 | Space | Jump, or climb on a flying ride |
-| Drag the mouse, or Z and X | Look around |
+| Move the mouse, or Z and X | Look around |
+| Q | Free the mouse to press buttons, or lock it to the camera again |
+| Click | Use what is in front of you, while the mouse is locked |
 | E | Use what is in front of you |
 | F | Show off the skin in your hand |
 | M | Map: guide me to a place, or go straight there |
@@ -172,6 +174,8 @@ The **Menu** button is in the top row of every screen, and the O key opens it in
 | H | Dap up |
 | C | Smoke, or go down on a flying ride |
 | V | Watch a live opening |
+
+The mouse is freed by itself when a panel or a table game opens. If you switch the locked mouse off in the settings, drag to look around.
 
 On a phone, drag on the left side to walk and use the buttons on screen.
 
@@ -239,6 +243,7 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `public/menu.js` | The menu, with its rides and settings tabs. The top of the file explains how to add a tab |
 | `public/music.js` | The hub's music, the volumes and the menu's Sound tab. The top of the file explains how to add a track |
 | `public/nav.js`, `public/nav.css` | The map, the small map, the compass and the way to a place |
+| `public/mouselook.js` | Locks the mouse to the camera in the hub |
 | `public/hub.js`, `public/showroom.js` | The hub's map, and walking around in it |
 | `public/props.js`, `public/scenery.js` | Trees, flowers, streetlights, cars and signs; the hub's sky, birds and balloons |
 | `public/buildings.js` | The buildings: walls, roofs, doorways, lamps and what makes each inside its own |
