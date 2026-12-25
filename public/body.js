@@ -52,8 +52,10 @@ const Body = (() => {
        Below the hips it hangs down and gets wider by `flare`. pleat: depth of the folds. both: seen from inside as well */
     function wrap(a0, a1, y0, y1, off, { flare = 0, pleat = 0, folds = 14, both = false, nv = 5 } = {}) {
       const at = (a, y) => { const [w, d] = round(max(y, -.02)), k = off + max(0, -.02 - y) * flare, p = pleat * clamp((.02 - y) * 4, 0, 1) * cos(a * folds), c = cos(a), s = sin(a), e = .8; return [Math.sign(c) * Math.pow(abs(c), e) * (w + k + p), y, Math.sign(s) * Math.pow(abs(s), e) * (d + k + p)]; };
-      const span = abs(a1 - a0), nu = max(2, Math.ceil(span / 360 * (pleat ? hi ? folds * 4 : folds : hi ? 26 : 9))); a0 *= PI / 180; a1 *= PI / 180;
-      grid(nu, hi ? nv : 2, (u, v) => { const a = lerp(a0, a1, u), y = lerp(y0, y1, v), p = at(a, y), n = unit(cross(sub(at(a, y + .01), at(a, y - .01)), sub(at(a + .02, y), at(a - .02, y)))); return [...p, ...(dot(n, [cos(a), 0, sin(a)]) < 0 ? n.map(q => -q) : n)]; }, both);
+      const span = abs(a1 - a0), nu = max(2, Math.ceil(span / 360 * (pleat ? hi ? folds * 4 : folds * 2 : hi ? 28 : 18))); a0 *= PI / 180; a1 *= PI / 180;
+      /* a row at every bend of the torso, so cloth never cuts through it, and even steps where it hangs free */
+      const rows = [y0, y1]; for (const [y] of TORSO) if (y > y0 + .012 && y < y1 - .012) rows.push(y); if (y0 < -.1) for (let i = 1, n = hi ? nv : 2; i < n; i++) rows.push(lerp(y0, min(y1, -.03), i / n)); rows.sort((a, b) => a - b);
+      grid(nu, rows.length - 1, (u, v) => { const a = lerp(a0, a1, u), y = rows[Math.round(v * (rows.length - 1))], p = at(a, y), n = unit(cross(sub(at(a, y + .01), at(a, y - .01)), sub(at(a + .02, y), at(a - .02, y)))); return [...p, ...(dot(n, [cos(a), 0, sin(a)]) < 0 ? n.map(q => -q) : n)]; }, both);
     }
     /* a sheet given as f(u, v) => point, seen from both sides */
     function sheet(nu, nv, f) { if (!hi) { nu = max(2, nu >> 1); nv = max(2, nv >> 1); } grid(nu, nv, (u, v) => { const e = .01, n = unit(cross(sub(f(u + e, v), f(u - e, v)), sub(f(u, v + e), f(u, v - e)))); return [...f(u, v), ...n]; }, true); }
@@ -73,10 +75,10 @@ const Body = (() => {
   const shape = (name, f) => { const a = kit(true), b = kit(false); f(a); f(b); const v = a.out; v.low = b.out; Gfx.mesh(name, v); return name; };
 
   /* ---------- the body ---------- */
-  shape('b.torso', k => { const n = TORSO.length - 1, M = k.hi ? 18 : 8, o = []; k.wrap(0, 360, -.02, .46, 0, { nv: 9 }); k.lathe(0, 0, [[.42, .13], [.46, .095], [.58, .085]], 12); });
+  shape('b.torso', k => { const n = TORSO.length - 1, M = k.hi ? 18 : 8; k.wrap(0, 360, -.02, .46, 0, { nv: 9 }); k.lathe(0, 0, [[.42, .13], [.46, .095], [.58, .085]], 12); });
   shape('b.hips', k => { k.wrap(0, 360, -.09, .06, .012, { flare: -.5 }); k.ball(0, -.07, 0, .165, .07, .13); });
   /* a limb: thicker at the top, rounded at both ends, one unit long */
-  shape('b.limb', k => { k.lathe(0, 0, k.hi ? [[-.5, .02], [-.485, .2], [-.44, .33], [-.36, .4], [0, .44], [.34, .5], [.44, .42], [.485, .26], [.5, .02]] : [[-.5, .15], [-.38, .4], [.36, .5], [.5, .2]], 12); });
+  shape('b.limb', k => { k.lathe(0, 0, k.hi ? [[-.5, .02], [-.485, .17], [-.44, .28], [-.36, .34], [0, .43], [.34, .5], [.44, .42], [.485, .26], [.5, .02]] : [[-.5, .12], [-.38, .34], [0, .43], [.36, .5], [.5, .2]], 12); });
   shape('b.hand', k => { k.ball(0, 0, 0, .48, .5, .42); k.lock([0, .05, .25], [0, -.1, .62], .3, { flat: .9, tip: .5, out: [1, 0, 0], n: 3 }); });
   shape('b.shoe', k => { k.rbox(0, .02, .06, .78, .72, 1.2, 0, 0, 0, .45); k.rbox(0, .3, -.24, .74, .6, .6, 0, 0, 0, .4); });
 
@@ -110,6 +112,11 @@ const Body = (() => {
 
   /* ================= clothes ================= in the torso's own space: the hips at 0, the shoulders at .4, +z in front */
   const bar = (k, a, b, w, t) => k.lock(a, b, w, { flat: t / w, root: 1, tip: 1, fat: .5, n: 3, out: [0, 0, 1], bend: [0, 0, .02] });
+  const oval = (rx, ry = rx, n = 18, e = 1) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU, c = cos(a), s = sin(a); return [Math.sign(c) * Math.pow(abs(c), e) * rx, Math.sign(s) * Math.pow(abs(s), e) * ry]; });
+  const starry = (R, r2, n = 5) => Array.from({ length: n * 2 }, (_, i) => { const a = PI / 2 + i / n * PI, q = i % 2 ? r2 : R; return [cos(a) * q, sin(a) * q]; });
+  /* flat shapes [[x, y]…] laid on the chest */
+  const onChest = (k, l, off = .02) => { const at = (x, y, z) => { const [w, d] = round(y); return [x, y, d * Math.pow(max(.05, 1 - Math.pow(min(1, abs(x) / w), 2.5)), .4) + z]; }; l.forEach(p => k.cut(p, off - .012, off, at)); };
+  const heroCape = (u, v, off) => { const q = (u - .5) * 2, w = lerp(.22, .43, v); return [q * w, .44 - v * .92, -.13 + q * q * .09 * (1 - v * .6) - v * .17 - cos(q * 7) * .022 * v + off]; };
   const CLOTH = {
     belt: k => k.wrap(0, 360, -.03, .05, .022, { nv: 2 }),
     obi: k => { k.wrap(0, 360, -.03, .13, .024, { nv: 3 }); },
@@ -118,14 +125,15 @@ const Body = (() => {
     flaps: k => { k.wrap(20, 160, -.24, 0, .03, { flare: .25, both: true }); k.wrap(200, 340, -.24, 0, .03, { flare: .25, both: true }); },
     vest: k => { k.wrap(112, 428, -.06, .43, .02, { both: true }); },
     crop: k => k.wrap(112, 428, .1, .43, .024, { both: true }),
-    coat: k => k.wrap(108, 432, -.52, .43, .024, { flare: .3, both: true, nv: 8 }),
-    robe: k => k.wrap(100, 440, -.5, .43, .02, { flare: .16, both: true, nv: 8 }),
-    trim: k => { k.wrap(106, 114, -.52, .43, .03, { flare: .3, nv: 8 }); k.wrap(426, 434, -.52, .43, .03, { flare: .3, nv: 8 }); k.wrap(108, 432, -.52, -.46, .03, { flare: .3, nv: 2, both: true }); },
+    /* a name that ends in _ is the part below the hips: it swings with the legs, see hang() */
+    coat: k => k.wrap(108, 432, -.03, .43, .026, { both: true }), coat_: k => k.wrap(108, 432, -.52, -.02, .026, { flare: .3, both: true }),
+    robe: k => k.wrap(100, 440, -.03, .43, .026, { both: true }), robe_: k => k.wrap(100, 440, -.5, -.02, .026, { flare: .16, both: true }),
+    trim: k => { k.wrap(106, 114, -.03, .43, .034); k.wrap(426, 434, -.03, .43, .034); }, trim_: k => { k.wrap(106, 114, -.52, -.02, .034, { flare: .3 }); k.wrap(426, 434, -.52, -.02, .034, { flare: .3 }); k.wrap(108, 432, -.52, -.46, .034, { flare: .3, nv: 2, both: true }); },
     skirt: k => k.wrap(0, 360, -.27, .02, .02, { flare: .62, pleat: .016, folds: 13, both: true }),
     tutu: k => k.wrap(0, 360, -.24, .02, .03, { flare: 1.05, pleat: .03, folds: 11, both: true }),
     frill: k => k.wrap(0, 360, -.3, -.25, .035, { flare: .95, pleat: .03, folds: 11, both: true, nv: 2 }),
     hem: k => k.wrap(0, 360, -.24, -.21, .026, { flare: .62, pleat: .016, folds: 13, both: true, nv: 2 }),
-    apron: k => { k.wrap(50, 130, -.24, .04, .06, { flare: .75, both: true }); k.wrap(62, 118, .04, .32, .026); },
+    apron: k => k.wrap(62, 118, .0, .32, .03), apron_: k => k.wrap(50, 130, -.24, .02, .06, { flare: .75, both: true }),
     sailor: k => { k.sheet(6, 4, (u, v) => { const x = (u - .5) * .42; return [x, .45 - v * .22 - abs(x) * .1, -.1 - v * .085 + abs(x) * .16]; }); k.pair(s => bar(k, [s * .16, .44, .07], [0, .2, .182], .085, .03)); },
     bow: k => { k.ball(0, .2, .2, .035); k.pair(s => { k.lock([0, .2, .2], [s * .15, .23, .2], .13, { flat: .4, tip: .75, root: .3, out: [0, 0, 1], n: 4 }); k.lock([0, .19, .2], [s * .07, .03, .2], .06, { flat: .35, tip: .8, out: [0, 0, 1], n: 3 }); }); },
     tie: k => { k.ball(0, .405, .125, .032); k.lock([0, .4, .135], [0, .08, .175], .075, { flat: .3, root: .5, fat: .8, tip: .2, out: [0, 0, 1], n: 6 }); },
@@ -146,9 +154,24 @@ const Body = (() => {
     back: k => { k.pair(s => { k.lock([0, .1, -.19], [s * .22, .2, -.22], .17, { flat: .4, tip: .75, root: .3, out: [0, 0, -1], n: 4 }); k.lock([0, .08, -.19], [s * .11, -.2, -.25], .09, { flat: .3, tip: .8, out: [0, 0, -1], n: 4 }); }); k.ball(0, .1, -.2, .045); },
     sash: k => { k.wrap(0, 360, -.04, .04, .028, { nv: 2 }); k.lock([.16, 0, .1], [.26, -.42, .12], .12, { flat: .25, tip: .85, out: [1, 0, 1], n: 5 }); },
     chest: k => k.rbox(0, .27, .172, .2, .05, .015),
-    stripes: k => { k.wrap(76, 80, -.02, .43, .012); k.wrap(100, 104, -.02, .43, .012); }
+    stripes: k => { k.wrap(76, 80, -.02, .43, .012); k.wrap(100, 104, -.02, .43, .012); },
+    /* suits: panels that lie on the body, and marks on the chest */
+    front: k => k.wrap(56, 124, -.03, .43, .01), yoke: k => { k.wrap(0, 360, .3, .43, .012); k.wrap(74, 106, .16, .31, .012); }, flanks: k => k.pair(s => k.wrap(90 - s * 90 - 34, 90 - s * 90 + 34, -.03, .37, .011)),
+    chev: k => { for (const y of [.31, .22, .13]) onChest(k, [[[-.13, y - .06], [0, y], [0, y - .045], [-.13, y - .105]], [[0, y], [.13, y - .06], [.13, y - .105], [0, y - .045]]]); },
+    rays: k => { onChest(k, [Array.from({ length: 13 }, (_, i) => [cos(i / 12 * PI) * .06, .2 + sin(i / 12 * PI) * .06])]); for (let i = 0; i < 5; i++) { const a = (.1 + i * .2) * PI, c = cos(a), q = sin(a); onChest(k, [[[c * .075 - q * .014, .2 + q * .075 + c * .014], [c * .145, .2 + q * .145], [c * .075 + q * .014, .2 + q * .075 - c * .014]]]); } },
+    dash: k => { for (const [y, w] of [[.33, .15], [.25, .12], [.17, .09]]) onChest(k, [[[-w, y - .03], [w, y + .03], [w * .8, y - .005], [-w, y - .055]]]); },
+    peak: k => { onChest(k, [[[-.15, .16], [0, .36], [0, .27], [-.09, .16]], [[0, .36], [.15, .16], [.09, .16], [0, .27]]]); },
+    orbit: k => { onChest(k, [oval(.045, .045, 12).map(([x, y]) => [x, y + .27])]); for (let i = 0; i < 10; i++) { const at = (a, R) => [cos(a) * R * 1.7, .27 + sin(a) * R * .8], a = i / 10 * TAU, b = (i + .7) / 10 * TAU; onChest(k, [[at(a, .085), at(b, .085), at(b, .07), at(a, .07)]]); } },
+    hex: k => { onChest(k, [Array.from({ length: 6 }, (_, i) => [cos(i / 6 * TAU) * .055, .27 + sin(i / 6 * TAU) * .055])], .05); }, hex1: k => { onChest(k, [Array.from({ length: 6 }, (_, i) => [cos(i / 6 * TAU) * .085, .27 + sin(i / 6 * TAU) * .085])], .043); },
+    ribs: k => { for (const y of [.02, .09]) k.pair(s => k.wrap(90 - s * 42, 90 - s * 6, y, y + .045, .024, { nv: 2 })); }, pouches: k => { for (const a of [20, 55, 125, 160, 235, 270, 305]) k.wrap(a - 9, a + 9, -.035, .05, .045, { nv: 2 }); },
+    tunic: k => k.wrap(74, 106, -.03, .43, .014), blots: k => { for (const [x, y, q] of [[-.09, .33, .03], [.07, .36, .026], [.03, .24, .034], [-.07, .18, .028], [.09, .14, .03], [-.02, .08, .026]]) onChest(k, [starry(q, q * .5, 6).map(([a, b]) => [x + a, y + b])], .03); },
+    clasps: k => k.pair(s => k.ball(s * .15, .41, .1, .035, .035, .02)), jets: k => k.pair(s => { k.rbox(s * .12, .24, -.2, .12, .24, .1, 0, 0, 0, .3); k.lathe(s * .12, -.21, [[.06, .05], [.12, .035]], 10, true); }), jets1: k => k.pair(s => k.ball(s * .12, .07, -.21, .035, .045, .035)),
+    capes: k => { for (let i = 0; i < 4; i++) k.sheet(3, 9, (u, v) => heroCape((i * 2 + u) / 7, v, .012)); for (let i = 0; i < 4; i++) k.sheet(3, 9, (u, v) => heroCape((i * 2 + u) / 7, v, -.012)); },
+    capep: k => k.sheet(20, 9, (u, v) => { const p = heroCape(u, v, 0); p[1] -= v * v * .1 * (1 - abs(((u * 5) % 1) * 2 - 1)) - .02; return p; })
   };
   for (const s in CLOTH) shape('c.' + s, CLOTH[s]);
+  /* cloth around a thigh, for people who sit, and its hem */
+  shape('c.lap', k => k.lathe(0, 0, [[-.46, .64], [-.2, .62], [.2, .56], [.5, .46]], 14, true)); shape('c.laph', k => k.lathe(0, 0, [[-.47, .665], [-.4, .665]], 14, true));
   shape('c.bell', k => k.lathe(0, 0, [[-.5, .92], [-.44, .9], [0, .66], [.4, .5], [.5, .42]], 12, true));
 
   /* ================= extras ================= meshes on the head (h) or on the torso (t) */
@@ -161,11 +184,12 @@ const Body = (() => {
   shape('x.halo', k => { const p = []; for (let i = 0; i <= 24; i++) p.push([cos(i / 24 * TAU) * .4, .84, sin(i / 24 * TAU) * .4 - .02]); k.tube(p, .045, 7); });
   shape('x.oni', k => k.pair(s => k.lock([s * .3, .44, .22], [s * .44, .98, .34], .2, { bend: [s * .14, -.04, .0], flat: 1, root: 1, fat: .05, n: 6 })));
   shape('x.blades', k => k.pair(s => { const c = [0, .2, -.21]; k.lock([c[0] - s * .34, c[1] - .34, c[2]], [c[0] + s * .22, c[1] + .24, c[2]], .07, { flat: .5, root: 1, tip: 1, fat: .5, out: [0, 0, 1], bend: [s * .03, -.03, 0], n: 5 }); })); shape('x.blades1', k => k.pair(s => { const c = [0, .2, -.21]; k.lock([c[0] + s * .24, c[1] + .26, c[2]], [c[0] + s * .42, c[1] + .45, c[2]], .055, { flat: .8, root: 1, tip: 1, fat: .5, n: 3 }); k.rbox(s * .23, .45, -.21, .13, .025, .1, 0, 0, s * -.75); }));
+  /* masks that belong to an outfit; the eyes come through the front */
+  shape('x.mask', k => k.rbox(0, .03, 0, 1.075, .36, .925, 0, 0, 0, .3)); shape('x.cowl', k => k.rbox(0, .16, 0, 1.085, .6, .93, 0, 0, 0, .2)); shape('x.brow', k => { k.rbox(0, .3, 0, 1.1, .07, .95, 0, 0, 0, .3); k.rbox(0, .4, .0, .16, .13, .96, 0, 0, 0, .3); });
+  shape('x.points', k => k.pair(s => k.lock([s * .4, .4, .12], [s * .5, .82, -.3], .2, { bend: [s * .16, .04, .1], flat: 1, root: 1, fat: .05, n: 6 }))); shape('x.fins', k => k.pair(s => { for (const y of [.16, .02]) k.lock([s * .54, y, .12], [s * .66, y + .2, -.5], .12, { flat: .3, root: 1, fat: .05, out: [s, 0, 0], n: 4 }); }));
   shape('x.wings', k => k.pair(s => { for (let i = 0; i < 6; i++) { const a = 1.15 - i * .36, l = .78 - i * .075; k.lock([s * .08, .3, -.17], [s * (.12 + cos(a) * l), .3 + sin(a) * l * .9, -.3 - i * .02], .2, { bend: [s * .05, .1, -.05], flat: .2, tip: .15, root: .5, fat: .6, out: [0, 0, -1], n: 6 }); } }));
 
   /* ================= glasses ================= on the head: a frame and, one layer further out, its lenses. The eyes end at z .51 */
-  const oval = (rx, ry = rx, n = 18, e = 1) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU, c = cos(a), s = sin(a); return [Math.sign(c) * Math.pow(abs(c), e) * rx, Math.sign(s) * Math.pow(abs(s), e) * ry]; });
-  const starry = (R, r2, n = 5) => Array.from({ length: n * 2 }, (_, i) => { const a = PI / 2 + i / n * PI, q = i % 2 ? r2 : R; return [cos(a) * q, sin(a) * q]; });
   const HEART = Array.from({ length: 20 }, (_, i) => { const a = i / 20 * TAU; return [.0115 * 16 * sin(a) ** 3, .0125 * (13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a)) + .02]; });
   const lensAt = (pts, s, k = 1, y = .02) => pts.map(([x, v]) => [s * (.225 + x * k), y + v * k]);
   const temples = (k, y = .08, h = .05) => k.pair(s => { k.rbox(s * .5, y, .5, .14, h, .04); k.rbox(s * .565, y, .22, .03, h, .6); });
@@ -260,7 +284,18 @@ const Body = (() => {
     { top: '#ffd23c', arm: '#ffd23c', fore: '#30333c', leg: '#30333c', shin: '#30333c', shoe: '#ffd23c', parts: [['stripes', '#30333c'], ['hood', '#ffd23c'], ['straps', '#30333c'], ['belt', '#ff5a8a']] },
     { top: '#e8ecf2', arm: '#30343e', fore: '#e8ecf2', hand: '#30343e', leg: '#30343e', shin: '#e8ecf2', shoe: '#30d8ff', boot: 1, parts: [['plate', '#e8ecf2'], ['pads', '#30d8ff', .4], ['core', '#30d8ff', 1], ['belt', '#30343e'], ['pack', '#4a505c']] },
     { top: '#191b24', arm: '#191b24', fore: ['#ff3cac', '#3cd8ff', '#b43cff'], hand: '#191b24', leg: '#191b24', shin: '#191b24', shoe: ['#ff3cac', '#3cd8ff', '#b43cff'], boot: 1, em: .5, parts: [['coat', '#23263a'], ['trim', ['#ff3cac', '#3cd8ff', '#b43cff'], .9], ['stand', '#23263a'], ['chest', ['#3cd8ff', '#b43cff', '#ff3cac'], .9], ['belt', ['#ff3cac', '#3cd8ff', '#b43cff'], .8], ['pads', '#30344c']] },
-    { top: '#7a4cff', arm: '#ffffff', leg: 0, shin: '#ffffff', shoe: '#ff5aa8', parts: [['crop', '#ff5aa8'], ['skirt', '#7a4cff'], ['hem', '#ffe060', .4], ['belt', '#ffe060', .3], ['bow', '#ffe060', .3], ['back', '#ff5aa8']] }];
+    { top: '#7a4cff', arm: '#ffffff', leg: 0, shin: '#ffffff', shoe: '#ff5aa8', parts: [['crop', '#ff5aa8'], ['skirt', '#7a4cff'], ['hem', '#ffe060', .4], ['belt', '#ffe060', .3], ['bow', '#ffe060', .3], ['back', '#ff5aa8']] },
+    /* original heroes. mask: what is worn on the head, see x.mask */
+    { top: '#e9e2d4', arm: '#16171b', fore: '#16171b', leg: '#2b3442', shin: '#2b3442', shoe: '#16171b', parts: [['tunic', '#2f7d86'], ['blots', '#ffb23c'], ['coat', '#16171b'], ['trim', '#24262d'], ['stand', '#16171b']] },
+    { top: '#1d2a44', arm: '#d4462a', fore: '#d4462a', hand: '#1d2a44', leg: '#1d2a44', shin: '#d4462a', shoe: '#d4462a', boot: 1, mask: [['mask', '#d4462a']], parts: [['yoke', '#d4462a'], ['flanks', '#0f1728'], ['dash', '#3ce0d0', .3], ['belt', '#d4462a']] },
+    { top: '#ff7a1c', arm: '#ff7a1c', fore: '#ffffff', hand: '#ffffff', leg: '#ff7a1c', shin: '#ffffff', shoe: '#ff7a1c', boot: 1, mask: [['mask', '#ff7a1c'], ['fins', '#ffffff']], parts: [['flanks', '#ffffff'], ['dash', '#ffffff', .2], ['belt', '#ffffff']] },
+    { top: '#20242c', arm: '#f4c430', fore: '#2f86d8', hand: '#20242c', leg: '#20242c', shin: '#2f86d8', shoe: '#20242c', boot: 1, mask: [['mask', '#20242c']], parts: [['front', '#2f86d8'], ['yoke', '#f4c430'], ['peak', '#ffffff'], ['belt', '#f4c430']] },
+    { top: '#24406e', arm: '#24406e', fore: '#f2efe6', hand: '#8c3a2a', leg: '#24406e', shin: '#8c3a2a', shoe: '#8c3a2a', boot: 1, mask: [['cowl', '#24406e']], parts: [['yoke', '#f2efe6'], ['chev', '#c8402c'], ['straps', '#6e4a2c'], ['belt', '#6e4a2c'], ['pads', '#f2efe6']] },
+    { top: '#3f434c', arm: '#3f434c', fore: '#191a20', hand: '#191a20', leg: '#3f434c', shin: '#191a20', shoe: '#191a20', boot: 1, mask: [['cowl', '#191a20'], ['points', '#8b919b']], parts: [['plate', '#4c515c'], ['ribs', '#4c515c'], ['belt', '#c79a2c'], ['pouches', '#c79a2c'], ['capep', '#191a20']] },
+    { top: '#f1f1ee', arm: '#f1f1ee', fore: '#a81f35', hand: '#a81f35', leg: '#f1f1ee', shin: '#a81f35', shoe: '#a81f35', boot: 1, parts: [['flanks', '#9aa0aa'], ['orbit', '#a81f35'], ['stand', '#a81f35'], ['belt', '#a81f35'], ['cape', '#a81f35']] },
+    { top: '#2f6fe0', arm: '#2f6fe0', fore: '#2f6fe0', leg: '#2f6fe0', shin: '#e8503a', shoe: '#e8503a', boot: 1, parts: [['rays', '#ffd23c', .35], ['belt', '#ffd23c'], ['clasps', '#ffd23c'], ['cape', '#e8503a']] },
+    { top: '#17384f', arm: '#17384f', fore: '#a3222e', hand: '#a3222e', leg: '#17384f', shin: '#a3222e', shoe: '#a3222e', boot: 1, parts: [['lapel', '#e3b341'], ['buttons', '#e3b341'], ['pads', '#e3b341', .1], ['belt', '#e3b341'], ['cape', '#f0ece2'], ['capes', '#a3222e']] },
+    { top: '#a01c24', arm: '#a01c24', fore: '#e6b33c', hand: '#a01c24', leg: '#e6b33c', shin: '#a01c24', shoe: '#e6b33c', boot: 1, mask: [['cowl', '#a01c24'], ['brow', '#e6b33c']], parts: [['plate', '#c02a30'], ['ribs', '#e6b33c'], ['pads', '#c02a30'], ['belt', '#e6b33c'], ['hex1', '#e6b33c'], ['hex', '#9af4ff', 1], ['jets', '#e6b33c'], ['jets1', ['#7ae8ff', '#c8f8ff'], 1]] }];
   const EXTRAS = [null,
     { h: [['band', '#d8282c'], ['band1', '#d8282c'], ['band2', '#cfd6dc']] }, { t: [['scarf', '#d8282c'], ['scarf1', '#d8282c', 0, 1]] },
     { h: [['ears', '#3a3440'], ['ears1', '#ff9cc0']] }, { h: [['halo', '#ffe88a', 1]], glow: ['ring', '#ffe08a', .84, 1.15] },
@@ -398,30 +433,63 @@ const Body = (() => {
     return Mat.mul(M, [c + k * x * x, k * x * y + z, k * x * z - y, 0, k * x * y - z, c + k * y * y, k * y * z + x, 0, k * x * z + y, k * y * z - x, c + k * z * z, 0, ...h, 1]);
   }
   const bone = (M, m, a, b, w, col, em, w2 = w) => { const x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2], l = hypot(x, y, z) || .001; Gfx.draw(m, Mat.mul(M, T((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, w, l + w * .8, w2, atan2(x, z), acos(clamp(y / l, -1, 1)))), col, em); };
+  /* the upper half of a limb stops just short of the joint, so it stays inside the lower half when that bends */
+  const near = (j, a) => j.map((v, i) => lerp(v, a[i], .25));
   /* one sneaker. Z: the ankle */
   function shoe1(Z, l, tm, plain) { const was = Gfx.far; for (const [m, q, g] of l) { if (plain && /2$|bolt|chev|air/.test(m)) continue; Gfx.far = was || !/^(hi|lo)$/.test(m); Gfx.draw('s.' + m, Z, tint(q, tm), g || 0); } Gfx.far = was; }
   const kicks = (Z, n, tm) => KICKS[n] && shoe1(Z, KICKS[n], tm);
-  const FINE = /^(knot|buttons|chest|core|pocket|tie|lapel|straps|stripes|hem|spikes|vee|bow|back|fur)$/, BIG = /^(coat|robe|skirt|tutu|cape|flaps)$/;
+  /* ---------- cloth that hangs below the hips ---------- */
+  const SPLIT = /^(coat|robe|trim|apron)$/, HANG = /^(skirt|tutu|frill|hem|flaps)$/, HEMS = /^(trim|hem|frill)$/;
+  /* what hangs: how far from the hips at the top, how much wider per unit down, and its length */
+  const DROPS = { coat: [.03, .3, .52], robe: [.03, .16, .5], skirt: [.025, .62, .27], tutu: [.035, 1.05, .3], flaps: [.03, .25, .24] };
+  const dropOf = F => { if (F.drop === undefined) { const p = F.parts.find(q => DROPS[q[0]]); F.drop = p ? [...DROPS[p[0]], p] : null; } return F.drop; };
+  /* cloth over moving legs, in the space of the hips. A knee that would come through the front is kept lower and further back under the cloth, and the cloth widens and
+     leans by just enough. Returns [scale x, scale z, lean, scale of the front, of the back, the legs to draw, for each leg whether it is kicked up so high that the cloth lies on it] */
+  function hang(r, [off, fl, len]) {
+    const M = r.Up, L = [], into = p => { const v = p.map((e, i) => e - M[12 + i]); return [0, 4, 8].map(i => M[i] * v[0] + M[i + 1] * v[1] + M[i + 2] * v[2]); }, back = v => [0, 1, 2].map(i => M[i] * v[0] + M[i + 4] * v[1] + M[i + 8] * v[2] + M[12 + i]);
+    /* how deep the cloth is in front of and behind x, d below the hips */
+    const deep = (x, d) => { const g = off + max(0, d - .02) * fl; return (.15 + g) * Math.pow(max(.2, 1 - Math.pow(min(1, (abs(x) + .05) / ((.195 + g) * 1.1)), 2.5)), .4); };
+    let kx = 1, kz = .95, s = 0; const up = [];
+    const legs = r.legs.map(([a, j, c, ...rest], n) => {
+      const A = into(a), J = into(j), C = into(c), high = up[n] = C[1] > -.22; if (!high) { J[1] = min(J[1], -.13); const m = 1.45 * deep(J[0], -J[1]) - .5 * J[1] - .125; J[2] = clamp(J[2], -m, m); }
+      for (const [p, q, w] of [[A, J, .11], [C, J, .105]]) for (let i = 1; i <= 5; i++) { const [x, y, z] = p.map((e, m) => lerp(e, q[m], i / 4)), o = i > 4 ? w * .5 : w, d = -y; if (d < .03 || d > len + .04) continue; kx = max(kx, (abs(x) + o) / (.195 + off + (d - .02) * fl) * .96); L.push([d, deep(x, d), z + o, o - z]); }
+      return [a, high ? j : back(J), c, ...rest];
+    });
+    /* the smallest width for which one lean clears the front and the back */
+    for (let lo, hi; kz < 1.8;) { kz += .05; lo = -9; hi = 9; for (const [d, e, f, b] of L) { lo = max(lo, (f - kz * e) / d); hi = min(hi, (kz * e - b) / d); } s = clamp(clamp(0, min(lo, hi), max(lo, hi)), -.8, .8); if (lo <= hi && lo <= .8 && hi >= -.8) break; }
+    const D = .15 + off + len * fl; return [min(kx, 1.6), kz, s, kz + s * len / D, kz - s * len / D, legs, up];
+  }
+  /* z moves by `lean` for every unit down */
+  const lean = (kx, kz, s) => [kx, 0, 0, 0, 0, 1, -s, 0, 0, 0, kz, 0, 0, 0, 0, 1];
+  /* hands stay outside a wide skirt or coat, and on top of the thighs of someone who sits. Changes the arms it is given */
+  function clearArms(r, drop, kx) {
+    r.arms.forEach((A, i) => { const s = Math.sign(A[0][0]) || 1, b = [...A[2]]; if (r.sit === 1) { /* by as much as the thighs are up, so sitting down stays one movement */ const [h, n] = r.legs[i] || r.legs[0], k = clamp(1 - (h[1] - n[1]) / .24, 0, 1); if (b[2] > .1) b[1] = lerp(b[1], max(b[1], drop ? .17 : .12), k * k); } else if (drop && b[1] < 0 && abs(b[2]) < .26) { const need = (.195 + drop[0] + (-b[1] - .02) * drop[1]) * kx + .075; if (s * b[0] < need && s * b[0] > .1) b[0] = s * min(need, .52); } if (b[0] !== A[2][0] || b[1] !== A[2][1]) { const n = arm(s, ...b); A[1] = n[1]; A[2] = n[2]; } });
+  }
+  const FINE = /^(knot|buttons|chest|core|pocket|tie|lapel|straps|stripes|hem|spikes|vee|bow|back|fur)$/, BIG = /^(coat|robe|skirt|tutu|cape|capes|capep|flaps)_?$/;
   /* B: the ground under the feet, r: { Up: the hips as a matrix within B, arms, legs, sit, wind, bib: a team colour over the clothes }, ci: colour, look: see the top */
   function draw(B, r, ci, look, tm) {
     const L = read(look), F = L.fit, col = paintOf(ci), skin = L.skin ? skinOf(L, ci) : shade(col, .35), dk = shade(col, -.32), U = Mat.mul(B, r.Up), D = Gfx.draw, em = F && F.em || 0, c = (q, d) => q ? tint(q, tm) : d;
     const top = c(F && F.top, dk), sleeve = c(F && F.arm, F ? skin : dk), fore = c(F && F.fore, skin), hand = c(F && F.hand, skin), thigh = F && F.leg === 0 ? skin : c(F && F.leg, '#2e3440'), shin = c(F && F.shin, '#2e3440'), shoe = c(F && F.shoe, '#e9e6df'), boot = F && F.boot && !L.kicks;
     /* small things cast no shadow, and are left out from further away: every shape costs a draw call */
     const was = Gfx.far, e = Gfx.cam.eye, d2 = (B[12] - e[0]) ** 2 + (B[13] - e[1]) ** 2 + (B[14] - e[2]) ** 2, photo = Gfx.cam.base < .6, gone = Gfx.coarse || d2 > 260 && !photo, tiny = gone || d2 > 50 && !photo; /* tiny: laces, clasps and the like */
-    for (const [a, j, b, f] of r.legs) { bone(B, 'b.limb', a, j, .205, thigh); bone(B, 'b.limb', j, b, boot ? .205 : .17, shin, boot && Array.isArray(F.shoe) ? em : 0);
+    const drop = F && dropOf(F), hung = drop && !r.sit ? hang(r, drop) : [1, 1, 0, 1, 1, r.legs, [r.sit, r.sit]], legs = hung[5]; if (drop || r.sit === 1) clearArms(r, drop, hung[0]);
+    for (const [a, j, b, f] of legs) { bone(B, 'b.limb', a, near(j, a), .205, thigh); bone(B, 'b.limb', j, b, boot ? .235 : .195, shin, boot && Array.isArray(F.shoe) ? em : 0);
       if (L.kicks) { shoe1(Mat.mul(B, T(...b, 1.2, 1.2, 1.2, 0, f)), L.kicks, tm, tiny); continue; }
       const S = Mat.mul(B, T(b[0], b[1] - .055, b[2] + .025, .19, .15, .2, 0, f)); D('b.shoe', S, shoe, Array.isArray(F && F.shoe) ? em : 0); D('box', Mat.mul(S, T(0, -.42, .06, .84, .14, 1.26)), F ? '#d9d6cf' : col); }
-    D('b.hips', U, F && F.leg === 0 ? top : thigh); D('b.torso', U, top, 0);
+    D('b.hips', U, r.sit && drop ? tint(drop[3][1], tm) : F && F.leg === 0 ? top : thigh); D('b.torso', U, top, 0);
+    if (drop && (r.sit ? drop[3][0] !== 'flaps' : hung[6][0] || hung[6][1])) { const h = r.sit && F.parts.find(p => HEMS.test(p[0])); for (const [i, [a, j]] of legs.entries()) { if (!hung[6][i]) continue; bone(B, 'c.lap', a, j, .27, tint(drop[3][1], tm), drop[3][2] || 0); Gfx.far = true; if (h && !gone) bone(B, 'c.laph', a, j, .27, tint(h[1], tm), h[2] || 0); Gfx.far = was; } }
     for (const [a, j, b] of r.arms) {
-      bone(U, 'b.limb', a, j, .165, sleeve); bone(U, 'b.limb', j, b, .14, fore, Array.isArray(F && F.fore) ? em : 0); if (F && F.bell) { const e = j.map((v, i) => lerp(v, b[i], .84)); bone(U, 'c.bell', j, e, .2, tint(F.bell, tm)); }
+      bone(U, 'b.limb', a, near(j, a), .165, sleeve); bone(U, 'b.limb', j, b, .155, fore, Array.isArray(F && F.fore) ? em : 0); if (F && F.bell) { const e = j.map((v, i) => lerp(v, b[i], .84)); bone(U, 'c.bell', j, e, .2, tint(F.bell, tm)); }
       const x = j[0] - b[0], y = j[1] - b[1], z = j[2] - b[2], l = hypot(x, y, z) || 1; D('b.hand', Mat.mul(U, T(b[0], b[1], b[2], .155, .17, .155, atan2(x, z), acos(clamp(y / l, -1, 1)))), hand);
     }
     /* a cape hangs still under a backpack, and both stay out of a car's seat */
-    const seat = r.sit === 3, bag = !seat && L.bag, swing = Mat.mul(U, T(0, .42, -.1, 1, r.sit ? .62 : 1, 1, 0, bag ? .02 : (r.wind || 0) * .95 + sin(tm * 2.1) * .04));
+    const seat = r.sit === 3, bag = !seat && L.bag, push = drop && !r.sit ? max(0, (.15 + drop[0] + (drop[2] - .02) * drop[1]) * hung[4] + .03 - .135 - .17 * min(1, (.44 + drop[2]) / .92)) / (.42 + min(drop[2], .48)) : 0, swing = Mat.mul(U, T(0, .42, F ? -.15 : -.1, 1, r.sit ? .62 : 1, 1, 0, max(push, bag ? .02 : (r.wind || 0) * .95 + sin(tm * 2.1) * .04)));
+    const skirt = Mat.mul(U, lean(hung[0], hung[1], hung[2])), ties = Mat.mul(U, lean(1, 1, (hung[3] - 1) * .6));
     if (F) for (const [m, q, g] of F.parts) {
-      if (gone && FINE.test(m) || m === 'cape' && (L.cape || seat)) continue; Gfx.far = was || !BIG.test(m);
-      const sway = m === 'cape' ? swing : null;
-      D('c.' + m, sway ? Mat.mul(sway, T(0, -.42, .1)) : r.sit && /coat|robe|trim|skirt|tutu|frill|hem|flaps|apron/.test(m) ? Mat.mul(U, T(0, 0, .03, 1.05, .5, 1.25)) : U, tint(q, tm), g || 0);
+      if (gone && FINE.test(m) || /^cape/.test(m) && (L.cape || seat) || r.sit && HANG.test(m) || (bag || L.cape) && /^(back|pack|jets1?)$/.test(m)) continue; Gfx.far = was || !BIG.test(m);
+      const sway = /^cape/.test(m) ? swing : null;
+      D('c.' + m, sway ? Mat.mul(sway, T(0, -.42, .1)) : HANG.test(m) ? skirt : m === 'knot' && !r.sit ? ties : m === 'knot' ? Mat.mul(U, T(0, .09, .02, 1, .35, 1)) : U, tint(q, tm), g || 0);
+      if (SPLIT.test(m) && !r.sit) D('c.' + m + '_', skirt, tint(q, tm), g || 0);
     }
     if (L.cape && !seat) { const C = L.cape, W = Mat.mul(swing, T(0, -.42, .1)); Gfx.far = was; D('w.' + C.cut, W, tint(C.c, tm), C.em || 0); Gfx.far = true; for (const [m, q, g, on] of C.parts) if (!gone && !(tiny && m === 'clasp') || !on) D((m === 'fur' ? 'c.' : 'w.') + m, on ? U : W, tint(q, tm), g || 0); }
     if (bag) { const W = L.cape || F && F.parts.some(p => p[0] === 'cape') ? Mat.mul(U, T(0, 0, -.09)) : U; for (const [m, q, g] of bag) { Gfx.far = was || !/^(day|mini|guitar|shell|bear|cube|rocket|loud)$/.test(m); if (!(gone && /straps|mini1|day1|bear1|cube1|shell2/.test(m) || tiny && /pupil|buckle|bear2|eye2/.test(m))) D('p.' + m, m === 'straps' ? U : W, tint(q, tm), g || 0); } }
@@ -432,8 +500,9 @@ const Body = (() => {
   /* what sits on the head: hair, hat and an extra. Hd: the head as a matrix */
   function dress(Hd, look, tm) {
     const L = read(look), D = Gfx.draw, h = L.hair, up = h ? .07 : 0, Q = (m, a, b, c, d, e, f, ry, rx, rz, co, em) => D(m, Mat.mul(Hd, T(a, b + up, c, d, e, f, ry, rx, rz)), co, em), hat = L.hat;
-    if (h) { const c = tint(h.c, tm); D('h.' + h.s, Hd, c, h.em || 0); if (h.c2) { const w = Gfx.far; Gfx.far = true; D('h.' + h.s + '1', Hd, tint(h.c2, tm)); Gfx.far = w; } }
-    const was = Gfx.far; Gfx.far = true; if (L.eyes) for (const [m, q, g] of L.eyes) D('e.' + m, h ? Mat.mul(Hd, T(0, 0, .015, 1.03, 1, 1.02)) : Hd, tint(q, tm), g || 0);
+    if (h) { const c = tint(h.c, tm), Z = (L.bag || L.cape) && /hime|flow|mane|pony|braid|twin|buns|drills/.test(h.s) ? Mat.mul(Hd, lean(1, 1, L.bag ? -.24 : -.1)) : Hd; D('h.' + h.s, Z, c, h.em || 0); if (h.c2) { const w = Gfx.far; Gfx.far = true; D('h.' + h.s + '1', Z, tint(h.c2, tm)); Gfx.far = w; } }
+    const was = Gfx.far; Gfx.far = true; if (L.fit && L.fit.mask) for (const [m, q, g] of L.fit.mask) if (!h || m === 'mask') D('x.' + m, Hd, tint(q, tm), g || 0);
+    if (L.eyes) for (const [m, q, g] of L.eyes) D('e.' + m, h ? Mat.mul(Hd, T(0, 0, .015, 1.03, 1, 1.02)) : Hd, tint(q, tm), g || 0);
     if (L.extra && L.extra.h) for (const [m, q, g] of L.extra.h) if (m !== 'specs' || !L.eyes) Gfx.far = was || !/ears$|oni/.test(m), D('x.' + m, h ? Mat.mul(Hd, T(0, /ears|oni|halo/.test(m) ? .05 : 0, 0, 1.03, 1, 1.04)) : Hd, tint(q, tm), g || 0);
     Gfx.far = was; if (L.extra && L.extra.glow) { const [m, c, y, s] = L.extra.glow; Gfx.glow(m, Mat.mul(Hd, T(0, y, -.02, s, .9, s)), c, .5); }
     if (hat === 1) { Q('cyl', 0, .5, 0, .62, .14, .62, 0, 0, 0, '#ffc91f', .15); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; Q('cone', cos(a) * .25, .65, sin(a) * .25, .16, .22, .16, 0, 0, 0, '#ffc91f', .15); } }
