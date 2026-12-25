@@ -1,0 +1,9 @@
+/* Accounts: logging in, signing up and the notice when another device takes over (account.js) */
+.accrow{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;margin:0 0 12px;text-align:left}.accrow span{white-space:nowrap}.accrow small{font:600 14px var(--body);color:var(--soft);text-align:right}.accrow.warn small{color:#ffcf40}
+#account,#accwait{width:min(480px,calc(100% - 24px));max-height:calc(100% - 24px);padding:20px 22px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}#account::backdrop,#accwait::backdrop{background:#0009}
+#account .seg{margin-bottom:12px}#account .lead,#accwait p{margin:10px 0}
+#account header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}#account h2,#accwait h2{margin:0}#account h3{margin:22px 0 4px;font:700 22px/1.2 var(--head)}
+#account form{grid-template-columns:minmax(0,1fr);margin-top:14px}#account form label{margin-bottom:-3px}#account form .big,#account .accbtns button{width:100%}
+.accbtns{display:grid;gap:8px;margin-top:14px}.accnote{margin:10px 0 0;font-weight:600;min-height:1.45em;color:#ffcf40}
+.acclink{background:none;border:0;padding:0 2px;font:600 15px var(--body);color:var(--soft);text-decoration:underline;justify-self:start}
+.acccode{display:block;margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:4px;background:var(--well);font:700 23px/1.4 var(--head);letter-spacing:.05em;text-align:center;overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}

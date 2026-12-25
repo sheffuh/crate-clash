@@ -3,7 +3,14 @@
   "version": "1.0.0",
   "private": true,
   "description": "Crate Clash: a 3D party game for up to ten friends",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=20" },
-  "dependencies": { "ws": "^8.18.0" }
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "pg": "^8.23.1",
+    "ws": "^8.18.0"
+  }
 }

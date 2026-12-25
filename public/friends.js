@@ -137,7 +137,7 @@ const Friends = window.Friends = (() => {
     <div class="frme"><p>Your friend code <span class="code" id="frcode"></span></p><button data-fr="copy">Copy friend link</button></div>
     <form id="fradd"><input id="frin" maxlength="14" autocomplete="off" autocapitalize="characters" placeholder="Friend's code" aria-label="Friend's code"><button>Add friend</button></form><p id="frmsg" role="status"></p>
     <div id="frl"></div><label class="frvis"><input type="checkbox" id="frvis">Friends can see me online and join me</label>
-    <p class="fine">Your list is saved in this browser only. Requests and invites arrive while you both have the game open.</p>`; document.body.append(dlg);
+    <p class="fine">Your list is saved with your account, or in this browser when you play without one. Requests and invites arrive while you both have the game open.</p>`; document.body.append(dlg);
   for (const n of ['keydown', 'keyup']) dlg.addEventListener(n, e => e.stopPropagation());
   dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
   const btn = document.createElement('button'); btn.id = 'frbtn'; btn.dataset.fr = 'open'; btn.innerHTML = '<i aria-hidden="true"></i><span>Friends</span><b></b>'; btn.hidden = !SITE; $('tools').prepend(btn);

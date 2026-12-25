@@ -4,7 +4,7 @@ A 3D multiplayer party game for up to ten friends, played in the browser. Everyo
 
 **Play:** https://crate-clash.onrender.com
 
-There is nothing to install and no account to make. It works with a keyboard and mouse or on a phone. All money, coins and skins are pretend: they can't be bought or cashed out.
+There is nothing to install. You can play right away without an account, or sign up to keep your skins on every device. It works with a keyboard and mouse or on a phone. All money, coins and skins are pretend: they can't be bought or cashed out.
 
 ## How a match works
 
@@ -155,7 +155,20 @@ In a crowd, the nearest people are drawn in full and those further back in a sim
 
 ## What is saved, and where
 
-There are no accounts and no database. Your inventory, coins, challenges, friends list and settings are saved in your own browser. They don't move to another device, and clearing the site's data deletes them. Rooms exist only in the server's memory.
+Without an account, your inventory, coins, challenges, friends list and settings are saved in your own browser. They don't move to another device, and clearing the site's data deletes them. Rooms exist only in the server's memory.
+
+### Accounts
+
+Press **Log in or sign up** on the home screen. An account is a username and a password, with no email address. It keeps your skins, items, coins, challenges, daily trivia, open bets and trades, friends list, name and look. Sensitivity, graphics and sound stay with each device.
+
+- **Signing up** takes along everything already saved in that browser.
+- **Logging in** on a browser with skins of its own asks whether to add them to the account or leave them there. What you leave comes back when you log out. The 400 coins everyone starts with are not added.
+- **One device plays at a time.** Logging in somewhere else saves the first device's game and pauses it there. Press **Play here instead** to go back. This way no skin is ever in two places, also in the middle of a trade or a bet.
+- **Forgotten password:** signing up shows a recovery code once. It sets a new password and is then replaced by a new code. There is no email to send a link to, so without the password and the code, nobody can open the account again.
+- **Offline:** changes are saved within a couple of seconds. If the server can't be reached, they stay in the browser and are sent when it is back. If you open the account on another device before that, the newest changes on the first one are lost.
+- An account can be deleted in the same window, with everything in it.
+
+Passwords are stored only as slow salted hashes (scrypt), and recovery codes and logins as hashes. Too many wrong tries mean a 15 minute wait. The server checks the size and form of every save, but the game itself still runs in the browser, so a technical player can change their own skins and coins.
 
 ## Run it on your computer
 
@@ -173,6 +186,7 @@ Then open http://localhost:3000. To try multiplayer by yourself, open the invite
 | Setting | What it does |
 |---|---|
 | `PORT` | The port to listen on. The default is 3000 |
+| `DATABASE_URL` | The address of a PostgreSQL database, which turns on accounts. Without it, the game runs with everything saved in the browser. It holds a password, so set it on the server only and never commit it |
 | `ADMIN_PASSWORD` | Turns on the admin panel. Without it, nobody can be an admin. Set it on the server only and never commit it |
 
 ## Put it online
@@ -180,19 +194,22 @@ Then open http://localhost:3000. To try multiplayer by yourself, open the invite
 `render.yaml` describes the site for [Render](https://render.com)'s free plan: it installs with `npm ci --omit=dev`, starts with `node server.js` and checks `/healthz`.
 
 - Run only one copy of the server, because rooms are kept in its memory.
+- Accounts need a database outside Render's free plan: the free server's files are wiped by every restart, and Render's free databases expire after 30 days. A free [Neon](https://neon.com) project works. Put its connection string in `DATABASE_URL`. The game makes its two tables, `accounts` and `sessions`, by itself.
 - In a test with simulated players and a tenth of a processor, like the free plan, the public hub ran well with 100 people and got about a second behind with 150. With 100 people it sent about 0.16 GB an hour, and the free plan includes 5 GB a month. When it gets busy, updates slow down and nobody is turned away. Run `node test/open-hub.js crowd` to measure it.
 - A free Render site goes to sleep after 15 minutes without visitors, so the first visit can take about a minute.
 - A restart disconnects everyone for a moment. Their pages reconnect by themselves.
 
 ## How the code is laid out
 
-The game is plain JavaScript with its own WebGL 2 renderer. There is no build step, and the only dependency is `ws`, for the server's WebSockets.
+The game is plain JavaScript with its own WebGL 2 renderer. There is no build step. The server has two dependencies: `ws` for WebSockets and `pg` for the accounts' database.
 
 | File | What it does |
 |---|---|
 | `server.js` | Serves the game and passes messages between the people in a room |
 | `open-hub.js`, `names.js` | The public hub, which tells each player only about the people nearby, and the check on names |
 | `friends-server.js`, `swap.js`, `admin-server.js` | Who is online, trades and skin bets, admin powers |
+| `accounts-server.js` | Sign up, login and saves, and which device may save. The top of the file explains it |
+| `public/account-store.js`, `public/account.js` | The browser's side of accounts: keeping the save the same, and the screens. A new `localStorage` name that belongs to a player has to be added to `KEYS` in the first and to `SAVES` in `accounts-server.js` |
 | `public/main.js` | Matches, rooms, lobby and results |
 | `public/gfx.js`, `public/armory.js` | The renderer (light, sky, shadows, lamps, wind and the quality levels), and the gun and crate models |
 | `public/body.js` | The characters: body, poses and everything they wear |
@@ -220,5 +237,12 @@ node test/release.js
 ```
 
 `node test/speed.js crowd` counts how much the game draws with ten and forty people in the hub, against limits set at the top of the file. Put `QUALITY=high`, `medium` or `low` in front of a test to fix the quality level.
+
+The tests for accounts need a PostgreSQL database that may be wiped. Never point them at the real one:
+
+```sh
+TEST_DATABASE_URL=postgres://localhost/test node test/accounts-server.js
+TEST_DATABASE_URL=postgres://localhost/test node test/accounts.js
+```
 
 The comment at the top of most test files says what it checks and which options it takes.
