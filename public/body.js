@@ -463,7 +463,7 @@ const Body = (() => {
   const lean = (kx, kz, s) => [kx, 0, 0, 0, 0, 1, -s, 0, 0, 0, kz, 0, 0, 0, 0, 1];
   /* hands stay outside a wide skirt or coat, and on top of the thighs of someone who sits. Changes the arms it is given */
   function clearArms(r, drop, kx) {
-    r.arms.forEach((A, i) => { const s = Math.sign(A[0][0]) || 1, b = [...A[2]]; if (r.sit === 1) { if (b[1] < .16 && b[2] > .1) b[1] = drop ? .17 : .12; } else if (drop && b[1] < 0 && abs(b[2]) < .26) { const need = (.195 + drop[0] + (-b[1] - .02) * drop[1]) * kx + .075; if (s * b[0] < need && s * b[0] > .1) b[0] = s * min(need, .52); } if (b[0] !== A[2][0] || b[1] !== A[2][1]) { const n = arm(s, ...b); A[1] = n[1]; A[2] = n[2]; } });
+    r.arms.forEach((A, i) => { const s = Math.sign(A[0][0]) || 1, b = [...A[2]]; if (r.sit === 1) { /* by as much as the thighs are up, so sitting down stays one movement */ const [h, n] = r.legs[i] || r.legs[0], k = clamp(1 - (h[1] - n[1]) / .24, 0, 1); if (b[2] > .1) b[1] = lerp(b[1], max(b[1], drop ? .17 : .12), k * k); } else if (drop && b[1] < 0 && abs(b[2]) < .26) { const need = (.195 + drop[0] + (-b[1] - .02) * drop[1]) * kx + .075; if (s * b[0] < need && s * b[0] > .1) b[0] = s * min(need, .52); } if (b[0] !== A[2][0] || b[1] !== A[2][1]) { const n = arm(s, ...b); A[1] = n[1]; A[2] = n[2]; } });
   }
   const FINE = /^(knot|buttons|chest|core|pocket|tie|lapel|straps|stripes|hem|spikes|vee|bow|back|fur)$/, BIG = /^(coat|robe|skirt|tutu|cape|capes|capep|flaps)_?$/;
   /* B: the ground under the feet, r: { Up: the hips as a matrix within B, arms, legs, sit, wind, bib: a team colour over the clothes }, ci: colour, look: see the top */
