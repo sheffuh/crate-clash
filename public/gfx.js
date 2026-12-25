@@ -89,7 +89,7 @@ void main(){ vec3 n=normalize(wn), v=eye-wp; float far=length(v), shine=1.; v/=f
  ${Q.taps === 4 ? 'const vec2 k=vec2(1.3,.55)/' + Q.sh + '.; lit=(texture(sh,vec3(s.xy+k.xy,s.z-b))+texture(sh,vec3(s.xy+vec2(-k.y,k.x),s.z-b))+texture(sh,vec3(s.xy-k.xy,s.z-b))+texture(sh,vec3(s.xy+vec2(k.y,-k.x),s.z-b)))*.25;' : 'for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++) lit+=texture(sh,vec3(s.xy+vec2(i,j)*1.1/1536.,s.z-b)); lit/=9.;'}
  /* shadows fade out at the edge of their map */
  vec2 e=abs(lp.xy); lit=mix(lit,1.,s.z<1.?smoothstep(.82,1.,max(e.x,e.y)):1.);
- ${Q.fine ? 'if(mat==0&&n.y>.85&&vc.a<.05){ float k=smoothstep(50.,12.,far); base*=1.+(vn(wp.xz*.6)-.5)*.1+(vn(wp.xz*17.+wp.y*7.)-.5)*.07*k; }' : ''}
+ ${Q.fine ? 'if(mat==0&&n.y>.85&&vc.a<.05){ float k=smoothstep(50.,12.,far); base*=1.+(vn(wp.xz*.6)-.5)*.1+(vn(wp.xz*17.+wp.y*7.)-.5)*.045*k; }' : ''}
  vec3 al=base*base;
  /* soft light from the sky above and the ground below; walls darken a little where they meet the floor */
  vec3 up=mix(world>.5?zen:top,vec3(1.),.55), dn=mix(world>.5?hor:bot,vec3(1.),.25); vec3 am=mix(dn*.15+.025,up*.4,n.y*.5+.5)*amb; float side=1.-abs(n.y); am*=1.-.42*side*smoothstep(1.1,0.,abs(wp.y)); lit*=1.-.25*side*smoothstep(.5,0.,abs(wp.y));
