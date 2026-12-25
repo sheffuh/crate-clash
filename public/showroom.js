@@ -179,7 +179,7 @@ const Show = window.Show = (() => {
     card(cx, x - w / 2, y - 22, w, 44, '#1c2124'); cx.fillStyle = RAR[d.k][1]; cx.fillRect(x - w / 2, y + 19, w, 3); txt(cx, a, x - w / 2 + 10, y - 8, 16, UI.text, 0, 'left'); txt(cx, v, x + w / 2 - 10, y - 8, 16, UI.go, 0, 'right'); txt(cx, b, x - w / 2 + 10, y + 9, 12, UI.soft, 0, 'left');
   }
   function paint(ms) {
-    const dt = clamp((ms - last) / 1000, 0, .1), tm = calm.matches ? 1 : ms / 1000; last = ms; for (let q = dt; q > 0; q -= .02) walkAbout(Math.min(q, .02)); for (const a of people.values()) follow(a, dt); Hub._.step(dt); if (!on) return; push(); if (Hub.mode && Hub.mode.covers) return; /* a panel hides the whole hub, so drawing it would only drain the battery */ aim();
+    const dt = clamp((ms - last) / 1000, 0, .1), tm = calm.matches ? 1 : ms / 1000; last = ms; for (let q = dt; q > 0; q -= .02) walkAbout(Math.min(q, .02)); for (const a of people.values()) follow(a, dt); Hub._.step(dt); if (!on) return; push(); if (Hub.mode && Hub.mode.covers) return; /* a panel hides the whole hub, so drawing it would only drain the battery */ aim(); if (Hub.jolt) Hub.jolt();
     const all = [...people.values(), me], own = shownBy(); Hub._.draw(tm); STANDS.forEach((b, i) => stand1(b, own.get(i), tm)); crowd(all); all.forEach((a, i) => person(a, calm.matches ? 1 : ms / 1000, i)); Hub._.words(tm); if (!Hub.mode || !Hub.mode.bare) words(all); Bits.draw(); Gfx.flush(tm); Gfx.cam.sun = null;
     if (touch && !(Hub.mode && Hub.mode.noStick)) { const H2 = Gfx.h, j = joy || [84, H2 - 96]; cx.globalAlpha = joy ? .75 : .45; disc(cx, j[0], j[1], 52, INK); disc(cx, j[0] + jx * 34, j[1] + jz * 34, 25, CREAM); cx.globalAlpha = 1; }
   }

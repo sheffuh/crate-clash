@@ -109,6 +109,17 @@ Strangers meet there, so there is no text chat, and the worst words are kept out
 
 You can also trade skins (both sides must confirm), add friends and invite them, react to openings with emoji, dance, and dap up another player.
 
+**Dap ups** are a small timing game for two. Stand next to someone and press H (or the button on a phone), and they press it to accept. A ring then closes over your hands, with three beeps to count you in. Press H or Space, or tap anywhere, when it meets the green ring. The less exact of the two decides how it goes:
+
+| Both within | You get |
+|---|---|
+| 45 ms | A legendary dap up: you gather power, and the hit sets off an earthquake and a sonic boom that everyone nearby sees and feels |
+| 110 ms | A crispy dap up: slap, shoulder bump, a full spin each and a high clap |
+| 220 ms | A normal dap up |
+| More, or no press | An awkward miss |
+
+Each press is timed on the player's own screen, so a slow connection doesn't matter. Dap ups pay nothing. With reduced motion turned on in your device's settings, there is no shaking, flash or sonic boom.
+
 **Finding your way:** the map (M, or a tap on the small round map) has a marker for every area, for the hub alone or with Brooklyn around it. Pick a place or a friend and choose **Guide me there** or **Go there now**. While you are guided, yellow arrows on the ground and a line on the maps show the way by road, and the compass at the top of the screen shows the direction and the metres left. The compass also carries a marker for every area around you. All of it works on foot and on a ride, in the hub and in Brooklyn.
 
 The hub has its own day of 14 minutes, from noon through sunset to night, and everybody sees the same sky. At night the streetlights and windows come on. A coloured beam stands over the entrance of every section, neon signs with pictures carry the names, and signposts on the plaza point the way. The areas are inside buildings, each with its own look: a red and gold casino with chandeliers, a green poker club, a brick and neon game lounge, a steel garage, a match hall with a cube of screens, lobbies for the practice range and the 1v1 arena, a purple Cloud Lounge, and a gallery of framed skins. You can walk or ride in through the wide doorways, and land on the roofs. The race track, basketball court, ride park, street soccer court and the pets' garden are outdoors, with walls, half walls and hedges round some of them. The arcade machines are only for show.
@@ -135,7 +146,7 @@ The **Menu** button is in the top row of every screen, and the O key opens it in
 | R | Get on or off your ride |
 | O | Menu: rides, character and settings |
 | G | Emotes |
-| H | Dap up |
+| H | Dap up, and the timed press in it |
 | C | Smoke, or go down on a flying ride |
 | V | Watch a live opening |
 
