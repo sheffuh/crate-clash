@@ -11,13 +11,26 @@ There is nothing to install and no account to make. It works with a keyboard and
 1. Pick a name, press **Customize** to make your character, then press **Create a room** or **Play vs bots**.
 2. Send friends the invite link, or have them type your four-letter room code.
 3. Each round, every player opens a crate. All the skins go into one pot.
-4. A rules card explains the minigame. It starts when everyone presses **Ready** or the timer runs out.
+4. A rules card explains the minigame. From the second round on, you can also bet on who will win it. It starts when everyone presses **Ready** or the timer runs out.
 5. The winner of the minigame takes the whole pot.
-6. After the last round, the player with the most money in skins wins the match.
+6. After the last round, the player with the most money wins the match. Money is the worth of the skins you won, plus or minus your bets.
 
 Up to eight more people can watch a match that is running: type the room code and press **Watch**, or go to the Match hall in the hub. A watcher can take a free seat, which starts at once in the lobby and otherwise when the round ends.
 
-The host chooses 1, 3, 5, 7 or 10 rounds, which crates and minigames to use, how good the bots are, and how many seats bots fill.
+The host chooses 1, 3, 5, 7, 10, 15, 20 or 25 rounds, which crates and minigames to use, how good the bots are, and how many seats bots fill.
+
+### Betting on the next minigame
+
+Press **Place a bet** on the rules card, set the amount and pick the player you think will win. You can pick yourself.
+
+- You bet money you have won earlier in the same match, in whole dollars. Someone who hasn't won anything yet can't bet.
+- A right guess pays back your bet times the number of players: with four players, $10 returns $40. A wrong guess loses the bet.
+- The most you can bet is the pot divided by the number of players, which is usually $20 to $60. A bet never pays back more than the pot, so losing on purpose never pays more than winning.
+- One bet each. You can change it or take it back until the minigame starts.
+- About half the bots with money bet too.
+- Bets only change the money of the match. The winner of the minigame still keeps every skin, and bets never touch your inventory or coins.
+
+When someone can bet, the rules card stays up for 25 seconds instead of 18.
 
 ## Minigames
 
@@ -221,6 +234,7 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `public/skins.js` | Skins, crates, prices and odds |
 | `public/games.js`, `games2.js`, `games3.js`, `trivia.js`, `games4.js` | The minigames. `games4.js` borrows the hub's court, pitch, ball and keepers. Add new games at the end of the list, because a match shares a game's place in it |
 | `public/rules.js` | The text on each minigame's rules card |
+| `public/bets.js` | Bets on the next minigame's winner: the limits, the payout and the bet card |
 | `public/shop.js`, `inventory.js`, `items.js` | Coins and cases, saved skins, and items for the hub |
 | `public/menu.js` | The menu, with its rides and settings tabs. The top of the file explains how to add a tab |
 | `public/music.js` | The hub's music, the volumes and the menu's Sound tab. The top of the file explains how to add a track |
