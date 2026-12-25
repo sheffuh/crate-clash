@@ -129,7 +129,7 @@ const Show = window.Show = (() => {
     const small = Gfx.w < 700, fx = Math.sin(yaw), fz = Math.cos(yaw);
     for (const a of all) {
       const b = STANDS[a.s]; if (!b || !seen(b)) continue; const far = Math.hypot(b.x - me.x, b.z - me.z), [X, Z] = at(b, 0, .3), sum = a.dk.reduce((s, d) => s + d.v, 0);
-      if (far < 15) say2(a === me ? 'Your stand' + (sum ? ', ' + usd(sum) : '') : a.n + (sum ? ', ' + usd(sum) : ''), X, 4.02, Z, small ? 14 : 18, a === me ? UI.go : INK); if (!a.dk.length && far < 9) say2(a === me ? 'Win a match to put skins here' : 'No skins yet', X, 2.2, Z, 14, UI.soft);
+      if (far < 15) say2(a === me ? 'Your stand' + (sum ? ', ' + usd(sum) : '') : a.n + (sum ? ', ' + usd(sum) : ''), X, 4.02, Z, small ? 14 : 18, a === me ? UI.go : INK); if (!a.dk.length && far < 9) say2(a === me ? 'Skins you win go here' : 'No skins yet', X, 2.2, Z, 14, UI.soft);
       if (far > 7.5) continue; let best = -1, bd = 9; const px = me.x + fx * 1.2, pz = me.z + fz * 1.2, sp = a.dk.map((d, i) => { const w = i ? WALL[i - 1] : [0, .5], [x, z] = at(b, w[0], i ? .45 : 3), q = Math.hypot(x - px, z - pz) + (i ? 0 : .3) + (i && w[1] < 2 ? .1 : 0); if (q < bd) { bd = q; best = i; } return [x, i ? w[1] - .33 : .5, z]; });
       const ppu = Math.abs(Gfx.project(...sp[0] || [X, 1, Z])[0] - Gfx.project((sp[0] || [X])[0] + b.c, 1, (sp[0] || [0, 0, Z])[2] - b.s)[0]);
       a.dk.forEach((d, i) => { if (i !== best) say2(usd(d.v), ...sp[i], small ? 11 : 13, '#fff', i ? ppu * 1.4 : 0); }); if (best >= 0) { const d = a.dk[best], p = Gfx.project(...sp[best]); if (p[2] > .5) plate(d, p[0], p[1]); }
