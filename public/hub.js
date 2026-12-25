@@ -10,6 +10,7 @@ const Hub = window.Hub = (() => {
     range: ['Practice range', 78, 0, 46, 52, -Math.PI / 2, '#57b04a', 'Try your guns on targets'], park: ['Ride park', 77, 77, 50, 50, Math.PI, '#36a7c9', 'Ramps and open ground'],
     garage: ['Garage', 0, 78, 52, 46, Math.PI, '#7d8fd0', 'Boards, bikes, cars and mounts'], lounge: ['Game lounge', -77, 77, 46, 46, Math.PI, '#c94f4f', 'Beer pong and chess'],
     duel: ['1v1 arena', -78, 0, 46, 52, Math.PI / 2, '#b04fd0', 'Settle it with a friend'], garden: ['Garden', -77, -77, 46, 46, 0, '#4fae7a', 'Pets and a place to relax'],
+    play: ['Match hall', -40, 84, 24, 30, Math.PI, '#93d562', 'Play a match or a minigame, or watch one'],
     stage: ['Live case openings', 0, 0, 24, 24, 0, '#d98a1f', 'Open a case in front of everyone'],
     shop: ['Case shop', 0, 0, 7, 5, 0, '#93d562', 'Buy and sell'], trivia: ['Daily trivia', 0, 0, 7, 5, 0, '#4aa8e8', 'Free coins every day']
   };

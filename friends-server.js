@@ -8,8 +8,8 @@ const MAX_USERS = 1000, MAX_SOCKS = 6, MAX_LIST = 100, QUIET = 45000, ABC = 'BCD
 const CODE = /^[B-DF-HJ-NP-TV-XZ2-9]{10}$/, ROOM = /^[A-Z]{4}$/, obj = v => !!v && typeof v === 'object' && !Array.isArray(v), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b ? v : a;
 const codeOf = secret => [...crypto.createHash('sha256').update('crate-clash:' + secret).digest().subarray(0, 10)].map(b => ABC[b % ABC.length]).join('');
 
-/* sizeOf(code): how many people are connected to the room with that code. order(ws, request, message): admin orders, see admin-server.js */
-module.exports = (sizeOf, order) => {
+/* sizeOf(code): how many people are connected to the room with that code, not counting people who watch. liveOf(code): the match in it. order(ws, request, message): admin orders, see admin-server.js */
+module.exports = (sizeOf, liveOf, order) => {
   const users = new Map(), send = (ws, o) => { if (ws.readyState === 1) ws.send(JSON.stringify(o)); };
   const place = u => { let best = null; for (const s of u.socks.values()) if (s.at && (!best || s.atT > best.atT)) best = s; return best ? best.at : 0; };
   /* what `to` may know about `u` */
@@ -19,7 +19,7 @@ module.exports = (sizeOf, order) => {
   function set(u, me, m) {
     if (typeof m.n === 'string') u.n = m.n.trim().slice(0, 14) || 'Player'; if ('c' in m) u.c = int(m.c, 0, 30); if ('h' in m) u.h = int(m.h, 0, 30); if ('vis' in m) u.vis = !!m.vis;
     for (const k of ['fr', 'no']) if (Array.isArray(m[k])) u[k] = new Set(m[k].filter(c => typeof c === 'string' && CODE.test(c) && c !== u.code).slice(0, MAX_LIST));
-    if ('at' in m) { const a = obj(m.at) ? m.at : {}, o = {}; if (ROOM.test(a.m)) { o.m = a.m; o.ph = a.ph ? 1 : 0; o.k = int(a.k, 0, 10); } if (ROOM.test(a.h)) o.h = a.h; me.at = o.m || o.h ? o : 0; me.atT = Date.now(); }
+    if ('at' in m) { const a = obj(m.at) ? m.at : {}, o = {}; if (ROOM.test(a.m)) { o.m = a.m; o.ph = a.ph ? 1 : 0; o.k = int(a.k, 0, 10); if (a.v) o.v = 1; } if (ROOM.test(a.h)) o.h = a.h; me.at = o.m || o.h ? o : 0; me.atT = Date.now(); }
   }
   function drop(ws, u) { u.socks.delete(ws); if (u.socks.size) return refresh(u); if (users.get(u.code) !== u) return; users.delete(u.code); for (const v of users.values()) tell(v, u.code, 0); }
 
@@ -37,6 +37,7 @@ module.exports = (sizeOf, order) => {
       }
       if (obj(m.set)) { set(u, me, m.set); refresh(u); }
       if (Array.isArray(m.size)) { const o = {}; for (const c of m.size.slice(0, 4)) if (ROOM.test(c)) o[c] = sizeOf(c); send(ws, { size: o }); }
+      if (Array.isArray(m.live)) { const o = {}; for (const c of m.live.slice(0, 8)) if (ROOM.test(c)) o[c] = liveOf(c); send(ws, { live: o }); }
       if (obj(m.adm)) order(ws, q, m.adm);
       if (obj(m.inv)) {
         const { to, k, code } = m.inv, v = users.get(to); if (!ROOM.test(code) || !['match', 'hub'].includes(k)) return;

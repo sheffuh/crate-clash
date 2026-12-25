@@ -239,7 +239,7 @@ const GAMES = [
     },
     ai(a, t, S) { const l = S.l[a.k % 40], c = (t - a.ts) * l.s % TAU; if (a.ak !== a.k) { a.ak = a.k; a.er = (a.r() + a.r() - 1) * (.2 + (1 - a.sk) * .75) * l.w * 2; a.er = clamp(l.p + a.er, .3, TAU - .3) - l.p; } return { x: 0, z: 0, p: a.wt <= 0 && Math.abs(c - l.p - a.er) < l.s / 50 }; },
     draw2(c, t, S, W, H) {
-      fillBG(c, W, H, '#0d121b', '#2b3446'); let me = S.me || S.A[0]; if (!S.me && me.net) { const v = me.net; me = { ts: v[0], sa: v[2], fb: v[1], wt: v[1] ? 1 : 0, k: v[9] | 0 }; } const l = S.l[me.k % 40], R = Math.min(W * .4, (H - S.top) * .4), x = W / 2, y = S.top + (H - S.top) / 2;
+      fillBG(c, W, H, '#0d121b', '#2b3446'); let me = S.me || S.eye || S.A[0]; if (!S.me && me.net) { const v = me.net; me = { ts: v[0], sa: v[2], fb: v[1], wt: v[1] ? 1 : 0, k: v[9] | 0 }; } const l = S.l[me.k % 40], R = Math.min(W * .4, (H - S.top) * .4), x = W / 2, y = S.top + (H - S.top) / 2;
       c.fillStyle = 'rgba(43,23,54,.16)'; c.beginPath(); c.arc(x + 10, y + 14, R * 1.06, 0, TAU); c.fill(); disc(c, x, y, R * 1.06, '#0a0d13'); disc(c, x, y, R, '#3a4457');
       c.save(); c.translate(x, y); c.scale(l.d, 1); c.rotate(-Math.PI / 2); const arc = (p, w, col) => { c.beginPath(); c.arc(0, 0, R * .8, p - w / 2, p + w / 2); c.lineWidth = R * .22; c.strokeStyle = col; c.stroke(); };
       arc(0, TAU, '#1c2330'); arc(l.p, l.w, SUN); arc(l.p, l.w / 3, '#35e07f'); for (let i = 0; i < 40; i++) { c.save(); c.rotate(i / 40 * TAU); c.fillStyle = '#c5cede'; c.fillRect(R * .93, -1.5, R * (i % 5 ? .03 : .06), 3); c.restore(); }
@@ -259,7 +259,7 @@ const GAMES = [
     },
     ai(a, t, S) { const l = S.l[a.k % 70]; if (a.ak !== a.k) { a.ak = a.k; a.at = t + .6 + l.n * .16 + a.r() * (2.6 - a.sk * 1.6); } if (t < a.at) return { x: 0, z: 0 }; a.at = t + 1.6; return { x: 0, z: 0, bot: a.r() < .1 + (1 - a.sk) * .2 ? 2 : 1 }; },
     draw2(c, t, S, W, H) {
-      fillBG(c, W, H, '#0d1519', '#213b42'); const me = S.me || S.A[0]; if (!S.me && me.net) me.k = me.score | 0; const l = S.l[me.k % 70], z = Math.min(W - 28, H - S.top - 28, 620), s = z / l.n, x = (W - z) / 2, y = S.top + (H - S.top - z) / 2 - 4; S.box = { x, y, s };
+      fillBG(c, W, H, '#0d1519', '#213b42'); const me = S.me || S.eye || S.A[0]; if (!S.me && me.net) me.k = me.score | 0; const l = S.l[me.k % 70], z = Math.min(W - 28, H - S.top - 28, 620), s = z / l.n, x = (W - z) / 2, y = S.top + (H - S.top - z) / 2 - 4; S.box = { x, y, s };
       c.fillStyle = 'rgba(43,23,54,.18)'; c.beginPath(); c.roundRect(x - 2, y + 4, z + 14, z + 14, 18); c.fill(); c.fillStyle = INK; c.beginPath(); c.roundRect(x - 8, y - 8, z + 16, z + 16, 18); c.fill();
       for (let i = 0; i < l.n * l.n; i++) { const cx = x + (i % l.n + .5) * s, cy = y + ((i / l.n | 0) + .5) * s, o = i === l.o; c.fillStyle = me.wt > 0 && i === me.cur ? '#e58a7d' : '#8794ad'; c.beginPath(); c.roundRect(cx - s / 2 + 3, cy - s / 2 + 3, s - 6, s - 6, 10); c.fill(); if (KeyNav && i === me.cur && S.me) { c.lineWidth = 4; c.strokeStyle = CORAL; c.stroke(); }
         c.save(); c.translate(cx, cy); if (o && l.m === 1) c.scale(-1, 1); if (o && l.m === 2) c.rotate(-.55); const h = l.h + (o && l.m === 0 ? l.d : 0), lt = o && l.m === 0 ? 40 : 56; const f = gunFit(l.g); c.scale(s * f.k, s * f.k); c.translate(-f.x, -f.y); drawGun2D(c, l.g, `hsl(${h} 72% ${lt}%)`, `hsl(${h + 40} 80% 70%)`, 0, 200, 115); c.restore(); }
@@ -276,7 +276,7 @@ const GAMES = [
     },
     ai(a, t, S) { const i = Math.min(4, t / 4.1 | 0), q = S.r[i]; if (a.ri !== i) { a.ri = i; a.at = a.r() < .12 * (1.2 - a.sk) ? q.go - .3 : q.go + .52 - a.sk * .24 + a.r() * .22; } return { x: 0, z: 0, p: t >= a.at }; },
     draw2(c, t, S, W, H) {
-      const i = Math.min(4, t / 4.1 | 0), q = S.r[i], me = S.me || S.A[0], op = t > q.go, fk = t > q.fk && t < q.fk + .4, ms = (!S.me && me.net && me.net[9] && (me.ms[me.net[0] | 0] = me.net[9]), me.ms ? me.ms[i] : undefined); op ? fillBG(c, W, H, '#3b2a08', '#a86a12') : fillBG(c, W, H, '#0d1119', '#252e40');
+      const i = Math.min(4, t / 4.1 | 0), q = S.r[i], me = S.me || S.eye || S.A[0], op = t > q.go, fk = t > q.fk && t < q.fk + .4, ms = (!S.me && me.net && me.net[9] && (me.ms[me.net[0] | 0] = me.net[9]), me.ms ? me.ms[i] : undefined); op ? fillBG(c, W, H, '#3b2a08', '#a86a12') : fillBG(c, W, H, '#0d1119', '#252e40');
       const s = Math.min(W * .5, (H - S.top) * .36), x = W / 2, y = S.top + (H - S.top) * .6, o = op ? Math.min(1, (t - q.go) * 9) : 0, sh = op ? 0 : Math.sin(t * 34) * 3 * (fk ? 4 : .6);
       if (op) { c.save(); c.translate(x, y - s * .2); c.fillStyle = 'rgba(255,214,90,.22)'; for (let k = 0; k < 12; k++) { c.rotate(TAU / 12); c.beginPath(); c.moveTo(0, 0); c.lineTo(-s * .8, -s * 8); c.lineTo(s * .8, -s * 8); c.fill(); } c.restore(); }
       c.save(); c.translate(x + sh, y); const bx = (X, Y, w, h, f) => { c.fillStyle = INK; c.beginPath(); c.roundRect(X - 5, Y - 5, w + 10, h + 10, 14); c.fill(); c.fillStyle = f; c.beginPath(); c.roundRect(X, Y, w, h, 10); c.fill(); };
