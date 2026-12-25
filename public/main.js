@@ -349,7 +349,7 @@ function homeHTML() {
   <div class="row2"><div><span class="lb">Colour</span><div class="sw">${COLORS.map(([n, c], i) => `<button data-col="${i}" aria-label="${n}" aria-pressed="${i === Me.c}" style="--c:${c}"></button>`).join('')}</div></div>
   <div><span class="lb">Hat</span><div class="hat"><button data-hat="-1" aria-label="Previous hat">&#8249;</button><b>${HATS[Me.h]}</b><button data-hat="1" aria-label="Next hat">&#8250;</button></div></div></div>
   <div class="acts"><button class="big" data-do="create" ${netState === 'on' ? '' : 'disabled'}>Create a room</button><button class="big alt" data-do="solo">Play vs bots</button></div>
-  <button class="golobby" data-show="go">Skin lobby</button>
+  <button class="golobby" data-show="go">Central hub</button>
   <p id="msg" role="status">${esc(msg || (netState === 'wait' ? 'Connecting to online rooms...' : netState === 'slow' ? 'Still connecting. ' + NEEDS : netState === 'off' ? NEEDS : invited() ? 'You are invited to room ' + invited() + '. Pick a name, then press Join.' : ''))}</p>
   ${window.Friends ? Friends.home() : ''}
   <label for="code">Join a friend's room</label><form id="joinf"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" value="${invited()}" placeholder="4-letter code" aria-label="Room code"><button>Join</button></form>
