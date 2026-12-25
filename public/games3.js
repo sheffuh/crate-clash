@@ -86,7 +86,7 @@
   const ballot = S => S.ids.filter(id => said(S, id));
   let box = null;
   function writer() {
-    if (box) return box; box = document.createElement('form'); box.hidden = true; box.innerHTML = `<input maxlength="${MAXW}" autocomplete="off" enterkeyhint="done" aria-label="Your answer" placeholder="Type something funny"><button>Send</button>`;
+    if (box) return box; box = document.createElement('form'); box.hidden = true; box.innerHTML = `<input maxlength="${MAXW}" autocomplete="off" enterkeyhint="done" aria-label="Your answer" placeholder="Type your answer"><button>Send</button>`;
     box.style.cssText = 'position:fixed;z-index:6;display:none;gap:8px;margin:0'; box.firstChild.style.cssText = 'flex:1;min-width:0;height:48px;font-size:18px;padding:0 14px;box-sizing:border-box'; box.lastChild.style.cssText = 'height:48px;padding:0 20px;font-size:18px'; document.body.append(box);
     box.addEventListener('submit', e => { e.preventDefault(); e.stopPropagation(); const S = G.S, a = S && S.me, w = tidy(box.firstChild.value); if (!a || !w || a.D.k) return; if (S.def.bad && S.def.bad(S, w)) { toast('That is the real answer! Make something up'); box.firstChild.select(); return; } a.D.w = w; a.D.k = 1; a.sent = 0; Snd.coin(1); show(false); });
     /* leave no box behind when the round ends or the player quits */
