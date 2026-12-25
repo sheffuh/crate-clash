@@ -136,7 +136,9 @@ const Shop = (() => {
   render = (f => ms => { if (!box.open) f(ms); })(render);
   document.addEventListener('click', e => { if (e.target.closest('[data-open=shop]')) show(); });
   load(); if (!G.g) ui(true);
-  /* for other screens: adds coins, or takes them when n is negative. False, and nothing changes, if there are too few */
-  function change(n) { load(); n = Math.trunc(n); if (!Number.isFinite(n) || S.coins + n < 0) return false; S.coins += n; save(); if (box.open && !busy) draw(true); return true; }
-  return { show, get coins() { return load().coins; }, change, worth, price, HARD, open1 };
+  /* for the hub. earn(n) adds coins; spend(n) takes them and says whether there were enough; buyCase(c) pays for one case and
+     saves what was in it, returning { d: the skin, id: its place in the inventory }, or null */
+  const earn = n => { load(); S.coins += Math.max(0, Math.floor(n) || 0); save(); return S.coins; }, spend = n => { n = Math.ceil(n); load(); if (!(n >= 0) || S.coins < n) return false; S.coins -= n; save(); return true; };
+  function buyCase(c) { if (!CRATES[c] || !spend(price[c])) return null; const d = open1(c), s = SKINS[d.s], it = Inventory.add({ key: s[0] + '/' + s[1], k: d.k, w: d.w, v: d.v }, 'shop'); if (!it) { earn(price[c]); return null; } load(); S.n.open++; save(); return { d, id: it.id }; }
+  return { show, get coins() { return load().coins; }, worth, price, HARD, open1, earn, spend, buyCase };
 })();

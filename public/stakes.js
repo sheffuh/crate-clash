@@ -37,14 +37,14 @@ const Stakes = (() => {
   function take({ coins = 0, ids = [] }) {
     if (!Number.isInteger(coins) || coins < 0 || coins > Shop.coins) return null; const skins = [], undo = () => { for (const i of skins) Inventory.restore(i); return null; };
     for (const id of new Set(ids)) { const i = Inventory.remove(id); if (!i) return undo(); skins.push(i); }
-    if (coins && !Shop.change(-coins)) return undo(); return { coins, skins };
+    if (coins && !Shop.spend(coins)) return undo(); return { coins, skins };
   }
   /* pays a finished stake. mult: 0 loses, 1 hands it back, 2 doubles it. Returns { back, won, coins }: skins handed back, new skins, and coins paid */
   function pay(b, mult, src = 'casino') {
-    const out = { back: [], won: [], coins: Math.floor((b.coins || 0) * mult + 1e-6) }; if (mult < 1) { if (out.coins) Shop.change(out.coins); return out; }
+    const out = { back: [], won: [], coins: Math.floor((b.coins || 0) * mult + 1e-6) }; if (mult < 1) { if (out.coins) Shop.earn(out.coins); return out; }
     for (const i of b.skins || []) { if (Inventory.restore(i)) out.back.push(i); else out.coins += Shop.worth(i.v); }
     const p = split(value({ skins: b.skins }) * (mult - 1) + 1e-6); out.coins += p.coins; for (const q of p.skins) { const i = Inventory.add(q, src); if (i) out.won.push({ ...i, s: q.s }); else out.coins += Shop.worth(q.v); }
-    if (out.coins) Shop.change(out.coins); return out;
+    if (out.coins) Shop.earn(out.coins); return out;
   }
 
   /* ---------- choosing a stake: a panel that any game can show. on() is called after every change.

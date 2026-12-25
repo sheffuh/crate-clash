@@ -99,8 +99,12 @@ const Casino = (() => {
   }
   const worthAt = (b, m) => b.skins.length ? usd(Math.floor(Stakes.value(b) * m + 1e-6) / Stakes.RATE) : num(Math.floor(b.coins * m + 1e-6)) + ' coins';
 
+  /* in the hub, the others see which game someone is at, and hear about good wins (casino-floor.js shows both) */
+  const inHub = () => !!window.Show && Show.on, seat = () => { if (inHub()) Hub.share('cas', box.open ? Object.keys(NAMES).indexOf(game) : null); };
+  function brag(k, b, mult) { const v = Stakes.value(b) * (mult - 1) / Stakes.RATE; if (inHub() && v >= 20) Floor.win({ g: Object.keys(NAMES).indexOf(k), m: Math.round(mult * 100) / 100, v: Math.round(v * 100) / 100 }); }
+
   /* ---------- playing ---------- */
-  function done(k, rec, mult, paid) { if (act && k === 'wheel') rested = wheelEnd(); if (act && k === 'roulette') beltOff = act.off; res[k] = { mult, bet: rec.bet, paid, rec }; act = null; let_go(); if (mult > 1) { mult >= 5 ? Snd.knife() : Snd.win(); buzz(60); } else if (mult < 1) Snd.lose(); if (box.open) draw(); else { bet.draw(); toast(`${NAMES[k]}: ${mult > 1 ? 'you won, ' + times(mult) : mult === 1 ? 'a draw' : 'you lost'}`); } }
+  function done(k, rec, mult, paid) { if (act && k === 'wheel') rested = wheelEnd(); if (act && k === 'roulette') beltOff = act.off; res[k] = { mult, bet: rec.bet, paid, rec }; act = null; let_go(); brag(k, rec.bet, mult); if (mult > 1) { mult >= 5 ? Snd.knife() : Snd.win(); buzz(60); } else if (mult < 1) Snd.lose(); if (box.open) draw(); else { bet.draw(); toast(`${NAMES[k]}: ${mult > 1 ? 'you won, ' + times(mult) : mult === 1 ? 'a draw' : 'you lost'}`); } }
   function stakeUp() { const why = bet.why(); if (why) { toast(why); return null; } const s = Stakes.take(bet.get()); if (!s) { toast('Part of that bet is no longer yours. Pick again.'); draw(); } return s; }
   const newId = () => Date.now().toString(36) + Math.floor(Stakes.rnd() * 1e9).toString(36);
   function go() {
@@ -120,7 +124,7 @@ const Casino = (() => {
     if (stop && m >= stop) cashOut(stop); else if (Date.now() - o.t0 >= reach(o.end) * 1000) cashOut(0); else return true; return false;
   }
   function hit() { const q = unfinished('blackjack'); if (!q || act) return; q.P.push(q.deck.shift()); save(); Snd.tick(); if (hand(q.P).t >= 21) stand(); else draw(); }
-  function double() { const q = unfinished('blackjack'); if (!q || act || q.P.length !== 2) return; const n = Stakes.value(q.bet); if (!Shop.change(-n)) return toast('You do not have enough coins to double'); load(); const o = mem.open.blackjack; if (!o || o.id !== q.id || o.P.length !== 2) { Shop.change(n); return draw(); } o.bet.coins += n; o.P.push(o.deck.shift()); save(); Snd.tick(); stand(); }
+  function double() { const q = unfinished('blackjack'); if (!q || act || q.P.length !== 2) return; const n = Stakes.value(q.bet); if (!Shop.spend(n)) return toast('You do not have enough coins to double'); load(); const o = mem.open.blackjack; if (!o || o.id !== q.id || o.P.length !== 2) { Shop.earn(n); return draw(); } o.bet.coins += n; o.P.push(o.deck.shift()); save(); Snd.tick(); stand(); }
   /* the hand is settled at once, and the dealer's cards are then turned over one by one */
   function stand() {
     const o = unfinished('blackjack'); if (!o || act) return; const q = finish('blackjack', o.id); if (!q) return draw(); hold(); const mult = judge(q), paid = Stakes.pay(q.bet, mult);
@@ -163,11 +167,11 @@ const Casino = (() => {
 
   /* ---------- opening and closing ---------- */
   const behind = on => { for (const id of ['panel', 'tools', 'hud', 'show', 'shop']) if ($(id)) $(id).inert = on; };
-  function show(g) { if (G.g) return; if (NAMES[g] && !act) game = g; if (box.open) return draw(); from = document.activeElement; if (typeof clearInput === 'function') clearInput(); behind(true); box.show(); box.scrollTop = 0; if (unfinished('crash')) run(); draw(); const t = box.querySelector('#casinotabs [aria-pressed=true]:not(:disabled)'); if (t) t.focus(); }
+  function show(g) { if (G.g) return; if (NAMES[g] && !act) game = g; if (box.open) return draw(); from = document.activeElement; if (typeof clearInput === 'function') clearInput(); behind(true); box.show(); seat(); box.scrollTop = 0; if (unfinished('crash')) run(); draw(); const t = box.querySelector('#casinotabs [aria-pressed=true]:not(:disabled)'); if (t) t.focus(); }
   const close = () => { if (box.open) box.close(); };
-  box.addEventListener('close', () => { behind(false); ui(true); const e = from && from.isConnected ? from : document.querySelector('[data-open=casino]'); if (e && e.focus) e.focus(); });
+  box.addEventListener('close', () => { behind(false); seat(); ui(true); const e = from && from.isConnected ? from : document.querySelector('[data-open=casino]'); if (e && e.focus) e.focus(); });
   box.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return; const { tab, act: a, colour: c } = b.dataset; if (tab) { game = tab; draw(); } else if (c) { pick = c; draw(); }
+    const b = e.target.closest('button'); if (!b) return; const { tab, act: a, colour: c } = b.dataset; if (tab) { game = tab; seat(); draw(); } else if (c) { pick = c; draw(); }
     else if (a === 'close') close(); else if (a === 'hit') hit(); else if (a === 'stand') stand(); else if (a === 'double') double();
     else if (a === 'go') { const o = game === 'crash' && unfinished('crash'); if (o) { const t = (Date.now() - o.t0) / 1000; if (t >= 0) cashOut(Math.min(TOP, climb(t))); } else go(); }
   });
