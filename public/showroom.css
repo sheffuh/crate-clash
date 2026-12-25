@@ -1,0 +1,15 @@
+/* Skin lobby (showroom.js) */
+.golobby{width:100%;border-color:#56626a}
+.showtop{position:fixed;left:12px;top:10px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 140px)}
+.showtop p{margin:0;display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 14px;background:#111416e0;border-radius:4px;font:700 20px/1 var(--head)}.showtop p>span:last-child{font:600 14px var(--body);color:var(--soft)}
+.showtop button{font-size:17px;background:#1c2124e6}.showtop button:hover{background:var(--raise2)}
+.showacts{position:fixed;right:14px;bottom:18px;display:flex;gap:8px;align-items:stretch}.showacts button{min-height:54px}
+.showkeys{position:fixed;left:14px;bottom:18px;margin:0;padding:6px 12px;background:#111416c0;border-radius:4px;font-size:14px;color:var(--soft)}
+#showbag{position:fixed;right:14px;top:64px;bottom:86px;width:min(380px,calc(100% - 28px));padding:16px;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px;scrollbar-width:thin}
+#showbag ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}#showbag li{display:grid;gap:3px}
+#showbag li button{width:100%;font-size:15px}#showbag [data-show=hold]{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 6px;padding:6px 8px;text-align:left;border-bottom:3px solid var(--c)}#showbag [data-show=hold][aria-pressed=true]{border-color:var(--go2);background:var(--raise2)}
+#showbag img{grid-column:1/-1;width:100%;height:auto;display:block}#showbag b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#showbag [data-show=pick]{background:none;color:var(--soft)}#showbag [data-show=pick][aria-pressed=true]{color:var(--go2);border-color:var(--go)}
+@media(max-width:640px){.showtop p{font-size:17px;padding:4px 10px}.showtop button{font-size:15px;padding:4px 10px}.showacts{right:10px;bottom:14px}.showacts button{font-size:17px;padding:6px 12px}#showbag{top:114px}}
+/* the lobby has its own list of skins, with buttons to hold one and put it on the stand */
+[data-ph=show] #bag{display:none}

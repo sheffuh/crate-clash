@@ -1,0 +1,23 @@
+/* Crate Clash case shop. Uses the colours and controls from dark-ui.css */
+.toshop{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;margin:0 0 12px;font-size:20px}.toshop small{font:600 13px var(--body);color:var(--go2);margin-left:10px}
+.amt{display:inline-flex;align-items:center;gap:7px;font:700 20px/1 var(--head);font-variant-numeric:tabular-nums;white-space:nowrap}
+.coin{flex:none;width:17px;height:17px;border-radius:50%;background:#e9b93a;border:2px solid #a87a16;box-shadow:inset 0 0 0 2px #f6d778}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#toast{z-index:9}#shop{z-index:5;position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0 max(24px,calc(50vw - 560px)) 40px;background:var(--bg);color:var(--text);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#shop header{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:18px;background:var(--bg);padding:18px 0 14px}#shop h1{font-size:44px;margin:0 auto 0 0}#shop header .amt{font-size:26px}#shop h3{font:700 24px/1 var(--head);margin:26px 0 10px}
+#shop section{margin-top:18px}#shop .seg{max-width:520px}
+#shop ul{display:grid;gap:10px}#shop b{font-weight:600}#shop small{color:var(--soft);font-size:13px}
+.cases{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}.cases button{width:100%;display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:0 14px 13px;text-align:left;overflow:hidden}.cases b{font:700 22px/1 var(--head)!important}.cases .case{grid-column:1/-1;width:calc(100% + 28px);margin:0 -14px}
+.case{display:block;aspect-ratio:3/2;object-fit:cover;border-radius:4px}
+.one{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:32px;margin-top:14px;align-items:start}.one .case{width:100%;margin-bottom:14px}.one .big{width:100%}#shop .one h3{margin-top:0}
+#shop table{width:100%;border-collapse:collapse;margin-top:18px;font-variant-numeric:tabular-nums}#shop th,#shop td{text-align:right;padding:6px 0;border-bottom:1px solid var(--line);font-weight:600}#shop th:first-child{text-align:left}#shop thead th{font-size:13px;color:var(--soft)}#shop tbody th::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:9px;background:var(--c)}#shop td:last-child{color:var(--soft)}
+.inside{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.inside b,.inside small{display:block;line-height:1.3}
+.gun{display:grid;place-items:center;aspect-ratio:3/2;border-radius:4px;border-bottom:4px solid var(--c);background:linear-gradient(#434c52 25%,color-mix(in srgb,var(--c) 50%,#2b3236))}.gun img{display:block;width:88%}.inside .gun{margin-bottom:5px}
+.spin{text-align:center;padding-top:8vh}.reel{position:relative;overflow:hidden;background:var(--well);border:1px solid var(--line);border-radius:6px;padding:10px 0;margin:18px 0}.reel::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:3px;margin-left:-1.5px;background:#eef1f0}
+.strip{display:flex;gap:6px;width:max-content;will-change:transform}.strip .gun{width:clamp(130px,17vw,190px)}
+.won{text-align:center;max-width:620px;margin:auto;padding-top:3vh}.won .gun{max-width:480px;margin:0 auto 18px;border-bottom-width:6px}.won h2{font-size:44px}
+#shop .sell{grid-template-columns:repeat(auto-fill,minmax(350px,1fr));margin-top:14px}.sell li{display:grid;grid-template-columns:86px 1fr auto;gap:12px;align-items:center;background:var(--raise);border-radius:4px;padding:8px 10px 8px 8px}.sell small,.sell b{display:block;line-height:1.3}.sell li button{background:var(--raise2)}
+.chal li{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center;background:var(--raise);border-radius:4px;padding:11px 14px;min-height:78px}.chal .bar{display:block;margin:8px 0 5px;background:var(--well)}.chal .big{font-size:19px;min-height:46px}.chal em{font-style:normal;color:var(--soft)}.chal .paid b{color:var(--soft)}
+#shop .none{max-width:52ch;padding:6vh 0}
+@media(max-width:640px){#shop{padding:0 16px 32px}#shop h1{font-size:28px;white-space:nowrap}#shop header{gap:12px}#shop header .amt{font-size:22px}.cases{grid-template-columns:1fr 1fr}.cases button{grid-template-columns:1fr;gap:7px;padding:0 10px 11px}.cases .case{width:calc(100% + 20px);margin:0 -10px 3px}.one{grid-template-columns:1fr}#shop .sell{grid-template-columns:1fr}.inside{grid-template-columns:repeat(3,1fr)!important}.sell li{grid-template-columns:70px 1fr auto;gap:9px}.won .acts{flex-direction:column;align-items:stretch}}
+.toshop{margin-top:8px!important}

@@ -7,28 +7,16 @@ const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'
 const usd = v => '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 
-/* ---------- skins ---------- */
-const RAR = [['Mil-spec', '#4b69ff'], ['Restricted', '#8847ff'], ['Classified', '#d32ce6'], ['Covert', '#eb4b4b'], ['Exceptional', '#ffcf40']];
-const ODDS = [.53, .26, .135, .057, .018], BASE = [[.6, 3], [4, 11], [16, 42], [65, 150], [280, 760]], TIER = [['Alley crate', 1, '#5d6844'], ['Arcade crate', 2.5, '#34546f'], ['Vault crate', 6, '#74262a']];
-const WEAR = [['Battle-worn', .6], ['Field-used', .8], ['Lightly worn', 1], ['Factory fresh', 1.35]];
-/* type, name, colour 1, colour 2, pattern, colour 3 (patterns are listed in armory.js) */
-const SKINS = [
-  ['pistol', 'Gravel', '#6f716c', '#8f918a', 0, '#3a3b38'], ['smg', 'Desert Drab', '#a58a5e', '#7a6340', 1, '#c9b58c'], ['rifle', 'Timberline', '#4f5a3a', '#7b7a52', 1, '#2b3022'], ['shotgun', 'Rust Belt', '#7a4a30', '#a86a3c', 5, '#4a4642'], ['sniper', 'Pine Digital', '#46573f', '#6f7f5c', 2, '#232b22'], ['pistol', 'Gunmetal', '#4a5058', '#6b737d', 4, '#1d2024'],
-  ['carbine', 'Cobalt Hex', '#1d4fa8', '#4f9ae8', 4, '#0b1626'], ['smg', 'Hazard Line', '#e0a318', '#17181a', 7, '#2a2210'], ['shotgun', 'Midnight Tiger', '#24407e', '#0d1018', 7, '#5f86d8'], ['handcannon', 'Jungle Mesh', '#3f7a3a', '#9ab84a', 4, '#14200f'], ['sniper', 'Red Grid', '#a32626', '#d9584a', 4, '#160a0a'],
-  ['rifle', 'Violet Damascus', '#3a1f66', '#a583e0', 6, '#d04fc0'], ['smg', 'Neon Circuit', '#141a33', '#e044c8', 8, '#48e6f0'], ['shotgun', 'Amber Storm', '#d98718', '#4a2408', 6, '#ffd070'], ['sniper', 'Arctic Camo', '#c9d3d8', '#7f98a6', 1, '#3f5563'],
-  ['rifle', 'Ember Scale', '#8c1410', '#f07818', 9, '#ffc850'], ['sniper', 'Koi Current', '#123a5c', '#e2491c', 11, '#0a1420'], ['carbine', 'White Protocol', '#e6e8ea', '#f07a1c', 10, '#15171a'], ['handcannon', 'Crimson Gild', '#8c1020', '#e8b848', 6, '#f0d080'],
-  ['karambit', 'Solar Fade', '#ffc02a', '#e8306a', 3, '#6a28d0'], ['knife', 'Glacier Hardened', '#2a62d8', '#58b8e8', 5, '#d8a848'], ['sniper', 'Golden Wyrm', '#0f4a38', '#d89a20', 9, '#ffe08a']
-];
-for (const s of SKINS) finish(s[2], s[3], s[4], s[5]);
-const POOL = [[0, 6], [6, 11], [11, 15], [15, 19], [19, 22]];
+/* ---------- what each seat opens (skins, crates and prices are in skins.js) ---------- */
 const hash = (...a) => { let h = 2166136261; for (const v of a) { h ^= v | 0; h = Math.imul(h, 16777619); h ^= h >>> 13; } return h >>> 0; };
-function roll(r, tier) {
-  let q = r(), k = 0; while (k < 4 && q > ODDS[k]) q -= ODDS[k++]; const s = POOL[k][0] + (r() * (POOL[k][1] - POOL[k][0]) | 0), w = Math.min(3, r() * 4 | 0), b = BASE[k];
-  return { s, k, w, v: Math.round(lerp(b[0], b[1], r()) * WEAR[w][1] * TIER[tier][1] * 100) / 100 };
-}
 const memo = new Map();
-const tierOf = rd => { const c = G.g.cf; return c.stk < 3 ? c.stk : c.R < 2 ? 2 : Math.min(2, Math.floor(rd / (c.R - 1) * 2.01)); };
-function drop(rd, seat) { const g = G.g, k = [g.seed, rd, seat, tierOf(rd)].join(); if (!memo.has(k)) memo.set(k, roll(rng(hash(g.seed, rd, seat, 77)), tierOf(rd))); return memo.get(k); }
+/* crate of a round. cf.stk: 0 rising, 1 mixed, 2 and up one crate for the whole match */
+function crateOf(rd) {
+  const g = G.g, c = g.cf, n = CRATES.length; if (c.stk > 1) return c.stk - 2; if (!c.stk) return c.R < 2 ? n - 1 : Math.min(n - 1, Math.floor(rd / (c.R - 1) * (n - .01)));
+  return shuffle([...CRATES.keys()], rng(hash(g.seed, Math.floor(rd / n), 41)))[rd % n];
+}
+function drop(rd, seat) { const g = G.g, c = crateOf(rd), n = g.P.length, k = [g.seed, rd, seat, c, g.cf.R, n].join(); if (!memo.has(k)) { if (memo.size > 4000) memo.clear(); memo.set(k, roll(rng(hash(g.seed, rd, seat, 77)), c, knifeChance(rd, g.cf.R, n))); } return memo.get(k); }
+const knivesIn = rd => G.g.P.filter((_, i) => drop(rd, i).k === KNIFE).length;
 const potOf = rd => G.g.P.reduce((s, _, i) => s + drop(rd, i).v, 0);
 const cash = seat => G.g.W.reduce((s, w, rd) => s + (w === seat ? potOf(rd) : 0), 0);
 const icons = {};
@@ -44,7 +32,7 @@ const Snd = (() => {
   return {
     wake, get on() { return on; }, toggle() { on = !on; try { localStorage.ccMute = on ? '0' : '1'; } catch { } if (on) wake(); return on; },
     tick: () => tone(1500, .03, 'square', .16), jump: () => tone(300, .16, 'triangle', .6, 620), hit: () => tone(210, .28, 'sawtooth', .5, 50), out: () => tone(420, .6, 'triangle', .8, 60), dash: () => tone(180, .2, 'sawtooth', .35, 500), bump: j => tone(140 + j * 9, .16, 'square', .4, 60),
-    coin: v => arp(v > 1 ? [880, 1174, 1568] : [880, 1318], .055, 'square'), land: k => arp([392, 523, 659, 784, 1046].slice(0, k + 1), .07), beep: h => tone(h ? 1046 : 523, h ? .4 : .14, 'square', .5), win: () => arp([523, 659, 784, 1046, 784, 1046, 1318], .1), lose: () => arp([392, 349, 294], .16)
+    coin: v => arp(v > 1 ? [880, 1174, 1568] : [880, 1318], .055, 'square'), land: k => arp([392, 523, 659, 784, 1046].slice(0, k + 1), .07), knife: () => arp([523, 784, 1046, 1318, 1568, 2093], .09, 'square'), beep: h => tone(h ? 1046 : 523, h ? .4 : .14, 'square', .5), win: () => arp([523, 659, 784, 1046, 784, 1046, 1318], .1), lose: () => arp([392, 349, 294], .16)
   };
 })();
 const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch { } };
@@ -72,14 +60,16 @@ const phT = () => (now() - G.g.t0) / 1000;
 const isBot = p => p.id.startsWith('bot:');
 const myName = () => Me.n.trim() || 'Player';
 
+/* one bit for each minigame */
+const ALLGAMES = 2 ** GAMES.length - 1;
 function cleanG(q) {
   if (!q || !Array.isArray(q.P) || !q.cf || !Array.isArray(q.W)) return null; const N = (v, d = 0) => Number.isFinite(+v) ? +v : d, I = (v, a, b) => clamp(N(v) | 0, a, b);
   return {
     ep: N(q.ep), n: N(q.n), ph: ['lobby', 'open', 'intro', 'play', 'res', 'final'].includes(q.ph) ? q.ph : 'lobby', rd: I(q.rd, 0, 19), seed: N(q.seed) >>> 0, t0: N(q.t0), mi: I(q.mi, 0, GAMES.length - 1), W: q.W.slice(0, 20).map(v => I(v, 0, Math.max(0, Math.min(MAXP, q.P.length) - 1))), sc: Array.isArray(q.sc) ? q.sc.slice(0, MAXP).map(v => N(v)) : [], q: Array.isArray(q.q) ? q.q.slice(0, 20).map(v => I(v, 0, GAMES.length - 1)) : [],
-    cf: { R: I(q.cf.R, 1, 12), stk: I(q.cf.stk, 0, 3), fill: I(q.cf.fill, 0, MAXP), sk: I(q.cf.sk, 0, 2), pool: I(q.cf.pool, 1, 511) }, P: q.P.slice(0, MAXP).map(p => ({ id: String(p.id).slice(0, 60), n: String(p.n).slice(0, 14), c: colour(p.c), h: I(p.h, 0, 6), u: String(p.u || '').slice(0, 12), by: String(p.by || '').slice(0, 60) }))
+    cf: { R: I(q.cf.R, 1, 12), stk: I(q.cf.stk, 0, CRATES.length + 1), fill: I(q.cf.fill, 0, MAXP), sk: I(q.cf.sk, 0, 2), pool: I(q.cf.pool, 1, ALLGAMES) }, P: q.P.slice(0, MAXP).map(p => ({ id: String(p.id).slice(0, 60), n: String(p.n).slice(0, 14), c: colour(p.c), h: I(p.h, 0, 6), u: String(p.u || '').slice(0, 12), by: String(p.by || '').slice(0, 60) }))
   };
 }
-const freshG = () => ({ ep: 1, n: 1, ph: 'lobby', rd: 0, seed: 1, t0: now(), mi: 0, W: [], sc: [], q: [], cf: { R: 5, stk: 3, fill: 4, sk: 1, pool: 511 }, P: [] });
+const freshG = () => ({ ep: 1, n: 1, ph: 'lobby', rd: 0, seed: 1, t0: now(), mi: 0, W: [], sc: [], q: [], cf: { R: 5, stk: 0, fill: 4, sk: 1, pool: ALLGAMES }, P: [] });
 function setPh(ph, o) { Object.assign(G.g, { ph, t0: now(), n: G.g.n + 1 }, o); pub(true); }
 
 /* ---------- network ---------- */
@@ -127,7 +117,7 @@ async function enter(code, host, again) {
     if (host) { G.host = true; G.g = freshG(); keepRoom(code); pub(true); say(''); }
     else {
       /* the host may be changing over right now, so wait longer while other people are in the room */
-      for (const t = performance.now(); !G.g && G.room === r && performance.now() - t < (r.peers().some(p => !p.sameTab) ? 12000 : 3500);) await new Promise(f => setTimeout(f, 250));
+      for (const t = performance.now(); !G.g && G.room === r && performance.now() - t < (r.peers().some(p => !p.sameTab) ? 12000 : 3500);) { if (window.Show && Show.adopt(r, code)) return; /* the code belongs to a skin lobby */ await new Promise(f => setTimeout(f, 250)); }
       if (G.room === r) { if (G.g) { keepRoom(code); say(''); await new Promise(f => setTimeout(f, 1500)); if (G.room === r && G.g && !G.host && roomFull()) leave('Room ' + code + ' is full. It holds ' + MAXP + ' players.'); } else leave(again ? 'Room ' + code + ' has closed.' : 'Nobody is hosting room ' + code + '. Check the code, or create a room.'); }
     }
   } catch (e) { if (G.joining === tk) { G.room = null; say(shut(e) ? NEEDS : 'Could not join the room. Try again in a moment.'); } }
@@ -178,7 +168,7 @@ function hostTick() {
   } else if (g.ph !== 'play') {
     /* people coming back get their own seat; only then may newcomers take a seat no person has held */
     const out = ps.filter(p => !g.P.some(q => q.id === p.peer)), sit = (p, s) => { s.id = p.peer; s.n = String((p.sameTab ? myName() : p.presence.n) || 'Player').slice(0, 14); tag(p, s); };
-    const left = out.filter(p => { const u = tokOf(p), s = g.P.find(q => isBot(q) && u && q.u === u) || g.P.find(q => isBot(q) && p.by && q.by === p.by); if (s) { sit(p, s); toast(s.n + ' is back'); } return !s; });
+    const left = out.filter(p => { const u = tokOf(p), s = g.P.find(q => u && q.u === u && (isBot(q) || !ids.has(q.id))) || g.P.find(q => isBot(q) && p.by && q.by === p.by); if (s) { sit(p, s); toast(s.n + ' is back'); } return !s; });
     if (g.ph === 'res' || g.ph === 'open') for (const p of left) { const s = g.P.find(q => isBot(q) && !q.u); if (s) sit(p, s); }
   }
   const T0 = phT(), n = g.P.length;
@@ -198,8 +188,9 @@ function skip() {
 function judge(t) {
   /* a player whose device has gone quiet is played by a bot for the rest of the round */
   if (t > 3) for (const a of G.S.A) if (!a.bot && !a.me && !a.done && (!a.seen || performance.now() - a.nt > 4000)) { a.bot = true; const p = G.room && G.room.peers().find(q => q.peer === a.id), m = p && p.presence.m; a.quiet = m && m.k === G.S.key && m.t || -1; toast(a.n + ' went quiet, a bot is filling in'); }
-  const S = G.S, d = S.def, A = S.A, live = A.filter(a => !a.done); let end = t > d.dur + (d.surv ? 0 : .7);
+  const S = G.S, d = S.def, A = S.A, live = A.filter(a => !a.done); let end = t > d.dur + (d.surv ? 0 : .7) || !!d.end && t > 1 && d.end(S);
   if (d.surv && t > 1) { if (live.length <= 1) end = true; else if (!live.some(a => !a.bot)) { S.dull = S.dull || t; if (t - S.dull > 4) end = true; } }
+  if (d.ended && d.ended(S, t)) end = true; /* a minigame may finish before its time is up */
   if (!end) { S.endT = 0; return; } S.endT = S.endT || t; if (t - S.endT < .9) return;
   /* once every person is out the round is cut short, and the remaining bots get a skill-weighted finish time */
   const sc = A.map(a => d.surv && !a.done ? (S.dull && live.length > 1 ? Math.round((t + (.3 + a.sk) * a.r() * 14) * 10) / 10 : 999) : Math.round(a.score * 1000) / 1000), rk = ranks(sc, G.g.rd); setPh('res', { sc, W: [...G.g.W, rk[0]] });
@@ -263,7 +254,7 @@ function sim(dt) {
 let tickN = {}, landed = {};
 const SPIN0 = .9, landAt = i => 4.8 + i * Math.min(.5, 2.5 / Math.max(1, G.g.P.length - 1)), REEL = 34;
 const strips = new Map();
-function strip(rd, i) { const k = [G.g.seed, rd, i].join(); let s = strips.get(k); if (!s) { if (strips.size > 40) strips.clear(); const r = rng(hash(G.g.seed, rd, i, 31)); s = [...Array(REEL + 6)].map(() => roll(r, tierOf(rd))); s[REEL] = drop(rd, i); strips.set(k, s); } return s; }
+function strip(rd, i) { const k = [G.g.seed, rd, i].join(); let s = strips.get(k); if (!s) { if (strips.size > 40) strips.clear(); const r = rng(hash(G.g.seed, rd, i, 31)); s = [...Array(REEL + 6)].map(() => roll(r, crateOf(rd), .035)); s[REEL] = drop(rd, i); strips.set(k, s); } return s; }
 /* dark warehouse: concrete floor, steel deck, corrugated wall, racks of crates, work lights */
 const STACK = ['#3f4832', '#2b3b4a', '#4a2224', '#34363a', '#544931'];
 function set(tm, wide) {
@@ -284,19 +275,21 @@ const over = $('over'), cx = over.getContext('2d'); let DPR = 1;
 function label(a, x, y, z, me, size = 14, room = 0) { const p = Gfx.project(x, y, z); if (p[2] < 0) return; const c = me ? UI.go : INK, w = room && Gfx.project(x + room, y, z)[0] - p[0]; w ? fitTxt(cx, a.n, p[0], p[1], me ? 16 : size, w, c, 1) : txt(cx, a.n, p[0], p[1], me ? 16 : size, c, 1); if (me) { cx.fillStyle = UI.go; cx.strokeStyle = UI.dark; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(p[0] - 7, p[1] + 12); cx.lineTo(p[0] + 7, p[1] + 12); cx.lineTo(p[0], p[1] + 20); cx.closePath(); cx.stroke(); cx.fill(); } }
 
 function drawOpen(tm) {
-  const g = G.g, n = g.P.length, t = phT(), W = Gfx.w, tier = tierOf(g.rd), all = t > landAt(n - 1); Gfx.cam.dim = t < landAt(n - 1) ? lerp(1, .74, clamp(t, 0, 1)) : lerp(.74, 1, clamp(t - landAt(n - 1), 0, 1));
+  const g = G.g, n = g.P.length, t = phT(), W = Gfx.w, cr = CRATES[crateOf(g.rd)], all = t > landAt(n - 1); Gfx.cam.dim = t < landAt(n - 1) ? lerp(1, .74, clamp(t, 0, 1)) : lerp(.74, 1, clamp(t - landAt(n - 1), 0, 1));
   const two = rows2(n), m = spanOf(n, two); stageCam(m); if (two) Gfx.cam.oy -= .1; Gfx.setCam(); set(tm, m * 1.28); if (two) riser(n);
   const hp = Gfx.project(0, two ? 3.25 + RISE : 3.25, two ? -2.7 : 0)[1], sp = Gfx.project(seatX(1, m), 2, 0)[0] - Gfx.project(seatX(0, m), 2, 0)[0], w = Math.min(sp * .92, 168), top = topPx + 74, bot = hp - 8, R = two ? 2 : 1, hr = (bot - top - 34 - (R - 1) * 66) / R, h = Math.max(w * .8, Math.min(hr, w * 2.7)), cy0 = Math.max(top + h / 2, bot - 34 - h / 2 - (R - 1) * (h + 66)); let pot = 0;
   g.P.forEach((p, i) => {
-    const [x, Y, Z] = spot(i, n, two), row = two && i >= m ? 0 : R - 1, cy = cy0 + row * (h + 66), la = landAt(i), d = drop(g.rd, i), dn = t > la, op = clamp((t - la) * 1.5, 0, 1), col = RAR[d.k][1]; stand(p, x, Y, Z, tm + i, { cheer: dn && d.k >= 3 && t < la + 2.5 ? 1 : 0, sad: dn && !d.k }); crate(x, Y + .3, Z + (Y ? 1.1 : 2.1), TIER[tier][2], op, dn ? 0 : clamp(t - .4, 0, 1), tm, .92, col);
-    if (dn) { pot += d.v; const s = SKINS[d.s], e = 1 - Math.pow(1 - clamp((op - .3) / .7, 0, 1), 3); if (e > .02) drawGun3D(s[0], s[2], s[3], x, Y + .9 + e * .95, Z + (Y ? 1.5 : 2.5), .62 * e, Math.sin(tm * 1.6 + i) * .7, .1, .22); Gfx.glow('beam', T(x, Y + 1.9, Z + (Y ? 1.1 : 2.1), 1.7, 2.8 * e, 1.2), col, .05 + .035 * d.k); if (!landed[i]) { landed[i] = 1; Snd.land(d.k); if (d.k >= 2) Bits.burst(x, Y + 2, Z + 2.2, 20 + d.k * 18, [col, '#ffffff', SUN], 8); if (i === G.seat && d.k >= 3) buzz(150); } }
+    const [x, Y, Z] = spot(i, n, two), row = two && i >= m ? 0 : R - 1, cy = cy0 + row * (h + 66), la = landAt(i), d = drop(g.rd, i), dn = t > la, op = clamp((t - la) * 1.5, 0, 1), col = RAR[d.k][1]; stand(p, x, Y, Z, tm + i, { cheer: dn && d.k >= 3 && t < la + 2.5 ? 1 : 0, sad: dn && !d.k }); crate(x, Y + .3, Z + (Y ? 1.1 : 2.1), cr[2], op, dn ? 0 : clamp(t - .4, 0, 1), tm, .92, col, cr);
+    if (dn) { pot += d.v; const s = SKINS[d.s], e = 1 - Math.pow(1 - clamp((op - .3) / .7, 0, 1), 3); if (e > .02) drawGun3D(s[0], s[2], s[3], x, Y + .9 + e * .95, Z + (Y ? 1.5 : 2.5), .62 * e, Math.sin(tm * 1.6 + i) * .7, .1, .22); Gfx.glow('beam', T(x, Y + 1.9, Z + (Y ? 1.1 : 2.1), 1.7, 2.8 * e, 1.2), col, .05 + .035 * d.k); if (!landed[i]) { landed[i] = 1; Snd.land(d.k); if (d.k >= 2) Bits.burst(x, Y + 2, Z + 2.2, 20 + d.k * 18, [col, '#ffffff', SUN], 8); if (d.k === KNIFE) Snd.knife(); if (d.k === KNIFE || i === G.seat && d.k >= 3) buzz(150); } }
     /* reel */
     const px = Gfx.project(x, 2, 0)[0], u = clamp((t - SPIN0) / (la - SPIN0), 0, 1), ez = 1 - Math.pow(1 - u, 4), j = (rng(hash(g.seed, g.rd, i, 3))() - .5) * .6, pos = ez * (REEL + j) - (dn ? j * clamp((t - la) * 3, 0, 1) : 0), ch = w * .78, L = strip(g.rd, i), y0 = cy - h / 2;
     if (i === Math.max(0, G.seat)) { const f = Math.floor(pos + .5); if (f !== tickN[i]) { tickN[i] = f; if (!dn) Snd.tick(); } }
     drawReel(px, y0, w, h, cy, ch, L, pos, dn ? REEL : -1);
-    fitTxt(cx, p.n, px, y0 - 17, 16, w, i === G.seat ? CORAL : INK, 1); if (dn) { fitTxt(cx, usd(d.v), px, y0 + h + 21, 22, w, INK, 1); if (w > 74) { const by = cy + ch * .5; fitTxt(cx, SKINS[d.s][1], px, Math.min(y0 + h - 12, by + 14), 14, w - 12, '#fff'); if (h > w * 1.7) fitTxt(cx, WEAR[d.w][0] + ' ' + RAR[d.k][0].toLowerCase(), px, by + 32, 13, w - 12, RAR[d.k][1]); } }
+    fitTxt(cx, p.n, px, y0 - 17, 16, w, i === G.seat ? CORAL : INK, 1); if (dn) { fitTxt(cx, usd(d.v), px, y0 + h + 21, 22, w, INK, 1); if (w > 74) { const by = cy + ch * .5; fitTxt(cx, SKINS[d.s][1], px, Math.min(y0 + h - 12, by + 14), 14, w - 12, '#fff'); if (h > w * 1.7) fitTxt(cx, w < 110 ? RAR[d.k][0] : WEAR[d.w][0] + ' ' + RAR[d.k][0].toLowerCase(), px, by + 32, 13, w - 12, RAR[d.k][1]); } }
   });
-  Gfx.cam.dim > .9 || 0; txt(cx, all ? 'Pot ' + usd(pot) : t < SPIN0 ? TIER[tier][0] : 'Pot ' + usd(pot), W / 2, topPx + 14, Math.min(34, W * .075), INK, 1);
+  Gfx.cam.dim > .9 || 0; txt(cx, t < SPIN0 ? cr[0] + ' crate' : 'Pot ' + usd(pot), W / 2, topPx + 14, Math.min(34, W * .075), INK, 1);
+  /* a knife was pulled: hold a banner over the stage */
+  const kt = Math.min(...g.P.map((_, i) => drop(g.rd, i).k === KNIFE && t > landAt(i) ? t - landAt(i) : 99)); if (kt < 99) { const z = Math.min(64, W * .11) * (1 + .6 * Math.pow(clamp(1 - kt * 3, 0, 1), 2)); txt(cx, knivesIn(g.rd) > 1 && all ? knivesIn(g.rd) + ' knives in the pot!' : 'Knife in the pot!', W / 2, Gfx.h * .93 - z * .3, z, RAR[KNIFE][1], UI.dark); }
 }
 function drawRes(tm) {
   const g = G.g, n = g.P.length, w = g.W[g.rd] || 0, t = phT(); Gfx.cam.dim = 1; const two = rows2(n), m = spanOf(n, two), [wx, wY, wZ] = spot(w, n, two); stageCam(m); Gfx.cam.oy -= tallView() ? (two ? .2 : .05) : .3; Gfx.setCam(); set(tm, m * 1.28); if (two) riser(n); if (t < 4 && Math.random() < .3) Bits.burst(wx + Math.random() * 4 - 2, wY + 5, wZ, 3, [SUN, CORAL, '#fff', COLORS[g.P[w].c][1]], 5);
@@ -313,7 +306,7 @@ const standings = () => G.g.P.map((_, i) => ({ i, v: cash(i) })).sort((a, b) => 
 function drawHome(tm) {
   Gfx.cam.dim = 1; const L = G.g ? G.g.P : [{ id: G.id, n: myName(), c: Me.c, h: Me.h }], n = L.length || 1, two = rows2(n, 1), m = spanOf(n, two); stageCam(m, G.g ? 2 : 1); if (two) { Gfx.cam.at = [0, 4.2, 0]; Gfx.cam.oy -= tallView() ? .16 : 0; } Gfx.setCam(); set(tm, Math.max(3, m * 1.28)); if (two) riser(n);
   L.forEach((p, i) => { const [x, Y, Z] = spot(i, n, two); stand(p, x, Y, Z, tm + i, { turn: Math.sin(tm * .8 + i) * .35 }); if (n > 1) label(p, x, Y + 3.5, Z, p.id === G.id, 14, 2.4); });
-  if (n === 1) { const op = .5 + .5 * Math.sin(tm * 1.1), k = Math.floor((tm * 1.1 + Math.PI / 2) / TAU), s = SKINS[(k * 7 + 15) % 22]; crate(2.7, .3, 1.2, '#74262a', clamp(op * 1.4 - .3, 0, 1), 0, tm); crate(-2.7, .3, 1, '#34546f', 0, 0, tm, 1.15); crate(-2.6, 1.38, 1, '#5d6844', 0, 0, tm, 1.1); if (op > .25) { const e = clamp((op - .25) * 2, 0, 1); drawGun3D(s[0], s[2], s[3], 2.7, 1.3 + e * 1.6, 1.4, .8 * e, tm * 1.3, .1, .25); Gfx.glow('beam', T(2.7, 2.6, 1.2, 2.2, 3.6, 1.6), SUN, .12 * e); } }
+  if (n === 1) { const op = .5 + .5 * Math.sin(tm * 1.1), k = Math.floor((tm * 1.1 + Math.PI / 2) / TAU), s = SKINS[(k * 23 + 19) % SKINS.length], c = CRATES[(k + 7) % 8], c2 = CRATES[6], c3 = CRATES[4]; crate(2.7, .3, 1.2, c[2], clamp(op * 1.4 - .3, 0, 1), 0, tm, 1, RAR[s[6]][1], c); crate(-2.7, .3, 1, c2[2], 0, 0, tm, 1.15, '', c2); crate(-2.6, 1.38, 1, c3[2], 0, 0, tm, 1.1, '', c3); if (op > .25) { const e = clamp((op - .25) * 2, 0, 1); drawGun3D(s[0], s[2], s[3], 2.7, 1.3 + e * 1.6, 1.4, .8 * e, tm * 1.3, .1, .25); Gfx.glow('beam', T(2.7, 2.6, 1.2, 2.2, 3.6, 1.6), SUN, .12 * e); } }
 }
 
 /* ---------- play view ---------- */
@@ -327,8 +320,8 @@ function drawPlay(tm) {
   } else d.draw2(cx, tv, S, W, Hh);
   if (intro) return;
   if (t < 0) txt(cx, Math.ceil(-t), W / 2, Hh * .45, 130 * (1 + (Math.ceil(-t) + t) * -.25), SUN, INK); else if (t < .7) txt(cx, 'Go!', W / 2, Hh * .45, 120, SUN, INK);
-  if (S.me && S.me.done && d.surv && G.g.ph === 'play') txt(cx, 'You are out', W / 2, Hh - 40, 28, CORAL, 1); if (!S.me) txt(cx, ['safe', 'odd', 'draw'].includes(d.id) ? 'Watching ' + S.A[0].n : 'Spectating', W / 2, Hh - 15, 16, INK, 1);
-  if (touch && S.me && !S.me.done && d.kind === '3D') { const j = In.joy || [84, Hh - 96]; cx.globalAlpha = In.joy ? .75 : .45; disc(cx, j[0], j[1], 52, INK); disc(cx, j[0] + In.jx * 34, j[1] + In.jz * 34, 25, CREAM); const bx = W - 72, by = Hh - 88, wait = d.id === 'bump' && S.me.cd > 0; disc(cx, bx, by, 48, INK); disc(cx, bx, by, 42, wait ? '#8b7a92' : CORAL); txt(cx, d.act, bx, by, 20, '#fff'); cx.globalAlpha = 1; }
+  if (S.me && S.me.done && d.surv && G.g.ph === 'play') txt(cx, 'You are out', W / 2, Hh - 40, 28, CORAL, 1); if (!S.me) txt(cx, ['safe', 'odd', 'draw'].includes(d.id) ? 'Watching ' + S.A[0].n : 'Spectating', W / 2, d.id === 'quiz' ? S.top + 8 : Hh - 15, 16, INK, 1);
+  if (touch && S.me && !S.me.done && d.kind === '3D') { const j = In.joy || [84, Hh - 96]; cx.globalAlpha = In.joy ? .75 : .45; disc(cx, j[0], j[1], 52, INK); disc(cx, j[0] + In.jx * 34, j[1] + In.jz * 34, 25, CREAM); const bx = W - 72, by = Hh - 88, wait = (d.id === 'bump' || d.wait) && S.me.cd > 0; disc(cx, bx, by, 48, INK); disc(cx, bx, by, 42, wait ? '#8b7a92' : CORAL); txt(cx, d.act, bx, by, 20, '#fff'); cx.globalAlpha = 1; }
 }
 let touch = matchMedia('(pointer:coarse)').matches; addEventListener('pointerdown', e => { touch = e.pointerType !== 'mouse'; }, true);
 
@@ -345,9 +338,11 @@ function homeHTML() {
   <div class="row2"><div><span class="lb">Colour</span><div class="sw">${COLORS.map(([n, c], i) => `<button data-col="${i}" aria-label="${n}" aria-pressed="${i === Me.c}" style="--c:${c}"></button>`).join('')}</div></div>
   <div><span class="lb">Hat</span><div class="hat"><button data-hat="-1" aria-label="Previous hat">&#8249;</button><b>${HATS[Me.h]}</b><button data-hat="1" aria-label="Next hat">&#8250;</button></div></div></div>
   <div class="acts"><button class="big" data-do="create" ${netState === 'on' ? '' : 'disabled'}>Create a room</button><button class="big alt" data-do="solo">Play vs bots</button></div>
+  <button class="golobby" data-show="go">Skin lobby</button>
   <p id="msg" role="status">${esc(msg || (netState === 'wait' ? 'Connecting to online rooms...' : netState === 'slow' ? 'Still connecting. ' + NEEDS : netState === 'off' ? NEEDS : invited() ? 'You are invited to room ' + invited() + '. Pick a name, then press Join.' : ''))}</p>
   <label for="code">Join a friend's room</label><form id="joinf"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" value="${invited()}" placeholder="4-letter code" aria-label="Room code"><button>Join</button></form>
   ${rs.length ? `<span class="lb">Open rooms</span><ul class="rooms">${rs.map(r => `<li><span><b>${esc(r.n)}</b> ${r.k} of ${MAXP} players${r.ph ? ', in a match' : ''}</span><button data-join="${r.code}">Join ${r.code}</button></li>`).join('')}</ul>` : ''}
+  ${typeof Inventory === 'undefined' ? '' : Inventory.home()}
   <p class="fine">All money and skins are pretend.</p>`;
 }
 function lobbyHTML() {
@@ -355,16 +350,18 @@ function lobbyHTML() {
   ${G.room ? `<p class="lead">${hum} of ${MAXP} players here so far.</p><button class="copy" data-do="copy">Copy invite link</button><details class="how" ${howOpen ? 'open' : ''} id="how"><summary>How friends get in</summary>${SITE ? `<p>Send them the invite link. They open it, pick a name and press Join. No account is needed.</p><p>Or they open this page and type ${esc(G.code)}. Keep your game open while they join.</p>` : `<p>1. The page's owner opens Share, picks Invite people by email and adds each friend. A public link alone lets people play bots, not join rooms.</p><p>2. Each friend accepts while signed in to a Claude account.</p><p>3. They open your invite link, or this page, and enter ${esc(G.code)}.</p>`}</details>` : ''}
   <ul class="seats${g.P.length > 6 ? ' many' : ''}">${g.P.map(p => `<li>${face(p)}<b>${esc(p.n)}</b>${p.id === G.id ? '<em>you</em>' : isBot(p) ? '<em>bot</em>' : ''}</li>`).join('')}</ul>
   <div class="row2"><div><span class="lb">Rounds</span>${opts('R', [[3, '3'], [5, '5'], [7, '7'], [10, '10']], c.R, d)}</div><div><span class="lb">Bot skill</span>${opts('sk', [[0, 'Easy'], [1, 'Fair'], [2, 'Hard']], c.sk, d)}</div></div>
-  <span class="lb">Crates</span>${opts('stk', [[3, 'Rising'], [0, 'Alley'], [1, 'Arcade'], [2, 'Vault']], c.stk, d)}
+  <span class="lb">Crates</span>${opts('stk', [[0, 'Rising'], [1, 'Mixed'], ...CRATES.map((q, i) => [i + 2, q[0]])], c.stk, d)}<p class="fine">Knives are worth about $215, enough to bring anyone back into the match. They get likelier every round.</p>
   <span class="lb">Fill with bots to</span>${opts('fill', [[0, 'None'], [2, '2'], [4, '4'], [6, '6'], [8, '8'], [10, '10']], c.fill, d)}
   <details ${poolOpen ? 'open' : ''} id="pool"><summary>Minigames (${GAMES.filter((_, i) => c.pool >> i & 1).length} of ${GAMES.length})</summary><div class="pool">${GAMES.map((m, i) => `<button data-pool="${i}" aria-pressed="${!!(c.pool >> i & 1)}" ${d ? 'disabled' : ''}>${m.name}<small>${m.kind}</small></button>`).join('')}</div></details>
   <div class="acts">${G.host ? `<button class="big" data-do="start" ${g.P.length < 2 ? 'disabled' : ''}>Start match</button>` : '<p class="lead">Waiting for the host to start.</p>'}<button class="big alt" data-do="leave">Leave</button></div><p id="msg" role="status">${esc(msg)}</p>`;
 }
 let poolOpen = false, howOpen = false;
-function introHTML() { const g = G.g, m = GAMES[g.mi], w = touch && m.kind === '3D' ? 'Left thumb moves, button to ' + m.act.toLowerCase() : m.kind === '3D' ? 'WASD or arrows, Space to ' + m.act.toLowerCase() : m.keys; return `<span class="kind">${m.kind} minigame</span><h2>${m.name}</h2><p>${m.how}</p><p class="keys">${w}</p><p class="pot">Winner takes <b>${usd(potOf(g.rd))}</b></p><div class="bar"><i id="ibar"></i></div>${solo() ? `<p class="fine skip">${touch ? 'Tap outside this box' : 'Press Space'} to start now</p>` : ''}`; }
+/* what winning this round would do for you */
+function chase() { const g = G.g, me = G.seat; if (me < 0) return ''; const best = Math.max(...g.P.map((_, i) => i === me ? 0 : cash(i))); return best > 0 && cash(me) <= best && cash(me) + potOf(g.rd) > best ? '<p class="fine">Win this one and you take the lead.</p>' : ''; }
+function introHTML() { const g = G.g, m = GAMES[g.mi], w = touch && m.kind === '3D' ? 'Left thumb moves, button to ' + m.act.toLowerCase() : m.kind === '3D' ? 'WASD or arrows, Space to ' + m.act.toLowerCase() : m.keys; return `<span class="kind">${m.kind} minigame</span><h2>${m.name}</h2><p>${m.how}</p><p class="keys">${w}</p><p class="pot">Winner takes <b>${usd(potOf(g.rd))}</b></p>${knivesIn(g.rd) ? `<p class="knife">${knivesIn(g.rd) > 1 ? 'There are ' + knivesIn(g.rd) + ' knives' : 'There is a knife'} in this pot.</p>` : ''}${chase()}<div class="bar"><i id="ibar"></i></div>${solo() ? `<p class="fine skip">${touch ? 'Tap outside this box' : 'Press Space'} to start now</p>` : ''}`; }
 function resHTML() {
   const g = G.g, w = g.W[g.rd], m = GAMES[g.mi], pot = potOf(g.rd), rk = ranks(g.sc, g.rd), tie = rk.length > 1 && g.sc[rk[0]] === g.sc[rk[1]], st = standings();
-  return `<h2>${w === G.seat ? 'You take' : esc(g.P[w].n) + ' takes'} ${usd(pot)}</h2>${tie ? '<p class="tie">Tied, so the cheaper skin wins.</p>' : ''}<ol class="rank${rk.length > 6 ? ' many' : ''}">${rk.map(i => `<li class="${i === w ? 'w' : ''}">${face(g.P[i])}<b>${esc(g.P[i].n)}</b><span>${g.sc[i] === 999 ? 'Survived' : m.fmt(g.sc[i])}</span><strong>${usd(st.find(s => s.i === i).v)}</strong></li>`).join('')}</ol>`;
+  return `<h2>${w === G.seat ? 'You take' : esc(g.P[w].n) + ' takes'} ${usd(pot)}</h2>${knivesIn(g.rd) ? `<p class="knife">${w === G.seat ? 'You' : esc(g.P[w].n)} won ${knivesIn(g.rd) > 1 ? knivesIn(g.rd) + ' knives' : 'the knife'}.</p>` : ''}${tie ? '<p class="tie">Tied, so the cheaper skin wins.</p>' : ''}<ol class="rank${rk.length > 6 ? ' many' : ''}">${rk.map(i => `<li class="${i === w ? 'w' : ''}">${face(g.P[i])}<b>${esc(g.P[i].n)}</b><span>${g.sc[i] === 999 ? 'Survived' : m.fmt(g.sc[i])}</span><strong>${usd(st.find(s => s.i === i).v)}</strong></li>`).join('')}</ol>`;
 }
 function finalHTML() {
   const g = G.g, st = standings(), w = st[0]; return `<h2>${w.i === G.seat ? 'You win the match' : esc(g.P[w.i].n) + ' wins the match'}</h2><ol class="fin">${st.map(s => { const it = []; g.W.forEach((x, rd) => { if (x === s.i) g.P.forEach((_, i) => it.push(drop(rd, i))); }); it.sort((a, b) => b.v - a.v); return `<li>${face(g.P[s.i])}<b>${esc(g.P[s.i].n)}</b><strong>${usd(s.v)}</strong><div class="inv">${it.slice(0, 8).map(d => `<span style="--c:${RAR[d.k][1]}" title="${SKINS[d.s][1]} ${usd(d.v)}"><img alt="${SKINS[d.s][1]}" src="${iconURL(d.s)}"></span>`).join('')}${it.length > 8 ? `<small>+${it.length - 8}</small>` : ''}</div></li>`; }).join('')}</ol>
@@ -402,6 +399,7 @@ document.addEventListener('toggle', e => { if (e.target.id === 'pool') poolOpen 
 
 /* ---------- loop ---------- */
 { const burst = Bits.burst; Bits.burst = function (...a) { if (!calm.matches) burst.apply(this, a); }; }
+let warm = 0; /* skin pictures are drawn ahead of time, one by one, so reels don't stutter */
 let last = performance.now(), slow = .016, quick = 0, drops = 0, scale = 1, uiT = 0;
 function size() { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2); DPR = d; Gfx.resize(w, h, d * scale); over.width = Math.round(w * d); over.height = Math.round(h * d); }
 function render(ms) {
@@ -411,7 +409,7 @@ function render(ms) {
 }
 function step() { const t = performance.now(), dt = Math.min(1.5, (t - last) / 1000); last = t; sim(dt); hostTick(); phaseCheck(); if (!G.host) pub(); Bits.step(Math.min(dt, .05)); return dt; }
 function frame(ms) {
-  requestAnimationFrame(frame); const dt = step(); try { if (ms - uiT > 90) { uiT = ms; ui(); } render(ms); } catch (e) { console.error(e); }
+  requestAnimationFrame(frame); const dt = step(); try { if (ms - uiT > 90) { uiT = ms; ui(); if (warm < SKINS.length && Armory.ready) icon(warm++); } render(ms); } catch (e) { console.error(e); }
   if (dt > .2 || document.hidden) { slow = .016; quick = 0; return; } /* a gap from switching tabs is not a slow frame */
   slow = lerp(slow, dt, .03); quick = slow < .018 ? quick + dt : 0;
   if (slow > .034 && scale > .55 && ms > 4000) { scale *= .85; slow = .016; quick = 0; drops++; size(); render(ms); }
