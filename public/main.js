@@ -285,7 +285,7 @@ function drawOpen(tm) {
     const px = Gfx.project(x, 2, 0)[0], u = clamp((t - SPIN0) / (la - SPIN0), 0, 1), ez = 1 - Math.pow(1 - u, 4), j = (rng(hash(g.seed, g.rd, i, 3))() - .5) * .6, pos = ez * (REEL + j) - (dn ? j * clamp((t - la) * 3, 0, 1) : 0), ch = w * .78, L = strip(g.rd, i), y0 = cy - h / 2;
     if (i === Math.max(0, G.seat)) { const f = Math.floor(pos + .5); if (f !== tickN[i]) { tickN[i] = f; if (!dn) Snd.tick(); } }
     drawReel(px, y0, w, h, cy, ch, L, pos, dn ? REEL : -1);
-    fitTxt(cx, p.n, px, y0 - 17, 16, w, i === G.seat ? CORAL : INK, 1); if (dn) { fitTxt(cx, usd(d.v), px, y0 + h + 21, 22, w, INK, 1); if (w > 74) { const by = cy + ch * .5; fitTxt(cx, SKINS[d.s][1], px, Math.min(y0 + h - 12, by + 14), 14, w - 12, '#fff'); if (h > w * 1.7) fitTxt(cx, WEAR[d.w][0] + ' ' + RAR[d.k][0].toLowerCase(), px, by + 32, 13, w - 12, RAR[d.k][1]); } }
+    fitTxt(cx, p.n, px, y0 - 17, 16, w, i === G.seat ? CORAL : INK, 1); if (dn) { fitTxt(cx, usd(d.v), px, y0 + h + 21, 22, w, INK, 1); if (w > 74) { const by = cy + ch * .5; fitTxt(cx, SKINS[d.s][1], px, Math.min(y0 + h - 12, by + 14), 14, w - 12, '#fff'); if (h > w * 1.7) fitTxt(cx, w < 110 ? RAR[d.k][0] : WEAR[d.w][0] + ' ' + RAR[d.k][0].toLowerCase(), px, by + 32, 13, w - 12, RAR[d.k][1]); } }
   });
   Gfx.cam.dim > .9 || 0; txt(cx, t < SPIN0 ? cr[0] + ' crate' : 'Pot ' + usd(pot), W / 2, topPx + 14, Math.min(34, W * .075), INK, 1);
   /* a knife was pulled: hold a banner over the stage */
