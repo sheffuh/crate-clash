@@ -1,0 +1,230 @@
+/* Small instanced WebGL2 renderer: shapes, one sun with soft shadows, sky, glow pass. */
+'use strict';
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const hexRGB = (() => { const c = {}; return h => c[h] || (c[h] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255)); })();
+
+const Mat = {
+  mul(a, b) {
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++)
+      o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+    return o;
+  },
+  /* translate * rotY * rotX * rotZ * scale */
+  trs(x, y, z, sx = 1, sy = sx, sz = sx, ry = 0, rx = 0, rz = 0) {
+    const cy = Math.cos(ry), sY = Math.sin(ry), cx = Math.cos(rx), sX = Math.sin(rx), cz = Math.cos(rz), sZ = Math.sin(rz);
+    return new Float32Array([
+      (cy * cz + sY * sX * sZ) * sx, cx * sZ * sx, (-sY * cz + cy * sX * sZ) * sx, 0,
+      (-cy * sZ + sY * sX * cz) * sy, cx * cz * sy, (sY * sZ + cy * sX * cz) * sy, 0,
+      sY * cx * sz, -sX * sz, cy * cx * sz, 0,
+      x, y, z, 1]);
+  },
+  persp(f, asp, n, fa, ox, oy) {
+    const t = 1 / Math.tan(f / 2);
+    return new Float32Array([t / asp, 0, 0, 0, 0, t, 0, 0, -ox, -oy, (fa + n) / (n - fa), -1, 0, 0, 2 * fa * n / (n - fa), 0]);
+  },
+  ortho(r, n, f) { return new Float32Array([1 / r, 0, 0, 0, 0, 1 / r, 0, 0, 0, 0, -2 / (f - n), 0, 0, 0, -(f + n) / (f - n), 1]); },
+  look(e, c) {
+    let z = [e[0] - c[0], e[1] - c[1], e[2] - c[2]]; let l = Math.hypot(...z); z = z.map(v => v / l);
+    let x = [z[2], 0, -z[0]]; l = Math.hypot(...x) || 1; x = x.map(v => v / l);
+    const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+    const d = v => -(v[0] * e[0] + v[1] * e[1] + v[2] * e[2]);
+    return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, d(x), d(y), d(z), 1]);
+  }
+};
+
+const Gfx = (() => {
+  let gl, W = 1, H = 1, dpr = 1, vp = null, canvas, progMain, progShadow, progSky, progGlow, shTex, shFbo, ok = false;
+  const meshes = {}, SH = 1536, FL = 20;
+  const layers = []; /* extra model layers (armory.js) drawn with the same camera, sun and shadow map */
+  const cam = { eye: [0, 8, 16], at: [0, 1, 0], need: 8, base: .75, ox: 0, oy: 0, top: '#33b5c4', bot: '#c9f0de', rays: 1, dim: 1 };
+
+  const VS = `#version 300 es
+layout(location=0) in vec3 p; layout(location=1) in vec3 n;
+layout(location=2) in vec4 m0; layout(location=3) in vec4 m1; layout(location=4) in vec4 m2; layout(location=5) in vec4 m3; layout(location=6) in vec4 col;
+uniform mat4 VP, LVP; out vec3 wp, wn; out vec4 vc, lp;
+void main(){ vec4 w = mat4(m0,m1,m2,m3)*vec4(p,1.); wp=w.xyz;
+ wn = m0.xyz*n.x/max(dot(m0.xyz,m0.xyz),1e-6)+m1.xyz*n.y/max(dot(m1.xyz,m1.xyz),1e-6)+m2.xyz*n.z/max(dot(m2.xyz,m2.xyz),1e-6);
+ vc=col; lp=LVP*w; gl_Position=VP*w; }`;
+  const FS = `#version 300 es
+precision highp float; precision highp sampler2DShadow;
+in vec3 wp, wn; in vec4 vc, lp; out vec4 o;
+uniform sampler2DShadow sh; uniform vec3 eye, L, top, bot; uniform float dim;
+void main(){ vec3 n=normalize(wn), v=normalize(eye-wp); float nl=max(dot(n,L),0.);
+ vec3 s=lp.xyz*.5+.5; float lit=0.;
+ if(s.x>0.&&s.x<1.&&s.y>0.&&s.y<1.&&s.z<1.){ float b=.0012+.003*(1.-nl);
+  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++) lit+=texture(sh,vec3(s.xy+vec2(i,j)*1.1/${SH}.,s.z-b)); lit/=9.; } else lit=1.;
+ vec3 hemi=mix(bot*.42+.12,mix(top,vec3(1.),.62),n.y*.5+.5)*.62;
+ vec3 c=vc.rgb*(hemi+vec3(1.,.95,.84)*nl*lit*.72)*dim;
+ float sp=pow(max(dot(n,normalize(L+v)),0.),40.)*lit*.28*dim;
+ float rim=pow(1.-max(dot(n,v),0.),3.)*.22*dim;
+ c+=sp+rim*mix(top,vec3(1.),.5);
+ c=mix(c,vc.rgb*1.12,vc.a);
+ float f=smoothstep(34.,95.,distance(eye,wp)); o=vec4(mix(c,bot*dim,f*.85),1.); }`;
+  const FG = `#version 300 es
+precision highp float; in vec3 wp, wn; in vec4 vc, lp; uniform vec3 eye; out vec4 o;
+void main(){ float f=pow(abs(dot(normalize(wn),normalize(eye-wp))),1.6); o=vec4(vc.rgb*vc.a*f,0.); }`;
+  const FN = `#version 300 es
+precision highp float; void main(){}`;
+  const VSky = `#version 300 es
+out vec2 u; void main(){ u=vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.; gl_Position=vec4(u,.9999,1.); }`;
+  const FSky = `#version 300 es
+precision highp float; in vec2 u; out vec4 o; uniform vec3 top,bot; uniform float t,asp,rays,dim;
+void main(){ float k=smoothstep(-.7,1.,u.y); vec3 c=mix(bot,top,k); vec2 q=vec2(u.x*asp,u.y+.35); float a=atan(q.y,q.x);
+ float r=smoothstep(-.06,.06,sin(a*14.+t*.12)); c+=rays*.055*r*smoothstep(.1,1.2,length(q)); o=vec4(c*dim,1.); }`;
+
+  function prog(vs, fs) {
+    const p = gl.createProgram();
+    for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+      const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h);
+      if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(h));
+      gl.attachShader(p, h);
+    }
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
+    const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); }
+    return { p, u };
+  }
+  function addMesh(name, v) {
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+    const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
+    const ib = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ib);
+    for (let i = 0; i < 5; i++) { gl.enableVertexAttribArray(2 + i); gl.vertexAttribPointer(2 + i, 4, gl.FLOAT, false, FL * 4, i * 16); gl.vertexAttribDivisor(2 + i, 1); }
+    meshes[name] = { vao, ib, n: v.length / 6, d: new Float32Array(FL * 32), c: 0, g: new Float32Array(FL * 16), gc: 0 };
+  }
+  /* parametric surface -> triangles with normals from fn(u,v) => [pos, nor] */
+  function surf(nu, nv, fn, out) {
+    const q = (i, j) => { const [p, n] = fn(i / nu, j / nv); return [...p, ...n]; };
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+      const a = q(i, j), b = q(i + 1, j), c = q(i + 1, j + 1), d = q(i, j + 1);
+      out.push(...a, ...b, ...c, ...a, ...c, ...d);
+    }
+    return out;
+  }
+  function cube(rad, seg) {
+    const out = [], ax = [[0, 1, 2], [1, 2, 0], [2, 0, 1]];
+    for (const [a, b, c] of ax) for (const s of [1, -1]) surf(seg, seg, (u, v) => {
+      const p = [0, 0, 0]; p[a] = s * .5; p[b] = (u - .5) * s; p[c] = v - .5;
+      if (!rad) { const n = [0, 0, 0]; n[a] = s; return [p, n]; }
+      const k = p.map(x => clamp(x, -.5 + rad, .5 - rad)); const d = p.map((x, i) => x - k[i]); const l = Math.hypot(...d) || 1; const n = d.map(x => x / l);
+      return [k.map((x, i) => x + n[i] * rad), n];
+    }, out);
+    return out;
+  }
+  function makeMeshes() {
+    addMesh('box', cube(0, 1)); addMesh('rbox', cube(.16, 6));
+    addMesh('ball', surf(20, 12, (u, v) => { const a = -u * TAU, b = (v - .5) * Math.PI, n = [Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)]; return [n.map(x => x * .5), n]; }, []));
+    const lathe = (r0, r1, N) => {
+      const o = surf(N, 1, (u, v) => { const a = -u * TAU, r = lerp(r0, r1, v), s = (r0 - r1), l = Math.hypot(1, s); return [[Math.cos(a) * r, v - .5, Math.sin(a) * r], [Math.cos(a) / l, s / l, Math.sin(a) / l]]; }, []);
+      for (const [y, r, s] of [[.5, r1, 1], [-.5, r0, -1]]) if (r) surf(N, 1, (u, v) => { const a = -u * TAU * s; return [[Math.cos(a) * r * (1 - v), y, Math.sin(a) * r * (1 - v)], [0, s, 0]]; }, o);
+      return o;
+    };
+    addMesh('cyl', lathe(.5, .5, 40)); addMesh('cone', lathe(.5, 0, 20)); addMesh('beam', surf(24, 1, (u, v) => { const a = -u * TAU, r = lerp(.35, .5, v); return [[Math.cos(a) * r, v - .5, Math.sin(a) * r], [Math.cos(a), 0, Math.sin(a)]]; }, []));
+    addMesh('ring', surf(40, 8, (u, v) => { const a = -u * TAU, b = v * TAU, r = .43 + .07 * Math.cos(b); return [[Math.cos(a) * r, .07 * Math.sin(b), Math.sin(a) * r], [Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)]]; }, []));
+  }
+  function init(c) {
+    canvas = c; gl = c.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
+    if (!gl) return false;
+    setup();
+    c.addEventListener('webglcontextlost', e => { e.preventDefault(); ok = false; });
+    c.addEventListener('webglcontextrestored', () => { setup(); });
+    return true;
+  }
+  function setup() {
+    progMain = prog(VS, FS); progShadow = prog(VS, FN); progSky = prog(VSky, FSky); progGlow = prog(VS, FG); makeMeshes();
+    shTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, shTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SH, SH, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    shFbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, shFbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shTex, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); for (const l of layers) l.setup(gl, prog); ok = true;
+  }
+  function resize(w, h, d) { W = w; H = h; dpr = d; canvas.width = Math.round(w * d); canvas.height = Math.round(h * d); }
+  function put(m, key, cnt, mat, r, g, b, a) {
+    let d = m[key]; const i = m[cnt] * FL;
+    if (i + FL > d.length) { const n = new Float32Array(d.length * 2); n.set(d); d = m[key] = n; }
+    d.set(mat, i); d[i + 16] = r; d[i + 17] = g; d[i + 18] = b; d[i + 19] = a; m[cnt]++;
+  }
+  function draw(name, mat, col, emis = 0) { if (!ok) return; const c = typeof col === 'string' ? hexRGB(col) : col; put(meshes[name], 'd', 'c', mat, c[0], c[1], c[2], emis); }
+  function glow(name, mat, col, a = .5) { if (!ok) return; const c = typeof col === 'string' ? hexRGB(col) : col; put(meshes[name], 'g', 'gc', mat, c[0], c[1], c[2], a); }
+  function setCam() {
+    const D = Math.hypot(cam.eye[0] - cam.at[0], cam.eye[1] - cam.at[1], cam.eye[2] - cam.at[2]), asp = W / H;
+    const free = 1 - Math.abs(cam.ox);
+    const f = Math.min(1.9, Math.max(cam.base, 2 * Math.atan(cam.need / D / asp / free)));
+    vp = Mat.mul(Mat.persp(f, asp, .3, 160, cam.ox, cam.oy), Mat.look(cam.eye, cam.at));
+  }
+  function project(x, y, z) {
+    if (!vp) return [0, 0, 1];
+    const w = vp[3] * x + vp[7] * y + vp[11] * z + vp[15];
+    return [((vp[0] * x + vp[4] * y + vp[8] * z + vp[12]) / w * .5 + .5) * W, (.5 - (vp[1] * x + vp[5] * y + vp[9] * z + vp[13]) / w * .5) * H, w];
+  }
+  function pass(cnt, key) {
+    for (const k in meshes) {
+      const m = meshes[k]; if (!m[cnt]) continue;
+      gl.bindVertexArray(m.vao); gl.bindBuffer(gl.ARRAY_BUFFER, m.ib); gl.bufferData(gl.ARRAY_BUFFER, m[key].subarray(0, m[cnt] * FL), gl.DYNAMIC_DRAW);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, m.n, m[cnt]);
+    }
+  }
+  function flush(t) {
+    if (!ok) return;
+    const l = [.42, .8, .44], n = Math.hypot(...l), L = l.map(v => v / n), top = hexRGB(cam.top), bot = hexRGB(cam.bot);
+    const LVP = Mat.mul(Mat.ortho(17, 1, 70), Mat.look([L[0] * 35, L[1] * 35, L[2] * 35], [0, 0, 0]));
+    gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shFbo); gl.viewport(0, 0, SH, SH); gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(progShadow.p); gl.uniformMatrix4fv(progShadow.u.VP, false, LVP); pass('c', 'd'); for (const l of layers) l.shadow(LVP);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT);
+    gl.useProgram(progMain.p); let u = progMain.u;
+    gl.uniformMatrix4fv(u.VP, false, vp); gl.uniformMatrix4fv(u.LVP, false, LVP); gl.uniform3fv(u.eye, cam.eye); gl.uniform3fv(u.L, L);
+    gl.uniform3fv(u.top, top); gl.uniform3fv(u.bot, bot); gl.uniform1f(u.dim, cam.dim); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shTex); gl.uniform1i(u.sh, 0);
+    pass('c', 'd'); for (const l of layers) l.main({ vp, LVP, eye: cam.eye, L, dim: cam.dim, shTex });
+    gl.disable(gl.CULL_FACE); gl.depthFunc(gl.LEQUAL); gl.useProgram(progSky.p); u = progSky.u;
+    gl.uniform3fv(u.top, top); gl.uniform3fv(u.bot, bot); gl.uniform1f(u.t, t); gl.uniform1f(u.asp, W / H); gl.uniform1f(u.rays, cam.rays); gl.uniform1f(u.dim, cam.dim);
+    gl.bindVertexArray(meshes.box.vao); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.useProgram(progGlow.p); gl.uniformMatrix4fv(progGlow.u.VP, false, vp); gl.uniform3fv(progGlow.u.eye, cam.eye); pass('gc', 'g');
+    gl.depthMask(true); gl.disable(gl.BLEND);
+    for (const k in meshes) meshes[k].c = meshes[k].gc = 0; for (const l of layers) l.clear();
+  }
+  return { layer: l => layers.push(l), get ok() { return ok; }, init, resize, draw, glow, flush, setCam, project, cam, get w() { return W; }, get h() { return H; } };
+})();
+const T = Mat.trs;
+
+/* ---------- characters ---------- */
+const COLORS = [['Coral', '#ff5a4e'], ['Lemon', '#ffc91f'], ['Sky', '#2f8fff'], ['Violet', '#9a4dff'], ['Orange', '#ff8a1f'], ['Bubblegum', '#ff6fb5'], ['Teal', '#0fa3a3'], ['Snow', '#f3ece0'], ['Lime', '#7ddc3c'], ['Cocoa', '#a5673a']];
+const HATS = ['None', 'Crown', 'Party', 'Cap', 'Antenna', 'Horns', 'Phones'];
+const shade = (h, k) => { const c = hexRGB(h); return k < 0 ? c.map(v => v * (1 + k)) : c.map(v => v + (1 - v) * k); };
+/* A crate-headed racer. st: run 0..1, air, sad, cheer */
+function drawChar(x, y, z, ang, ci, hat, tm, st = {}, sc = 1) {
+  const col = COLORS[ci % COLORS.length][1], dk = shade(col, -.32), lt = shade(col, .35), D = Gfx.draw;
+  const run = st.run || 0, ph = tm * 13, bob = st.air ? 0 : Math.abs(Math.sin(ph)) * .1 * run + Math.sin(tm * 2.4 + ci) * .018;
+  const hop = st.cheer ? Math.abs(Math.sin(tm * 6 + ci)) * .55 : 0;
+  const B = T(x, y + hop * sc, z, sc, sc, sc, ang, st.tilt || 0, st.roll || 0), P = (m, a, b, c, d, e, f, ry, rx, rz, co, em) => D(m, Mat.mul(B, T(a, b, c, d, e, f, ry, rx, rz)), co, em);
+  const sw = Math.sin(ph) * .8 * run;
+  P('rbox', -.17, .15, Math.sin(ph) * .2 * run, .24, .32, .3, 0, 0, 0, '#3a2145'); P('rbox', .17, .15, -Math.sin(ph) * .2 * run, .24, .32, .3, 0, 0, 0, '#3a2145');
+  P('rbox', 0, .46 + bob, 0, .62, .46, .46, 0, 0, 0, dk);
+  const up = st.cheer || st.air ? 2.5 : 0;
+  P('rbox', -.4, .5 + bob + (up ? .16 : 0), 0, .17, .42, .2, 0, sw, -.35 - up * .9, lt); P('rbox', .4, .5 + bob + (up ? .16 : 0), 0, .17, .42, .2, 0, -sw, .35 + up * .9, lt);
+  const hy = 1.08 + bob * 1.6 - (st.sad ? .1 : 0), hx = st.sad ? .3 : -.04;
+  const Hd = Mat.mul(B, T(0, hy, 0, 1, 1, 1, 0, hx, 0)), Q = (m, a, b, c, d, e, f, ry, rx, rz, co, em) => D(m, Mat.mul(Hd, T(a, b, c, d, e, f, ry, rx, rz)), co, em);
+  Q('rbox', 0, 0, 0, 1.02, .84, .88, 0, 0, 0, col);
+  Q('box', 0, .29, 0, 1.05, .1, .91, 0, 0, 0, dk); Q('box', 0, -.31, 0, 1.05, .1, .91, 0, 0, 0, dk);
+  const bl = (tm * .7 + ci * .37) % 3 < .09 ? .1 : 1;
+  for (const s of [-1, 1]) { Q('ball', s * .22, .02, .42, .25, .32 * bl, .12, 0, 0, 0, '#ffffff', .35); Q('ball', s * .2, st.sad ? -.05 : .01, .478, .12, .18 * bl, .06, 0, 0, 0, '#1d1024'); }
+  Q('rbox', 0, -.2, .45, st.sad ? .16 : .24, st.cheer ? .12 : .06, .04, 0, 0, 0, '#1d1024');
+  if (hat === 1) { Q('cyl', 0, .5, 0, .62, .14, .62, 0, 0, 0, '#ffc91f', .15); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; Q('cone', Math.cos(a) * .25, .65, Math.sin(a) * .25, .16, .22, .16, 0, 0, 0, '#ffc91f', .15); } }
+  if (hat === 2) { Q('cone', 0, .72, 0, .5, .66, .5, 0, 0, 0, '#12b5b0'); Q('ball', 0, 1.06, 0, .18, .18, .18, 0, 0, 0, '#ffffff', .3); Q('ring', 0, .5, 0, .56, .5, .56, 0, 0, 0, '#ffffff'); }
+  if (hat === 3) { Q('rbox', 0, .5, 0, .84, .26, .74, 0, 0, 0, '#2b1736'); Q('rbox', 0, .42, .5, .7, .07, .42, 0, 0, 0, '#2b1736'); }
+  if (hat === 4) { Q('cyl', 0, .62, 0, .05, .44, .05, 0, 0, 0, '#2b1736'); Q('ball', 0, .88, 0, .2, .2, .2, 0, 0, 0, '#ff5a4e', .7); }
+  if (hat === 5) for (const s of [-1, 1]) Q('cone', s * .38, .56, 0, .22, .42, .22, 0, 0, -s * .4, '#fff3dc');
+  if (hat === 6) { Q('ring', 0, .1, 0, 1.24, .9, 1.24, 0, Math.PI / 2, 0, '#2b1736'); for (const s of [-1, 1]) Q('cyl', s * .56, 0, 0, .42, .16, .42, 0, 0, Math.PI / 2, '#ff5a4e'); }
+}
+
+/* ---------- confetti ---------- */
+const Bits = {
+  l: [], burst(x, y, z, n, cols, p = 7) { for (let i = 0; i < n && this.l.length < 260; i++) { const a = Math.random() * TAU, r = Math.random() * p * .6; this.l.push({ x, y, z, vx: Math.cos(a) * r, vy: p * (.5 + Math.random() * .8), vz: Math.sin(a) * r, c: cols[i % cols.length], r: Math.random() * 6, t: 0, s: .1 + Math.random() * .13 }); } },
+  step(dt) { this.l = this.l.filter(b => { b.t += dt; b.vy -= 13 * dt; b.vx *= 1 - dt; b.vz *= 1 - dt; b.x += b.vx * dt; b.y += Math.max(b.vy, -3.5) * dt; b.z += b.vz * dt; b.r += dt * 6; return b.t < 3.4 && b.y > -8; }); },
+  draw() { for (const b of this.l) Gfx.draw('box', T(b.x, b.y, b.z, b.s * 1.5, b.s, .03, b.r, b.r * 1.3), b.c, .4); }
+};

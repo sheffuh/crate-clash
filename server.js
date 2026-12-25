@@ -1,0 +1,62 @@
+/* Crate Clash server: hands out the game's files and runs its rooms. In a room, every player's state is passed on to
+   the others. Nothing is stored, so a restart only means that everyone's page connects again by itself. */
+'use strict';
+const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto'), { WebSocketServer } = require('ws');
+
+const PORT = process.env.PORT || 3000, MAX_PEOPLE = 14, MAX_ROOMS = 200, MAX_BYTES = 8192, TICK = 50, QUIET = 25000;
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+
+/* ---------- files: read once, sent compressed ---------- */
+const files = new Map(), dir = path.join(__dirname, 'public');
+for (const f of fs.readdirSync(dir)) { const type = TYPES[path.extname(f)]; if (!type) continue; const raw = fs.readFileSync(path.join(dir, f)); files.set('/' + f, { type, raw, gz: zlib.gzipSync(raw, { level: 9 }), tag: '"' + crypto.createHash('sha1').update(raw).digest('hex').slice(0, 16) + '"' }); }
+files.set('/', files.get('/index.html'));
+
+const server = http.createServer((q, s) => {
+  const url = q.url.split('?')[0]; if (url === '/healthz') { s.writeHead(200, { 'content-type': 'text/plain' }); return s.end('ok'); }
+  const f = files.get(url); if (!f || !['GET', 'HEAD'].includes(q.method)) { s.writeHead(f ? 405 : 404, { 'content-type': 'text/plain' }); return s.end('Not found'); }
+  const h = { 'content-type': f.type, etag: f.tag, 'cache-control': 'no-cache', vary: 'accept-encoding', 'x-content-type-options': 'nosniff' };
+  if (q.headers['if-none-match'] === f.tag) { s.writeHead(304, h); return s.end(); }
+  const gz = /\bgzip\b/.test(q.headers['accept-encoding'] || ''); if (gz) h['content-encoding'] = 'gzip'; const body = gz ? f.gz : f.raw; h['content-length'] = body.length; s.writeHead(200, h); s.end(q.method === 'HEAD' ? undefined : body);
+});
+
+/* ---------- rooms ---------- */
+const rooms = new Map(), sockets = new WebSocketServer({ noServer: true, maxPayload: MAX_BYTES, perMessageDeflate: { threshold: 300, serverMaxWindowBits: 12, serverNoContextTakeover: false, zlibDeflateOptions: { level: 3, memLevel: 6 }, concurrencyLimit: 4 } }), obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const send = (ws, o) => { if (ws.readyState === 1) ws.send(typeof o === 'string' ? o : JSON.stringify(o)); };
+
+server.on('upgrade', (q, sock, head) => {
+  const no = (code, why) => { sock.end(`HTTP/1.1 ${code} ${why}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`); }; sock.on('error', () => { });
+  let u, from = ''; try { u = new URL(q.url, 'http://x'); from = new URL(q.headers.origin).host; } catch { return no(400, 'Bad Request'); }
+  const name = (/^\/room\/([a-z0-9][a-z0-9_.-]{0,47})$/.exec(u.pathname) || [])[1], id = u.searchParams.get('id') || '', key = u.searchParams.get('key') || '';
+  if (!name || !/^[a-z0-9]{16}$/.test(id) || !/^[a-z0-9]{16}$/.test(key)) return no(400, 'Bad Request');
+  if (from !== q.headers.host) return no(403, 'Forbidden'); /* only this site's own page may use the rooms */
+  sockets.handleUpgrade(q, sock, head, ws => enter(ws, name, id, key));
+});
+
+function enter(ws, name, id, key) {
+  ws.on('error', () => { }); let r = rooms.get(name); const old = r && r.people.get(id);
+  if (old && old.key !== key) return ws.close(4003, 'taken'); if (r ? !old && r.people.size >= MAX_PEOPLE : rooms.size >= MAX_ROOMS) return ws.close(4001, 'full');
+  if (!r) rooms.set(name, r = { name, people: new Map(), out: new Map(), timer: null });
+  if (old) old.ws.terminate(); flush(r); const me = { ws, key, state: old ? old.state : null, heard: Date.now(), n: 0 }; r.people.set(id, me);
+  send(ws, { all: Object.fromEntries([...r.people].filter(([k, p]) => k !== id && p.state).map(([k, p]) => [k, p.state])) });
+  ws.on('message', (raw, bin) => {
+    if (r.people.get(id) !== me || bin) return; me.heard = Date.now(); const text = raw.toString(); if (text === 'ping') return send(ws, 'pong'); if (++me.n > 400) return ws.close(4004, 'too fast');
+    let m; try { m = JSON.parse(text); } catch { return; } if (!obj(m)) return;
+    if (obj(m.f)) { me.state = m.f; r.out.set(id, { f: m.f }); }
+    else if (obj(m.p)) {
+      if (!me.state) return send(ws, { again: 1 }); const n = { ...me.state }; for (const k of Object.keys(m.p)) if (m.p[k] === null) delete n[k]; else n[k] = m.p[k]; if (Object.keys(n).length > 24) return;
+      me.state = n; const o = r.out.get(id); if (o && o.f) o.f = n; else r.out.set(id, { p: { ...(o && o.p), ...m.p } });
+    } else return;
+    if (!r.timer) r.timer = setTimeout(flush, TICK, r);
+  });
+  ws.on('close', () => { if (r.people.get(id) === me) leave(r, id); });
+}
+function leave(r, id) { r.people.delete(id); r.out.set(id, { x: 1 }); flush(r); if (!r.people.size) { clearTimeout(r.timer); if (rooms.get(r.name) === r) rooms.delete(r.name); } }
+function flush(r) {
+  clearTimeout(r.timer); r.timer = null; if (!r.out.size) return; const rows = [...r.out].map(([id, o]) => [id, JSON.stringify(id) + ':' + JSON.stringify(o)]); r.out.clear();
+  for (const [id, p] of r.people) { if (p.ws.bufferedAmount > 1e6) { p.ws.terminate(); continue; } const them = rows.filter(q => q[0] !== id); if (them.length) send(p.ws, '{"u":{' + them.map(q => q[1]).join() + '}}'); }
+}
+/* a phone that lost its signal never says goodbye */
+setInterval(() => { const t = Date.now(); for (const r of [...rooms.values()]) for (const [id, p] of [...r.people]) { p.n = 0; if (t - p.heard > QUIET) { p.ws.terminate(); if (r.people.get(id) === p) leave(r, id); } } }, 5000).unref();
+
+server.listen(PORT, '0.0.0.0', () => console.log('Crate Clash is running on port ' + PORT));
+process.on('SIGTERM', () => { for (const r of rooms.values()) for (const p of r.people.values()) p.ws.close(1012, 'restarting'); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref(); });

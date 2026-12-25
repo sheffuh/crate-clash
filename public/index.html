@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Crate Clash</title>
+<meta name="description" content="Open a crate, win the minigame, keep the lot. A free 3D party game for up to ten friends.">
+<meta property="og:title" content="Crate Clash">
+<meta property="og:description" content="Open a crate, win the minigame, keep the lot. Up to ten friends, no account needed.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="dark-ui.css">
+</head>
+<body data-ph="home">
+<canvas id="gl"></canvas><canvas id="over" aria-label="Game view"></canvas>
+<div id="hud" hidden><p><span id="rnd"></span><span id="clock"></span></p><ul id="chips"></ul></div>
+<main id="panel"><h1>Crate Clash</h1><p class="lead">Everyone opens a crate. One minigame decides who keeps the lot. Richest player at the end wins.</p><p>Loading the crates...</p></main>
+<div id="tools"><button id="mute">Sound on</button><button id="quit" hidden>Leave</button></div>
+<div id="wait" hidden>The host dropped out. Finding a new one...</div><div id="toast" role="status" hidden></div>
+<script src="net.js"></script>
+<script src="gfx.js"></script>
+<script src="armory.js"></script>
+<script src="games.js"></script>
+<script src="main.js"></script>
+<script src="dark-ui.js"></script>
+</body>
+</html>
