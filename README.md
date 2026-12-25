@@ -125,6 +125,8 @@ The **Menu** button is in the top row of every screen, and the O key opens it in
 
 The **My skins** button at the bottom of the hub opens a panel with four tabs. **Skins** puts a weapon skin in your hand or on your stand. **Clothes** (hair, outfits, accessories, glasses, capes, sneakers and backpacks), **Rides** and **Pets** list what you own, and a tap puts an item on or takes it off again. **Big view** fills the screen with larger pictures.
 
+The **Case shop** button next to it opens the case shop from anywhere in the hub while you are on foot.
+
 ### Hub controls
 
 | Key | Action |
