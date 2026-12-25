@@ -62,7 +62,7 @@ const Arena = window.Arena = (() => {
     duel: { x0: -10, x1: 10, z0: -14, z1: 14, boxes: both([[0, 0, 4.6, 2.7, 1.7, '#3f5a72'], [-6, 3.6, 1.62, 1.02, 1.1, '#5d6844', 1], [-7.7, 3.6, 1.62, 1.02, 1.1, '#74262a', 1], [4.6, 5.2, 3.6, 1.1, .5, '#5a616a'], [8.4, 1.6, 1.4, 2.7, 3, '#8a4a34'], [-2.8, 8.2, 1.2, 2.7, 2.4, '#4a5058'], [2.6, 10.6, 3.2, 1.1, .5, '#5a616a'], [-8.2, 9.6, 1.62, 1.02, 1.1, '#34546f', 1]]) }
   };
   for (const k in MAPS) MAPS[k].boxes = MAPS[k].boxes.map(([x, z, w, h, d, c, crate]) => ({ x, z, w, h, d, c, crate, x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 }));
-  const R = .45, TALL = 1.85, EYE = 1.42, SC = 1.25, WALL = 5;
+  const R = .45, TALL = 1.85, EYE = 1.42, SC = 1.02, WALL = 5;
 
   /* move a body through a map: slides along walls, lands on boxes */
   function walk(b, map, wx, wz, jump, dt) {
@@ -78,10 +78,10 @@ const Arena = window.Arena = (() => {
     let t = max; for (const q of map.boxes) t = Math.min(t, slab(o, d, q.x0, 0, q.z0, q.x1, q.h, q.z1));
     for (const [i, lo, hi] of [[0, map.x0, map.x1], [1, 0, WALL], [2, map.z0, map.z1]]) if (d[i]) t = Math.min(t, ((d[i] > 0 ? hi : lo) - o[i]) / d[i]); return Math.max(0, t);
   }
-  /* people and dummies share one shape: a big crate head on a small body */
+  /* where a shot meets a person or a dummy: the crate head, or the body below it */
   function bodyAt(a, o, d) {
     const s = Math.sin(a.yaw), c = Math.cos(a.yaw), x = o[0] - a.x, z = o[2] - a.z, O = [x * c - z * s, o[1] - a.y, x * s + z * c], D = [d[0] * c - d[2] * s, d[1], d[0] * s + d[2] * c];
-    const h = slab(O, D, -.64, .84, -.55, .64, 1.88, .57), b = slab(O, D, -.55, 0, -.32, .55, .84, .32); return h <= b ? [h, 1] : [b, 0];
+    const [h, b] = 'lie' in a ? [slab(O, D, -.64, .84, -.55, .64, 1.88, .57), slab(O, D, -.55, 0, -.32, .55, .84, .32)] : [slab(O, D, -.46, 1.2, -.42, .46, 1.96, .42), slab(O, D, -.42, 0, -.28, .42, 1.2, .28)]; return h <= b ? [h, 1] : [b, 0];
   }
   const dirOf = (yaw, pitch) => [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)], diff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)), sees = (map, a, b) => { const d = [b.x - a.x, b.y - a.y, b.z - a.z], l = Math.hypot(...d); return wallAt(map, [a.x, a.y + EYE, a.z], d.map(v => v / l)) > l - .1; };
 
@@ -219,7 +219,7 @@ const Arena = window.Arena = (() => {
     const here = new Set(), num = v => Number.isFinite(+v) ? +v : 0;
     for (const p of room.peers()) {
       if (p.sameTab) { myPeer = p.peer; continue; } const q = p.presence; if (!q.a) continue; here.add(p.peer); let a = people.get(p.peer); const isNew = !a; if (isNew) people.set(p.peer, a = D && !D.bot && D.foe.peer === p.peer ? D.foe : { peer: p.peer, x: 0, y: 0, z: 5, yaw: 0, pitch: 0, vx: 0, vz: 0, on: true, sh: num(q.sh) });
-      a.n = String(q.n || 'Player').slice(0, 14); a.c = colour(q.c); a.h = clamp(q.h | 0, 0, 6); const was = a.md; a.md = ['wait', 'duel'].includes(q.md) ? q.md : 'range'; a.o = typeof q.o === 'string' ? q.o : ''; a.dm = Array.isArray(q.dm) ? q.dm : null; a.rf = q.rf; if (q.g !== a.g) { a.g = q.g; a.item = item(q.g) || loans[0]; }
+      a.n = String(q.n || 'Player').slice(0, 14); a.c = colour(q.c); a.h = cleanLook(q.h); const was = a.md; a.md = ['wait', 'duel'].includes(q.md) ? q.md : 'range'; a.o = typeof q.o === 'string' ? q.o : ''; a.dm = Array.isArray(q.dm) ? q.dm : null; a.rf = q.rf; if (q.g !== a.g) { a.g = q.g; a.item = item(q.g) || loans[0]; }
       if (Array.isArray(q.m) && q.m !== a.raw) { a.raw = q.m; const v = q.m.slice(0, 8).map(num); while (v.length < 8) v.push(0); v[0] = clamp(v[0], -12, 12); v[1] = clamp(v[1], 0, 5); v[2] = clamp(v[2], -32, 16); v[4] = clamp(v[4], -1.5, 1.5); a.net = v; a.t = performance.now(); if (isNew || Math.hypot(v[0] - a.x, v[2] - a.z) > 4) [a.x, a.y, a.z, a.yaw] = v; }
       a.want = num(q.sh); if (isNew) a.sh = a.want; if (a.md === 'wait' && was !== 'wait' && md === 'range' && !D) { toast(a.n + ' wants a 1v1'); Snd.coin(1); }
     }
@@ -251,8 +251,8 @@ const Arena = window.Arena = (() => {
     P('rbox', 0, 1.36, 0, 1.24, 1, 1.06, '#b89a68'); for (const y of [1, 1.72]) P('box', 0, y, 0, 1.27, .1, 1.09, '#5c4a30'); for (const [r, c, z] of [[.74, '#eef1f0', .535], [.5, '#d83c34', .55], [.24, '#eef1f0', .565]]) P('cyl', 0, 1.36, z, r, .02, r, c, hot ? .8 : .15, Math.PI / 2);
   }
   function person(a, tm) {
-    const down = D && a === D.foe && !hpFoe(), run = Math.min(1, Math.hypot(a.vx || 0, a.vz || 0) / 5), it = a.item || loans[0]; drawChar(a.x, a.y, a.z, a.yaw, a.c, a.h, tm + a.c, { run: a.on ? run : 0, tilt: down ? -1.45 : 0, sad: down }, SC); if (down) return;
-    const s = Math.sin(a.yaw), c = Math.cos(a.yaw), g = isGun(it.type), k = g ? .5 : .5, x = a.x - c * .62 + s * .62, z = a.z + s * .62 + c * .62, y = a.y + .92; gunAt(it, T(x, y, z, k, k, k, a.yaw - Math.PI / 2, 0, a.pitch + (g ? 0 : .5)), .06);
+    const down = D && a === D.foe && !hpFoe(), run = Math.min(1, Math.hypot(a.vx || 0, a.vz || 0) / 5), it = a.item || loans[0]; drawChar(a.x, a.y, a.z, a.yaw, a.c, a.h, tm + a.c, { run: a.on ? run : 0, tilt: down ? -1.45 : 0, sad: down, hold: isGun(it.type) ? 2 : 1 }, SC); if (down) return;
+    const s = Math.sin(a.yaw), c = Math.cos(a.yaw), g = isGun(it.type), k = g ? .5 : .5, x = a.x - c * (g ? .22 : .34) + s * .64, z = a.z + s * (g ? .22 : .34) + c * .64, y = a.y + (g ? 1.18 : .95); gunAt(it, T(x, y, z, k, k, k, a.yaw - Math.PI / 2, 0, a.pitch + (g ? 0 : .5)), .06);
     while (a.sh < (a.want == null ? a.sh0 || 0 : a.want) || a.peer === 'bot' && a.sh > (a.sh0 || 0)) { if (a.peer === 'bot') a.sh0 = (a.sh0 || 0) + 1; else a.sh++; const d = dirOf(a.yaw, a.pitch), o = [a.x, a.y + EYE, a.z]; Bang.shot(it.type, Math.hypot(a.x - me.x, a.z - me.z)); if (g) lines.push({ a: [x + d[0] * .9, y + .15 + d[1] * .9, z + d[2] * .9], b: o.map((v, i) => v + d[i] * wallAt(map(), o, d)), t: 0 }); }
   }
   function inHand(tm) {

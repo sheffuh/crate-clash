@@ -17,7 +17,7 @@ module.exports = (sizeOf, liveOf, order) => {
   function tell(to, code, v) { const s = JSON.stringify(v); for (const [ws, q] of to.socks) if ((q.told.get(code) || '0') !== s) { q.told.set(code, s); send(ws, { u: { [code]: v } }); } }
   function refresh(u) { for (const v of users.values()) if (v !== u) { if (u.fr.has(v.code) || v.fr.has(u.code) || u.near.has(v.code)) { tell(v, u.code, view(u, v)); tell(u, v.code, view(v, u)); if (u.fr.has(v.code) || v.fr.has(u.code)) u.near.add(v.code); else u.near.delete(v.code); } } }
   function set(u, me, m) {
-    if (typeof m.n === 'string') u.n = m.n.trim().slice(0, 14) || 'Player'; if ('c' in m) u.c = int(m.c, 0, 30); if ('h' in m) u.h = int(m.h, 0, 30); if ('vis' in m) u.vis = !!m.vis;
+    if (typeof m.n === 'string') u.n = m.n.trim().slice(0, 14) || 'Player'; if ('c' in m) u.c = int(m.c, 0, 30); if ('h' in m) u.h = int(m.h, 0, 2097151); if ('vis' in m) u.vis = !!m.vis;
     for (const k of ['fr', 'no']) if (Array.isArray(m[k])) u[k] = new Set(m[k].filter(c => typeof c === 'string' && CODE.test(c) && c !== u.code).slice(0, MAX_LIST));
     if ('at' in m) { const a = obj(m.at) ? m.at : {}, o = {}; if (ROOM.test(a.m)) { o.m = a.m; o.ph = a.ph ? 1 : 0; o.k = int(a.k, 0, 10); if (a.v) o.v = 1; } if (ROOM.test(a.h)) o.h = a.h; me.at = o.m || o.h ? o : 0; me.atT = Date.now(); }
   }

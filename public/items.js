@@ -55,5 +55,5 @@ const Items = (() => {
   function use(g, id) { mem = { ...load(), [g]: id || undefined }; try { localStorage.ccUse = JSON.stringify(mem); } catch { } for (const f of [...fns]) f(g); }
   addEventListener('storage', e => { if (e.key === 'ccUse') { mem = null; for (const f of [...fns]) f(''); } });
   const mine = g => Inventory.all().filter(q => { const d = of(q.key); return d && (!g || d.group === g); });
-  return { RARE, groups, cases, types, group, type, addCase, caseOf, of, roll, paint, icon, caseIcon, look, active, use, mine, on: f => { fns.add(f); return () => fns.delete(f); } };
+  return { RARE, groups, cases, types, photo, group, type, addCase, caseOf, of, roll, paint, icon, caseIcon, look, active, use, mine, on: f => { fns.add(f); return () => fns.delete(f); } };
 })();

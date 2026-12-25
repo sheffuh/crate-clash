@@ -6,7 +6,7 @@
      Riding.paint(a, tm, dt)     draws the ride and its rider. Call it in place of drawChar while a.rd is set
      Riding.cam(a)               { dist, up, r }: extra camera distance and height, and the size of the ride for collisions
    Send only a.rd to others (with position, angle and speed as now) and run Riding.clean on what comes in. The wheels, legs and lean are worked out on each screen.
-   A ride type sets ride: { speed, accel, turn, grip, hop, fly, r, cam: [dist, up], seat: [x, y, z, size, turn, tilt] or null for a hidden driver, lean } in Items.type.
+   A ride type sets ride: { speed, accel, turn, grip, hop, fly, r, cam: [dist, up], seat: [x, y, z, size, turn, tilt] or null for a hidden driver, drive: 1 with the legs under a dashboard, lean } in Items.type.
    Its draw gets st: { v speed, dist travelled, steer -1..1, air, boost, brake, climb, photo } */
 'use strict';
 const Riding = (() => {
@@ -32,7 +32,7 @@ const Riding = (() => {
     st.v = (a.vx || 0) * Math.sin(a.ang) + (a.vz || 0) * Math.cos(a.ang); st.dist += st.v * dt; st.steer += (clamp(diff(a.ang, q.ang) / d / s.turn, -1, 1) - st.steer) * f; const vy = (a.y - q.y) / d; st.climb += (clamp(vy / 6, -1, 1) - st.climb) * f; st.air = !a.on; st.boost = a.boost || Math.abs(st.v) > s.speed * 1.15 ? 1 : 0; st.brake = a.brake || 0; q.ang = a.ang; q.y = a.y;
     q.lean += (-st.steer * s.lean * Math.min(1, Math.abs(st.v) / 5) - q.lean) * f; q.pitch += (clamp(-Math.atan2(vy, Math.max(4, Math.abs(st.v))) * (st.air ? .6 : 1), -.6, .6) - q.pitch) * f;
     const B = T(a.x, a.y, a.z, 1, 1, 1, a.ang, q.pitch, q.lean); Items.paint(a.rd, B, tm, st);
-    if (s.seat) { const [x, y, z, size, turn, tilt] = s.seat, up = st.lift || 0, p = [0, 1, 2].map(i => B[i] * x + B[4 + i] * (y + up) + B[8 + i] * z + B[12 + i]); drawChar(...p, a.ang + turn, a.c, a.h, tm, { run: 0, air: false, tilt: turn ? 0 : q.pitch + tilt, roll: turn ? 0 : q.lean }, size); }
+    if (s.seat) { const [x, y, z, size, turn, tilt] = s.seat, up = st.lift || 0, p = [0, 1, 2].map(i => B[i] * x + B[4 + i] * (y + up) + B[8 + i] * z + B[12 + i]); drawChar(...p, a.ang + turn, a.c, a.h, tm, { sit: turn ? 0 : s.drive ? 3 : 2, board: turn, tilt: turn ? 0 : q.pitch + tilt, roll: turn ? 0 : q.lean }, size); }
     return true;
   }
   const cam = a => { const s = spec(a); return s ? { dist: s.cam[0], up: s.cam[1], r: s.r } : { dist: 0, up: 0, r: 0 }; };

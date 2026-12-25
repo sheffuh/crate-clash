@@ -16,7 +16,7 @@ const Hoops = window.Hoops = (() => {
   const here = () => Hub.peers('bb').filter(p => !p.me && Array.isArray(p.v)).map(p => ({ id: p.id, a: p.a, q: p.a.sh, gid: p.v[0], team: p.v[1] ? 1 : 0, deeds: p.v[2], away: !!p.v[3] }));
   const good = g => !!g && typeof g === 'object' && typeof g.g === 'string' && Number.isInteger(g.e) && ['set', 'live', 'end'].includes(g.ph) && g.n >= 1 && g.n <= 5 && Array.isArray(g.R) && g.R.length === g.n * 2;
   const bot = i => ({ id: '', n: NAMES[i % NAMES.length], c: i * 3 % COLORS.length, h: i % 7 });
-  const human = (id, q) => ({ id, n: String(q.n || 'Player').slice(0, 14), c: colour(q.c), h: H.num(q.h, 0, 6) | 0 }), mine = () => human(myId(), { n: myName(), c: Me.c, h: Me.h });
+  const human = (id, q) => ({ id, n: String(q.n || 'Player').slice(0, 14), c: colour(q.c), h: cleanLook(q.h) }), mine = () => human(myId(), { n: myName(), c: Me.c, h: Me.h });
 
   /* the state of the court as other pages describe it. Newest wins, then the lowest id */
   function best(all = here()) { let b = null; for (const p of all) { const g = p.q.bg; if (good(g) && (!b || g.e > b.g.e || g.e === b.g.e && p.id < b.id)) b = { id: p.id, g, s: p.q.bs, away: p.away }; } return b; }
@@ -126,8 +126,7 @@ const Hoops = window.Hoops = (() => {
   } }
   function player(a, tm) {
     const p = S.R[a.i], t = TEAM[a.team], has = S.b.st === H.HELD && S.b.h === a.i, sp = Math.hypot(a.vx, a.vz), down = a.stun > .25, up = !a.on || a.ch >= 0 || a.dk, win = S.ph === 'end' && (S.sc[0] > S.sc[1] ? 0 : 1) === a.team, x = a.x + O[0], z = a.z + O[1];
-    drawChar(x, a.y + (down ? .3 : 0), z, a.ang + (a.spin > 0 ? tm * 14 : 0), p.c, p.h, tm + a.i, { run: a.on && !down ? Math.min(1, sp / 5) : 0, air: up && !down, sad: down, tilt: down ? -1.1 : a.dk ? .35 : 0, cheer: win ? 1 : 0 }, .92);
-    if (!down && !win) { const j = Mat.mul(T(x, a.y, z, .92, .92, .92, a.ang + (a.spin > 0 ? tm * 14 : 0), a.dk ? .35 : 0), T(0, .45, 0, .67, .44, .51)); Gfx.draw('rbox', j, t[1], .15); }
+    drawChar(x, a.y + (down ? .3 : 0), z, a.ang + (a.spin > 0 ? tm * 14 : 0), p.c, p.h, tm + a.i, { run: a.on && !down ? Math.min(1, sp / 5) : 0, air: up && !down, sad: down, tilt: down ? -1.1 : a.dk ? .35 : 0, cheer: win ? 1 : 0, hold: has ? 1 : 0, bib: down || win ? 0 : t[1] }, .92);
     D('ring', a.x, .13, a.z, a.i === seat && on ? 1.5 : 1.15, .25, a.i === seat && on ? 1.5 : 1.15, t[1], a.i === seat && on ? .9 : .35); if (H.fire(S, a.i)) for (let i = 0; i < 3; i++) Gfx.glow('ball', T(x - Math.sin(a.ang) * i * .3, a.y + .8 + Math.sin(tm * 9 + i) * .12, z - Math.cos(a.ang) * i * .3, 1.9 - i * .4), i ? '#ff7a30' : SUN, .3);
     if (has) { const s = Math.sin(a.ang), c = Math.cos(a.ang), hi = a.dk || a.ch >= 0; orb(a.x + s * (hi ? .25 : .55) - c * (hi ? 0 : .42), hi ? a.y + 2.1 : .28 + Math.abs(Math.cos(tm * (sp > 1 ? 9 : 6.5))) * .62, a.z + c * (hi ? .25 : .55) + s * (hi ? 0 : .42), tm * 6, S); }
   }
