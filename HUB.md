@@ -103,6 +103,16 @@ Clocks differ between players, so send "started, 3 seconds long", not a time of 
 - Guns and crates are costly: at most about ten in sight. Check `Hub.near(x, z, 25)` and `Hub.inView(x, z, radius)` for small things
 - Heights up to 45 are allowed for flying
 
+## Scenery, surfaces and the time of day
+
+- `'box@brick'` is a box with a brick surface; `cyl@` works too. Surfaces: grass, tar, tile, brick, water, wood, leaf, glass (its glow counts only at night), sand, stone.
+- `Props` (props.js) draws ready-made things inside a `still`: `tree(x, z, size, kind)`, `bush`, `flower`, `tuft`, `lamp`, `car(frame, colour)`. These take world coordinates, so turn yours with `p.at(x, z)`.
+- `Props.board(text, x, y, z, turn, height, colour, widest, half thickness)` puts words on a board. Call it every frame. There is room for 64 different texts in the whole game.
+- `Props.squares(size)` keeps scattered scenery in squares and draws only those in view.
+- A glow below zero makes a part sway in the wind. Each new shape name costs a draw call, so change the colour rather than the shape.
+- `Hub.hour = 0..1` holds the time of day still (0 noon, .5 sunset, .72 midnight), and `null` lets it run. `Hub.quiet = true` takes the traffic off the avenue; tests use both.
+- Keep new solids out of `Hub.PATHS` and the gate roads. `Hub.lawn(x, z, pad)` is true on open grass.
+
 ## Rides, items and the button bar
 
 - `public/items.js` explains how to add cases with things that are not weapon skins, `public/riding.js` how to make something that can be ridden or flown

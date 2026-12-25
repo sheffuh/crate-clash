@@ -78,10 +78,12 @@ The hub is a large 3D world where up to ten people walk around, show off skins a
 | Game lounge | Beer pong, with skin bets if both players want, and chess |
 | Garage and ride park | Choose a ride and take it over the ramps |
 | Race track | West of the hub: 3 laps for up to 10 drivers. Bots fill the grid to 5, and people without a ride get a loaner. All rides are equally fast there. Winning pays no coins |
-| Mini Brooklyn | A road around the outside of the hub to drive, with the bridge and the skyline |
+| Mini Brooklyn | A road around the outside of the hub to drive: brownstones, shops under the elevated train, the bridge, a park with a pond, and a seaside with a wheel to ride. Cars and people go about on their own, and cars wait if you stand in front of them |
 | Garden | Pets and the Cloud Lounge |
 
 You can also trade skins (both sides must confirm), add friends and invite them, react to openings with emoji, dance, and dap up another player.
+
+The hub has its own day of 14 minutes, from noon through sunset to night, and everybody sees the same sky. At night the streetlights and windows come on. A coloured beam stands over the entrance of every section, lit boards carry the names, and signposts on the plaza point the way.
 
 ### Hub controls
 
@@ -147,6 +149,7 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `public/rules.js` | The text on each minigame's rules card |
 | `public/shop.js`, `inventory.js`, `items.js` | Coins and cases, saved skins, and items for the hub |
 | `public/hub.js`, `public/showroom.js` | The hub's map, and walking around in it |
+| `public/props.js`, `public/scenery.js` | Trees, flowers, streetlights, cars and signs; the hub's sky, birds and balloons |
 | `public/casino.js`, `poker.js`, `race.js`, `brooklyn.js`, `play.js`, `hoops.js`, `pong.js`, `chess.js`, `arena.js` | The places in the hub |
 
 The order of the script tags in `public/index.html` matters. To add something to the hub, read [HUB.md](HUB.md). Never rename a skin or item, because saved inventories find them by name.
