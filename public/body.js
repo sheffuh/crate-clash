@@ -456,31 +456,68 @@ const Body = (() => {
 })();
 const cleanLook = Body.clean;
 
+/* What makes a body move instead of snap. A caller that draws the same person every frame passes any object of theirs as st.id, and drawChar
+   remembers how that person moved: steps follow the ground they really cover, starting, stopping, turning and landing have weight, and a change
+   of pose is blended from where the body was. Without st.id, or when the player asked for less motion, a pose is drawn as it is. */
+const Motion = (() => {
+  const mem = new WeakMap(), calm = matchMedia('(prefers-reduced-motion:reduce)'), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), near = (k, dt) => 1 - Math.exp(-k * dt);
+  /* once per drawing, before the pose: what the person has been doing. null without a memory */
+  function track(st, x, y, z, ang, seed) {
+    if (!st.id || calm.matches) return null; const t = performance.now() / 1000; let q = mem.get(st.id); const gap = q ? t - q.t : 9;
+    if (gap > .3 || Math.hypot(x - q.x, z - q.z) > 2.5 || Math.abs(y - q.y) > 2.5) { mem.set(st.id, q = { t, x, y, z, ang, run: st.run || 0, ph: seed * 5 % TAU, vx: 0, vz: 0, vy: 0, w: 0, acc: 0, cx: 0, cz: 1, airT: st.air ? 1 : 0, air: !!st.air, fall: 0, sq: 0, sv: 0, wind: 0, key: null, pose: null, off: null, u: 1, len: .2 }); return q; }
+    const dt = Math.min(gap, .1); q.t = t; if (dt < 1e-4) return q;
+    const s = Math.sin(ang), c = Math.cos(ang), X = (x - q.x) / dt, Z = (z - q.z) / dt, f = near(12, dt), was = q.vz; q.x = x; q.z = z;
+    q.vx += (X * c - Z * s - q.vx) * f; q.vz += (X * s + Z * c - q.vz) * f; q.vy += ((y - q.y) / dt - q.vy) * near(30, dt); q.y = y;
+    q.acc += ((q.vz - was) / dt - q.acc) * near(8, dt); q.w += (clamp(wrap(ang - q.ang) / dt, -9, 9) - q.w) * near(9, dt); q.ang = ang;
+    const v = Math.hypot(q.vx, q.vz), way = v > .8 && !st.sit; q.cx += ((way ? q.vx / v : 0) - q.cx) * near(10, dt); q.cz += ((way ? q.vz / v : 1) - q.cz) * near(10, dt);
+    /* a drop of a few centimetres, as on stairs, is no jump */
+    q.airT = st.air ? q.airT + dt : 0; const air = !!st.air && (q.air || q.airT > .08 || Math.abs(q.vy) > 3); if (air) q.fall = Math.min(q.fall, q.vy); else { if (q.air && !st.sit) q.sv -= Math.min(5.5, -q.fall * .55); q.fall = 0; } q.air = air;
+    if (!st.air) q.run += (Math.max(st.run || 0, st.sit ? 0 : Math.min(.3, Math.abs(q.w) * .07)) - q.run) * near(10, dt); q.ph += dt * clamp(6.5 + Math.max(v, q.run * 4.5) * 1.15, 6.5, 16);
+    for (let i = 0; i < 4; i++) { q.sv += (-190 * q.sq - 17 * q.sv) * dt / 4; q.sq += q.sv * dt / 4; }
+    q.u = Math.min(1, q.u + dt / q.len); return q;
+  }
+  /* key: which kind of pose it is. p: the pose as numbers, starting with x, y, z and the angle. When the kind changes, the difference to what was shown fades away */
+  function blend(q, key, p) {
+    if (!q) return p;
+    if (q.key !== null && key !== q.key) { const move = Math.hypot(p[0] - q.pose[0], p[1] - q.pose[1], p[2] - q.pose[2]); q.off = q.pose.map((v, i) => i < 3 ? move > .2 ? v - p[i] : 0 : i === 3 ? wrap(v - p[i]) : i < 7 ? wrap(v - p[i]) : v - p[i]); q.u = 0; q.len = q.sat !== q.sits ? .36 : q.air ? .2 : .3; }
+    q.key = key; q.sits = q.sat; if (q.u < 1) { const k = (1 - q.u) ** 2 * (1 + 2 * q.u); p = p.map((v, i) => v + q.off[i] * k); } return q.pose = p;
+  }
+  return { track, blend, near };
+})();
+
 /* With st.hold it returns the hand as a matrix, for heldGun in armory.js to put the gun or knife in, so it goes wherever the hand goes.
    st: run 0..1, air, sad, cheer, show (arms up, feet on the ground), hand 0..1 (the arm on +x up to the mouth), hold (something in the
    hand on -x; 2 aims it with both, also in the air), aim: how far up they point it, punch 1 the arm on +x, -1 the other (both: both arms), tilt, roll,
+   id: any object that stays with the person, for moving fluidly (see Motion),
    far: drawn as six boxes, for people too far away to see more. sit: y is the seat, 1 on a chair, 2 astride a mount or a bike, 3 at the wheel; board: sideways on a skateboard */
 function drawChar(x, y, z, ang, ci, look, tm, st = {}, sc = 1) {
-  if (st.far) return Body.far(x, y, z, ang, ci, look, tm, st, sc);
-  const { sin, cos, abs, max } = Math, sit = st.sit || 0, run = sit ? 0 : st.run || 0, ph = tm * 13, sw = sin(ph) * run, idle = sin(tm * 2.4 + ci), hop = st.cheer && !sit ? abs(sin(tm * 6 + ci)) * .4 : 0, HIP = Body.HIP;
-  const B = T(x, y + hop * sc, z, sc, sc, sc, ang, st.tilt || 0, st.roll || 0), hip = sit ? Body.SIT : HIP - (st.air ? .02 : st.board ? .1 : st.sad ? .03 : 0) + (st.air ? 0 : (abs(cos(ph)) * .06 - .05) * run) + idle * .006;
-  const lean = sit === 2 ? .16 : sit ? -.04 : .16 * run + (st.sad ? .12 : 0) + (st.board ? .12 : 0) + (st.punch ? .1 : 0), Up = T(0, hip, 0, 1, 1, 1, st.punch && !st.both ? -.35 * st.punch : -sw * .12, lean, 0);
-  /* feet: x, height, z, toes */
-  const low = -Math.min(.44, (st.lift || .4) / sc); let L; if (sit === 2) L = [1, -1].map(s => Body.leg(s, 0, hip, 0, s * .4, low, .16, .1, 1.6)); else if (sit) L = [1, -1].map(s => Body.leg(s, 0, hip, 0, s * .15, sit === 3 ? -.22 : low, sit === 3 ? .52 : .36, sit === 3 ? -.5 : 0, .1));
-  else if (st.board) L = [Body.leg(1, 0, hip, 0, .3, 0, .02, 0, .8), Body.leg(-1, 0, hip, 0, -.3, 0, -.02, 0, .8)];
-  else if (st.air) L = [Body.leg(1, 0, hip, 0, .14, .2, .12, .35), Body.leg(-1, 0, hip, 0, -.14, .04, -.16, .75)];
-  else { const f = s => { const q = ph + (s < 0 ? Math.PI : 0), u = max(0, cos(q)) * run; return Body.leg(s, 0, hip, 0, s * lerp(.14, .1, run), u * .24, sin(q) * .36 * run + (st.punch ? s * .14 * Math.sign(st.punch) : 0), run * (cos(q) > 0 ? .55 : -sin(q) * .25)); }; L = [f(1), f(-1)]; }
+  if (st.far) { Body.far(x, y, z, ang, ci, look, tm, st, sc); return null; }
+  const { sin, cos, abs, max } = Math, q = Motion.track(st, x, y, z, ang, +ci || 0), sit = st.sit || 0, air = q ? q.air : st.air, run = sit ? 0 : q ? q.run : st.run || 0, ph = q ? q.ph : tm * 13, sw = sin(ph) * run, idle = sin(tm * 2.4 + ci), hop = st.cheer && !sit ? sin(tm * 6 + ci) ** 2 * .4 : 0, HIP = Body.HIP;
+  /* the way the feet go, seen from the body: cx to the left, cz ahead. fall: 1 on the way down from a jump */
+  const cx = q ? q.cx : 0, cz = q ? q.cz : 1, bank = q && !sit ? clamp(q.w * .035, -.2, .2) * run + cx * .1 * run : 0, push = q && !sit && !air ? clamp(q.acc * .012, -.15, .15) : 0, fall = q && air ? clamp(-q.vy / 7, 0, 1) : 0, sq = q && !sit && !air ? clamp(q.sq, -.22, .05) : 0;
+  const hip0 = sit ? Body.SIT : HIP - (air ? .02 : st.board ? .1 : st.sad ? .03 : 0) + (air ? 0 : (cos(ph) ** 2 * .06 - .045) * run) + idle * .006 + sq;
+  const lean0 = sit === 2 ? .16 : sit ? -.04 : .16 * run * cz + push - sq * 1.3 + (st.sad ? .12 : 0) + (st.board ? .12 : 0) + (st.punch ? .1 : 0);
+  /* feet: x, height, z, toes, and how far the knee goes out */
+  const low = -Math.min(.44, (st.lift || .4) / sc), foot = s => {
+    if (sit === 2) return [s * .4, low, .16, .1, 1.6]; if (sit) return [s * .15, sit === 3 ? -.22 : low, sit === 3 ? .52 : .36, sit === 3 ? -.5 : 0, .1]; if (st.board) return [s * .3, 0, s * .02, 0, .8];
+    if (air) return s > 0 ? [.14, lerp(.2, .06, fall), lerp(.12, .16, fall), lerp(.35, .1, fall), .25] : [-.14, lerp(.04, .02, fall), lerp(-.16, -.05, fall), lerp(.75, .3, fall), .25];
+    const p = ph + (s < 0 ? Math.PI : 0), u = max(0, cos(p)) ** 1.5 * run; return [s * lerp(.14, .1, run) + sin(p) * .24 * run * cx, u * .24, sin(p) * .36 * run * cz + (st.punch ? s * .14 * Math.sign(st.punch) : 0), run * (cos(p) > 0 ? .55 * u / (run || 1) : -sin(p) * .25 * cos(p) ** 2) * cz, .25];
+  };
   /* hands, from the hips */
-  const up = st.cheer || st.air || st.show, jab = st.punch || 0, jr = max(0, jab), jl = st.both ? jr : max(0, -jab), wave = st.cheer ? sin(tm * 12 + ci) * .06 : 0;
-  const rest = s => sit === 2 ? [s * .2, .17, .4] : sit === 3 ? [s * .17, .24, .4] : sit ? [s * .2, .05, .34] : st.board ? [s * .58, .26, .1 * s] : up ? [s * .56, .84 + wave * s, .06] : [s * lerp(.36, .37, run), -.16 + .27 * run + idle * .008 - (st.sad ? .03 : 0), .05 - s * sw * .34 + (st.sad ? .08 : 0)], mix = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
+  const up = st.cheer || air || st.show, jab = st.punch || 0, jr = max(0, jab), jl = st.both ? jr : max(0, -jab), wave = st.cheer ? sin(tm * 12 + ci) * .06 : 0;
+  const rest = s => sit === 2 ? [s * .2, .17, .4] : sit === 3 ? [s * .17, .24, .4] : sit ? [s * .2, .05, .34] : st.board ? [s * .58, .26, .1 * s] : up ? [s * lerp(.56, .62, fall), lerp(.84, .7, st.cheer || st.show ? 0 : fall) + wave * s, .06] : [s * lerp(.36, .37, run), -.16 + .27 * run + idle * .008 - (st.sad ? .03 : 0) - s * sw * .06 - sq * .5, .05 - s * sw * .34 * cz + (st.sad ? .08 : 0) - push * .5], mix = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
   let a = rest(1), b = rest(-1); if (jr) a = mix(a, [.12, .33, .66], jr); if (jl) b = mix(b, [-.12, .33, .66], jl); const aims = st.hold === 2 && !st.cheer && !st.show;
   if (st.hold && !sit && (!up || aims)) { /* the arms swing a little while running, and turn up and down with st.aim */
-    b = aims ? [-.24, .28, .42] : [-.36, .06 + abs(sw) * .03, .3 + sw * .07]; if (aims) a = [-.1, .34, .62];
+    b = aims ? [-.24, .28, .42] : [-.36, .06 + sw * sw * .03, .3 + sw * .07]; if (aims) a = [-.1, .34, .62];
     if (st.aim) { const c = cos(st.aim), s = sin(st.aim), t = p => [p[0], Body.SH[1] + (p[1] - Body.SH[1]) * c + p[2] * s, p[2] * c - (p[1] - Body.SH[1]) * s]; b = t(b); if (aims) a = t(a); }
   }
   if (st.hand) a = mix(a, [.13, .6, .5], st.hand);
-  const right = Body.arm(-1, ...b), U = Body.draw(B, { Up, legs: L, arms: [Body.arm(1, ...a), right], sit, wind: max(run, st.air ? .5 : 0, st.board || sit === 2 ? .35 : 0), bib: st.bib }, ci, look, tm);
-  drawHead(Mat.mul(U, T(0, Body.HEAD - (st.sad ? .05 : 0), st.sad ? .05 : 0, 1, 1, 1, sw * .12, (st.sad ? .3 : -.04) - lean * .8, 0)), ci, look, tm, st);
+  /* the whole pose in numbers: place, angle, tilt, roll, head up and down, hips, lean, twist, roll of the hips, head turned, feet, hands */
+  const head0 = (st.sad ? .3 : -.04) - lean0 * .8, twist = st.punch && !st.both ? -.35 * st.punch : -sw * .15 * cz; if (q) q.sat = sit;
+  const P = Motion.blend(q, [sit, air ? 1 : 0, st.board ? 1 : 0, up ? 1 : 0, st.hold || 0, st.sad ? 1 : 0, st.cheer ? 1 : 0, Math.sign(jab), (st.tilt || 0) < -1 ? 1 : 0].join(), [x, y, z, ang, st.tilt || 0, (st.roll || 0) - bank, head0, hip0, lean0, twist, cos(ph) * run * .035, sw * .12 + (q ? clamp(q.w * .05, -.35, .35) : 0), ...foot(1), ...foot(-1), ...a, ...b, hop]);
+  const wind = max(run, air ? .5 : 0, st.board || sit === 2 ? .35 : 0), B = T(P[0], P[1] + P[28] * sc, P[2], sc, sc, sc, P[3], P[4], P[5]), hip = P[7], leg = (s, i) => Body.leg(s, 0, hip, 0, P[i], P[i + 1], P[i + 2], P[i + 3], P[i + 4]); if (q) q.wind += (wind - q.wind) * .15;
+  const right = Body.arm(-1, P[25], P[26], P[27]), U = Body.draw(B, { Up: T(0, hip, 0, 1, 1, 1, P[9], P[8], P[10]), legs: [leg(1, 12), leg(-1, 17)], arms: [Body.arm(1, P[22], P[23], P[24]), right], sit, wind: q ? q.wind : wind, bib: st.bib }, ci, look, tm);
+  drawHead(Mat.mul(U, T(0, Body.HEAD - (st.sad ? .05 : 0), st.sad ? .05 : 0, 1, 1, 1, P[11], P[6], 0)), ci, look, tm, st);
   return st.hold ? Body.grip(U, right) : null;
 }
 /* the head on its own, for bodies that are animated elsewhere (emotes.js). Hd: where it is, as a matrix */

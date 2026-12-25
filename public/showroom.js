@@ -125,7 +125,16 @@ const Show = window.Show = (() => {
     const push = (cx, cz, r) => { const dx = me.x - cx, dz = me.z - cz, d = Math.hypot(dx, dz); if (d < r && d > .001) { me.x = cx + dx / d * r; me.z = cz + dz / d * r; } };
     for (const b of STANDS) push(...at(b, HERO[0], HERO[2]), 1.3); if (!isOpen()) for (const a of people.values()) if (Math.abs(a.y - me.y) < 1) push(a.x, a.z, .9); /* strangers cannot block a door */ Hub.collide(me);
   }
-  function follow(a, dt) { if (!a.net) return; const v = a.net, e = Math.min(isOpen() ? 1.1 : .25, (performance.now() - a.t) / 1000), k = Math.min(1, dt * 12); a.x += (v[0] + v[4] * e - a.x) * k; a.y += (v[1] - a.y) * k; a.z += (v[2] + v[5] * e - a.z) * k; a.ang += diff(v[3], a.ang) * k; a.vx = v[4]; a.vz = v[5]; a.on = !!v[6]; }
+  /* other people between two messages: they carry on at their speed and drift to where they really are, so neither a late message nor a correction jerks them */
+  function follow(a, dt) {
+    if (!a.net) return; const v = a.net, e = Math.min(isOpen() ? 1.1 : .25, (performance.now() - a.t) / 1000), n = k => Motion.near(k, dt), k = n(8), s = n(14); a.vx = (a.vx || 0) + (v[4] - (a.vx || 0)) * s; a.vz = (a.vz || 0) + (v[5] - (a.vz || 0)) * s;
+    a.x += a.vx * dt; a.z += a.vz * dt; a.x += (v[0] + v[4] * e - a.x) * k; a.z += (v[2] + v[5] * e - a.z) * k; a.ang += diff(v[3], a.ang) * n(11);
+    /* a jump is worked out here from the moment it starts, because the messages about it are too far apart to look like one */
+    if (a.rd || a.y > 9) { a.jump = 0; a.y += (v[1] - a.y) * n(12); a.on = !!v[6]; return; }
+    if (v[6]) a.jumped = 0; else if (!a.jumped && !a.jump) { a.jumped = a.jump = 1; a.vy = v[1] - a.y > -.05 ? 8.4 : 0; } /* 0: off an edge */
+    if (!a.jump) { if (!v[6] && performance.now() - a.t < 400) return; /* down already, and the message about it is still on its way */ a.y += (v[1] - a.y) * n(12); a.on = !!v[6] || Math.abs(v[1] - a.y) < .3; return; }
+    a.y += a.vy * dt - 12 * dt * dt; a.vy -= 24 * dt; a.on = false; const g = Hub.ground(a.x, a.z, Math.max(a.y, 0)); if (a.vy < 0 && a.y <= g) { a.y = g; a.vy = a.jump = 0; a.on = true; }
+  }
 
   /* ---------- drawing ---------- */
   const gun = (d, x, y, z, s, ry, em) => Hub.item(SKINS[d.s], x, y, z, s, ry, em);
@@ -157,7 +166,7 @@ const Show = window.Show = (() => {
   }
   function person(a, tm, seed) {
     if (a.hid || a !== me && Hub.unseen(a.x, a.y, a.z)) return; const close = Math.hypot(a.x - Gfx.cam.eye[0], a.y + 1 - Gfx.cam.eye[1], a.z - Gfx.cam.eye[2]) < 1.8, mode = Hub.mode; if (a === me ? mode && mode.hideMe : close) return; if (!Hub.inView(a.x, a.z, 5, a.y) || !Hub.near(a.x, a.z, 130)) return; Gfx.far = !Hub.near(a.x, a.z, 32);
-    Gfx.coarse = a.lod > 0; Gfx.far = Gfx.far || a.lod > 1; Hub._.worn(a, 'draw'); const pose = Hub._.worn(a, 'pose') || {}; if (pose.hide) { Gfx.far = Gfx.coarse = false; return; } const run = Math.min(1, Math.hypot(a.vx || 0, a.vz || 0) / 5), hand = drawChar(a.x, a.y + (pose.lift || 0), a.z, a.ang, a.c, a.h, tm + seed, { run: a.on ? run : 0, air: !a.on, show: a.fx, hold: a.hd && !pose.empty && a.lod < 2 ? 1 : 0, ...pose, far: a.lod > 1 }, .92); Gfx.far = Gfx.coarse = false; if (a.lod > 1 || !a.hd || pose.empty || !Hub.near(a.x, a.z, 40)) return;
+    Gfx.coarse = a.lod > 0; Gfx.far = Gfx.far || a.lod > 1; Hub._.worn(a, 'draw'); const pose = Hub._.worn(a, 'pose') || {}; if (pose.hide) { Gfx.far = Gfx.coarse = false; return; } const run = Math.min(1, Math.hypot(a.vx || 0, a.vz || 0) / 5), hand = drawChar(a.x, a.y + (pose.lift || 0), a.z, a.ang, a.c, a.h, tm + seed, { id: a, run: a.on ? run : 0, air: !a.on, show: a.fx, hold: a.hd && !pose.empty && a.lod < 2 ? 1 : 0, ...pose, far: a.lod > 1 }, .92); Gfx.far = Gfx.coarse = false; if (a.lod > 1 || !a.hd || pose.empty || !Hub.near(a.x, a.z, 40)) return;
     if (a.fx) { gun(a.hd, a.x, a.y + 2.8 + Math.sin(tm * 3) * .06, a.z, .72, tm * 1.7, .8); Gfx.glow('beam', T(a.x, a.y + 2.4, a.z, 1.7, 4.4, 1.7), RAR[a.hd.k][1], .06 + .035 * a.hd.k); }
     else Hub.carry(a, hand);
   }
