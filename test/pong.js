@@ -8,4 +8,6 @@ let s = P.start(0); s = P.play(s, find(63, false)); ok(s.t === 0 && s.left === 1
 ok(P.num(P.play(P.start(0), find(63, true)).cups[1]) === 4, 'a bounce takes two cups');
 let e = { ...P.start(0), cups: [1, 1] }; e = P.play(e, find(1, false)); ok(e.reb && e.t === 1 && !e.end, 'last cup: the other side gets a last chance'); ok(P.play(e, MISS).end.w === 0, 'a miss there ends it'); const o = P.play(e, find(1, false)); ok(!o.end && o.cups.join() === '7,7' && o.t === 0, 'clearing it forces overtime');
 for (const k of [0, 1, 2]) { let h = 0, t = 0, len = 0; for (let g = 0; g < 60; g++) { let q = P.start(g & 1); while (!q.end) { q = P.play(q, P.bot(q, k)); t++; if (q.last.took.length) h++; } len += q.n; } console.log('bot', k, 'hits', (100 * h / t).toFixed(0) + '%', 'throws a game', (len / 60).toFixed(0)); }
+/* the aiming guide must say what the throw then does, at any cups left */
+let wrong = 0, seen = {}; for (let i = 0; i < 6000; i++) { const low = i % 3 === 0, m = 1 + i % 63, r = Math.random, v = P.read(P.aim(r() * .24 - .12, .2 + r() * .6, low)), f = P.fly(v, m), l = P.land(v, m); seen[l.kind] = 1; if ((l.kind === 'cup' ? l.slot : -1) !== f.hit || l.path.length < 2 || l.at.some(q => !isFinite(q))) wrong++; } ok(!wrong && seen.cup && seen.rim && seen.table && seen.floor, 'the aiming guide matches the throw, wrong: ' + wrong);
 process.exit(bad ? 1 : 0);
