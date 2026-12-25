@@ -1,6 +1,6 @@
 /* node test/speed.js [draw|crowd|load|net]: how heavy the game is, in counts that do not depend on this computer. Run it alone.
    draw  the hub with ten people: triangles, draw calls and data sent to the graphics card per frame, and the page's own work
-   crowd only the last part of draw: ten people at the garage, on foot, dressed up and on the heaviest rides, then forty. About a minute. FOOT=1 leaves out the rides
+   crowd only the last part of draw: ten people at the garage, on foot, dressed up and on the heaviest rides, then forty. About a minute. FOOT=1 leaves out the rides and the forty
    load  the size of the page, and how long it takes to open on a slow phone connection
    net   what ten people cost the server: traffic, processor and memory
    A number after a dash is over its limit in LIMITS. There is no graphics card here, so frames per second are not measured. */

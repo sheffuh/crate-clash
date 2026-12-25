@@ -77,10 +77,10 @@ vec3 surface(vec3 c, inout vec3 n, float d, inout float shine){
  vec2 g=wp.xz; float near=1.-smoothstep(14.,48.,d);
  if(mat==1){ if(n.y<.5) return c*.7; c*=.74+.34*vn(g*.16)+.2*vn(g*1.7)+.42*(vn(g*vec2(11.,13.))-.5)*near; return mix(c,c*vec3(1.35,1.12,.62),smoothstep(.5,.9,vn(g*.06+7.))*.55); }
  if(mat==2){ shine=.5; return c*(.86+.2*vn(g*.35)+.34*(vn(g*19.)-.5)*near); }
- if(mat==3){ vec2 a=g/1.5, f=abs(fract(a)-.5); float l=smoothstep(.47,.49,max(f.x,f.y)); return c*(.9+.2*h2(floor(a))+.12*(vn(g*9.)-.5)*near)*(1.-.34*l*(1.-smoothstep(20.,60.,d))); }
- if(mat==4||mat==10){ if(abs(n.y)>.6) return c*(.86+.2*vn(g*2.)); vec2 a=(abs(n.x)>abs(n.z)?wp.zy:wp.xy)/(mat==4?vec2(.62,.22):vec2(1.9,.85)); a.x+=.5*mod(floor(a.y),2.); vec2 f=fract(a); float e=mat==4?.1:.05, l=max(step(f.x,e*.5),step(f.y,e*1.6))*(1.-smoothstep(12.,42.,d)); c*=mix(1.,.8+.4*h2(floor(a)),1.-smoothstep(30.,80.,d)); return mix(c*(.93+.14*vn(a*.23)),vec3(dot(c,vec3(.4)))+.1,l*.55); }
+ if(mat==3){ vec2 a=g/1.5, f=abs(fract(a)-.5), w=max(fwidth(a),.02), q=clamp((f-.48)/w+.5,0.,1.)*min(vec2(1.),.04/w); float l=max(q.x,q.y); /* lines thinner than a pixel fade instead of breaking up */ return c*(.9+.2*h2(floor(a))+.12*(vn(g*9.)-.5)*near)*(1.-.34*l*(1.-smoothstep(20.,60.,d))); }
+ if(mat==4||mat==10){ if(abs(n.y)>.6) return c*(.86+.2*vn(g*2.)); vec2 a=(abs(n.x)>abs(n.z)?wp.zy:wp.xy)/(mat==4?vec2(.62,.22):vec2(1.9,.85)); vec2 w=max(fwidth(a),1e-4); a.x+=.5*mod(floor(a.y),2.); vec2 f=fract(a); float e=mat==4?.1:.05, l=max(step(f.x,e*.5)*min(1.,e*.5/w.x),step(f.y,e*1.6)*min(1.,e*1.6/w.y))*(1.-smoothstep(12.,42.,d)); c*=mix(1.,.8+.4*h2(floor(a)),1.-smoothstep(30.,80.,d)); return mix(c*(.93+.14*vn(a*.23)),vec3(dot(c,vec3(.4)))+.1,l*.55); }
  if(mat==5){ if(n.y<.5) return c; float a=vn(g*.55+t*vec2(.5,.32)), b=vn(g*1.5-t*vec2(.62,.4)), e=vn(g*.55+vec2(.3,0.)+t*vec2(.5,.32)), k=vn(g*1.5+vec2(0.,.2)-t*vec2(.62,.4)); n=normalize(vec3((a-e)*.9,1.,(b-k)*.9)); shine=5.; return mix(c*(.8+.4*a),mix(hor,glow,.25),.18+.5*pow(1.-max(normalize(eye-wp).y,0.),3.)); }
- if(mat==6){ float a=g.x/.42, f=abs(fract(a)-.5); return c*(.84+.24*h2(vec2(floor(a),floor(g.y/3.6+h2(vec2(floor(a),1.))*3.))))*(1.-.42*smoothstep(.44,.48,f)*(1.-smoothstep(16.,50.,d)))*(.94+.14*vn(g*vec2(9.,1.3))); }
+ if(mat==6){ float a=g.x/.42, f=abs(fract(a)-.5), w=max(fwidth(a),.03); return c*(.84+.24*h2(vec2(floor(a),floor(g.y/3.6+h2(vec2(floor(a),1.))*3.))))*(1.-.42*clamp((f-.46)/w+.5,0.,1.)*min(1.,.08/w)*(1.-smoothstep(16.,50.,d)))*(.94+.14*vn(g*vec2(9.,1.3))); }
  if(mat==7){ float a=vn(wp.xz*2.6+wp.y*1.9), b=vn(wp.xy*5.1+wp.z*3.); return c*(.62+.5*a+.34*(b-.5)*near+.2*q.y); }
  if(mat==9) return c*(.86+.2*vn(g*.5)+.26*(vn(g*24.)-.5)*near);
  return c; }
@@ -369,7 +369,7 @@ void main(){ vec2 q=u*.5+.5; vec3 c=texture(im,q).rgb, b=texture(bl,q).rgb; c=1.
     gl.depthMask(true); gl.disable(gl.BLEND); if (shiny) bloom();
     for (const k in meshes) meshes[k].c = meshes[k].gc = meshes[k].fc = 0; for (const l of layers) l.clear();
   }
-  return { layer(l) { layers.push(l); if (ok) l.setup(gl, prog); }, mesh, loft, get ok() { return ok; }, init, resize, draw, glow, bake, fuse, plain, batch, get far() { return far; }, set far(v) { far = v; }, flush, setCam, project, light, ease, setQuality, shift, get crowd() { return Q.crowd; }, set coarse(v) { coarse = v; }, get quality() { return level; }, get qualityPick() { return pick; }, cam, get w() { return W; }, get h() { return H; } };
+  return { layer(l) { layers.push(l); if (ok) l.setup(gl, prog); }, mesh, loft, get ok() { return ok; }, init, resize, draw, glow, bake, fuse, plain, batch, get far() { return far; }, set far(v) { far = v; }, flush, setCam, project, light, ease, setQuality, shift, get crowd() { return Q.crowd; }, get coarse() { return coarse; }, set coarse(v) { coarse = v; }, get quality() { return level; }, get qualityPick() { return pick; }, cam, get w() { return W; }, get h() { return H; } };
 })();
 const T = Mat.trs;
 
