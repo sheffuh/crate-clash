@@ -171,7 +171,7 @@ void main(){ float k=smoothstep(-.7,1.,u.y); vec3 c=mix(bot,top,k); vec2 q=vec2(
   }
   function flush(t) {
     if (!ok) return;
-    const l = [.42, .8, .44], n = Math.hypot(...l), L = l.map(v => v / n), top = hexRGB(cam.top), bot = hexRGB(cam.bot);
+    const l = cam.sun || [.42, .8, .44], n = Math.hypot(...l), L = l.map(v => v / n), top = hexRGB(cam.top), bot = hexRGB(cam.bot);
     const LVP = Mat.mul(Mat.ortho(17, 1, 70), Mat.look([L[0] * 35, L[1] * 35, L[2] * 35], [0, 0, 0]));
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
     gl.bindFramebuffer(gl.FRAMEBUFFER, shFbo); gl.viewport(0, 0, SH, SH); gl.clear(gl.DEPTH_BUFFER_BIT);
