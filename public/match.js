@@ -45,7 +45,7 @@ const Match = (() => {
 
   /* env: { key: a name for this set of tables, tables: ['pong', ...], id(), connected(), people(): [{ id, n, tb }] without me, send(tb), tell(text), changed(), stakes } */
   function make(env) {
-    const games = new Map(), tidied = new WeakMap(), slot = env.tables.map(() => ({ seats: [null, null], game: null, bet: [[], []] })); let me = null, game = null, bet = null, ids = [], missing = 0, botAt = 0, settled = '', result = null, shown = '', leaving = 0, resume = 0;
+    const games = new Map(), tidied = new WeakMap(), slot = env.tables.map(() => ({ seats: [null, null], game: null, bet: [[], []] })); let me = null, game = null, bet = null, ids = [], missing = 0, botAt = 0, settled = '', result = null, shown = '', leaving = 0, resume = 0, signed = null;
     const other = () => me ? slot[me.t].seats[1 - me.s] : null, save = () => { try { me && me.g && !(game && game.end) ? sessionStorage['ccTable.' + env.key] = JSON.stringify(me) : delete sessionStorage['ccTable.' + env.key]; } catch { } };
     const send = () => { save(); env.send(me ? { ...me, w: me.w, l: game ? game.l : [] } : null); shown = ''; env.changed(); };
     const terms = (a, b, t) => hashOf(JSON.stringify([t, a.nc, b.nc, a.w, b.w])), agreed = o => me.s ? terms(o, me, me.t) : terms(me, o, me.t);
@@ -72,9 +72,10 @@ const Match = (() => {
       me = { t, s }; reset(); send(); look(); return true;
     }
     function stand() {
-      if (!me || leaving) return; const m = me; if (playing() && !me.b) { game.add('R' + me.s); finish(); send(); /* let the other side see it before the seat empties */ leaving = setTimeout(() => { leaving = 0; if (me === m) drop(); }, 1200); return; } drop();
+      if (!me || leaving) return; const m = me; if (me.ok && !me.g) { /* the other side may be starting this very moment */ agree(false); leaving = setTimeout(() => { leaving = 0; if (me !== m) return; if (me.g) stand(); else drop(); }, 700); return; }
+      if (playing() && !me.b) { game.add('R' + me.s); finish(); send(); /* let the other side see it before the seat empties */ leaving = setTimeout(() => { leaving = 0; if (me === m) drop(); }, 1200); return; } drop();
     }
-    function drop() { clearTimeout(leaving); leaving = 0; me = null; game = bet = result = null; send(); look(); }
+    function drop() { clearTimeout(leaving); leaving = 0; signed = null; me = null; game = bet = result = null; send(); look(); }
     const playing = () => !!(me && game && !game.end);
 
     /* ---------- the bet and the agreement ---------- */
@@ -83,10 +84,10 @@ const Match = (() => {
     function agree(yes = true) {
       const o = other(); if (!me || me.g) return; if (!yes) { me.ok = ''; me.nc = word(); return send(); } if (!o || o.tb.b) return;
       if (o.tb.g) return env.tell(o.n + ' has not finished the last game yet'); if (!me.w.length !== !o.tb.w.length) return env.tell(me.w.length ? o.n + ' has not bet anything. Take your bet back or wait for theirs.' : 'To match the bet, add at least one skin of yours');
-      if (me.w.length && !env.stakes.has(ids)) { setBet([]); return env.tell('A skin in your bet is no longer in your inventory'); } me.ok = agreed(o); send(); tick();
+      if (me.w.length && !env.stakes.has(ids)) { setBet([]); return env.tell('A skin in your bet is no longer in your inventory'); } me.ok = agreed(o); signed = { id: me.ok, w: me.w, ids, nc: me.nc }; send(); tick();
     }
     function begin(id, theirs) {
-      const b = me.s ? [theirs, me.w] : [me.w, theirs]; if (me.w.length && !env.stakes.hold(id, ids, me.w, theirs)) { me.g = id; game = new Game(env.tables[me.t], id); game.add('V'); bet = [[], []]; finish(); env.tell('Your skins could not be put up, so the game was called off'); return send(); }
+      signed = null; const b = me.s ? [theirs, me.w] : [me.w, theirs]; if (me.w.length && !env.stakes.hold(id, ids, me.w, theirs)) { me.g = id; game = new Game(env.tables[me.t], id); game.add('V'); bet = [[], []]; finish(); env.tell('Your skins could not be put up, so the game was called off'); return send(); }
       me.g = id; me.dr = 0; bet = b; result = null; missing = 0; game = new Game(env.tables[me.t], id); send();
     }
     function bot(level) { if (!me || me.g || other()) return; reset({ g: 'b' + word(), b: level }); game = new Game(env.tables[me.t], me.g); bet = [[], []]; botAt = performance.now() + 900; send(); }
@@ -105,6 +106,8 @@ const Match = (() => {
       if (slot[me.t].seats[me.s] && !slot[me.t].seats[me.s].me && !me.g) { const m = me; me = null; look(); const free = [0, 1].find(s => !slot[m.t].seats[s]); if (free === undefined) { drop(); return env.tell('Someone else sat down first'); } me = m; me.s = free; reset(); send(); look(); }
       const o = other();
       if (!me.g) {
+        /* taken back too late: the other side had already started on the agreed terms */
+        if (signed && !me.ok && o && o.tb.g === signed.id) { me.w = signed.w; me.nc = signed.nc; me.ok = signed.id; ids = signed.ids; }
         if (me.ok && (!o || agreed(o) !== me.ok && o.tb.g !== me.ok)) { me.ok = ''; send(); return; }
         if (me.ok && (o.tb.ok === me.ok || o.tb.g === me.ok)) begin(me.ok, o.tb.w); return;
       }
