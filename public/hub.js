@@ -103,11 +103,11 @@ const Hub = window.Hub = (() => {
   /* ---------- using things, and taking over ---------- */
   /* m: { id, name, move(me, input, dt), aim(me, view), draw(tm), words(tm), key(code, down), pointer(kind, e), hud(), click(id, button),
      buttons: [{ id, label, key, hold }], pitch: [low, high], bare, hideMe, noExit, leave() }. Everything is optional */
-  function take(m) { if (live.mode) release(); live.mode = m; live.held = {}; live.thing = null; sheet(null); if (who) { who.stop(); who.redraw(); } return m; }
+  function take(m) { if (live.mode) release(); live.mode = m; live.held = {}; live.thing = null; sheet(null); if (who) { if (m.pointer || m.noStick || m.covers) who.me.vx = who.me.vz = 0; who.stop(); who.redraw(); } return m; }
   function release(m) { const o = live.mode; if (!o || m && m !== o) return; live.mode = null; live.held = {}; if (who) who.stop(); if (o.leave) try { o.leave(); } catch (e) { console.error(e); } if (who) who.redraw(); }
   function use() { const t = live.thing; if (t && !live.mode) { try { t.use(t); } catch (e) { console.error(e); } if (who) who.redraw(); } }
   /* a panel over the hub. html: text or a function; buttons in it with data-hub="something" call click(something, button) */
-  function sheet(title, html, click, closed) { const o = live.sheet; live.sheet = title === null ? null : { title, html, click, closed }; if (o && o.closed) o.closed(); if (who) who.redraw(); }
+  function sheet(title, html, click, closed) { const o = live.sheet; if (title !== null && !o && who) who.stop(); live.sheet = title === null ? null : { title, html, click, closed }; if (o && o.closed) o.closed(); if (who) who.redraw(); }
   /* draws something with every person who shares that key: draw(a, value, tm), and pose(a, value) may return { hide, lift, run, air, tilt, roll }. step(a, value, dt) runs every frame, seen or not */
   function wear(key, o) { wears[key] = o; }
   const worn = (a, f) => { const sh = a === who.me ? mine : a.sh; let all; if (!sh) return; for (const k in wears) if (k in sh && wears[k][f] && !(f === 'draw' && a.lod > 1 && k !== 'ride')) try { const r = wears[k][f](a, sh[k], calm.matches ? 1 : performance.now() / 1000); if (f === 'pose' && r) all = { ...r, ...all }; } catch (e) { console.error(e); } return all; };
