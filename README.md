@@ -30,6 +30,8 @@ There are 27, and the host can switch any of them off.
 | Writing, drawing and guessing | Last word, Name that skin, Tall tale, Bad sketch, Read the room, Price check, Mystery sketch, Line it up, Sneaky bid |
 | Trivia | Killhouse quiz |
 
+The Killhouse quiz has 977 questions in 13 categories: Pokemon, video games, shooters, movies, TV shows, music, anime, superheroes, sports, soccer, tech and brands, science and nature, and world and culture. Every question is easy (502), medium (293) or hard (182). A quiz asks one of each, in that order and from three different categories, and everyone gets the same questions.
+
 In the 3D games, move with WASD or the arrow keys and press Space or click for the action. On a phone, drag on the left side to move and tap the button on the right. Every other game shows its controls on its rules card.
 
 ## Skins and crates
@@ -65,7 +67,7 @@ Coins buy cases outside matches. Everyone starts with 400, and you earn more by:
 
 - selling skins, at 10 coins for each dollar of value
 - finishing challenges: three new ones each day, plus eight that can be done once
-- playing the daily trivia, five questions for 500 coins
+- playing the daily trivia, five questions for 500 coins: two easy, two medium and one hard, each from a different category. A question you miss comes back, so finishing always pays
 
 Besides the weapon crates and the Knife case, the shop sells 23 cases of other things:
 
