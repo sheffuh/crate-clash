@@ -24,8 +24,8 @@
   function body(x, y, z, ang, c, hat, tm, pose, k = 1) {
     const p = mix(pose, k), r = rig(p), S = .92;
     let B = T(x, y + p.py * S, z, S, S, S, ang); if (p.spin) B = Mat.mul(Mat.mul(B, T(0, .75, 0, 1, 1, 1, 0, p.spin)), T(0, -.75, 0));
-    if (!Hub.near(x, z, 40)) return drawChar(x, y, z, ang, c, hat, tm, { far: true, cheer: p.ry > .5 }, S);
-    r.wind = .2; const U = Body.draw(B, r, c, hat, tm); drawHead(Mat.mul(U, T(0, Body.HEAD, 0, 1, 1, 1, p.ht, p.hx, p.hr)), c, hat, tm, { cheer: p.face > .5 });
+    if (!Hub.near(x, z, 40)) return void drawChar(x, y, z, ang, c, hat, tm, { far: true, cheer: p.ry > .5 }, S);
+    r.wind = .2; const U = Body.draw(B, r, c, hat, tm); drawHead(Mat.mul(U, T(0, Body.HEAD, 0, 1, 1, 1, p.ht, p.hx, p.hr)), c, hat, tm, { cheer: p.face > .5 }); return Body.grip(U, r.arms[1]);
   }
 
   /* ---------- the emotes: at(t in seconds) gives a pose. len: how long a move lasts, dances go on until you stop. go: walking speed while dancing ---------- */
@@ -61,7 +61,7 @@
   const began = new WeakMap(), since = (a, v) => { const k = v[0] + '/' + v[1]; let b = began.get(a); if (!b || b.k !== k) began.set(a, b = { k, t: sec() }); return sec() - b.t; };
   Hub.wear('em', {
     step(a, v) { if (valid(v)) since(a, v); }, pose: (a, v) => valid(v) ? { hide: true } : null,
-    draw(a, v, tm) { const e = valid(v); if (!e) return; const t = since(a, v), still = calm.matches, k = still ? 1 : min(1, t / .18, e.len ? max(0, e.len - t) / .18 : 1); body(a.x, a.y, a.z, a.ang, a.c, a.h, tm, e.at(still ? e.pic : e.len ? min(t, e.len) : tm), k); }
+    draw(a, v, tm) { const e = valid(v); if (!e) return; const t = since(a, v), still = calm.matches, k = still ? 1 : min(1, t / .18, e.len ? max(0, e.len - t) / .18 : 1); const hand = body(a.x, a.y, a.z, a.ang, a.c, a.h, tm, e.at(still ? e.pic : e.len ? min(t, e.len) : tm), k); if (!a.fx && (a === Hub.me || Hub.near(a.x, a.z, 40))) Hub.carry(a, hand); }
   });
 
   /* ---------- doing one ---------- */

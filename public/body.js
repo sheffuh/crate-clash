@@ -390,6 +390,13 @@ const Body = (() => {
   const arm = (s, x, y, z) => { const a = [s * SH[0], SH[1], 0], b = [x, y, z]; return [a, joint(a, b, ARM, [s * .7, -.6, -.5]), b]; };
   /* x and hip: where the hips are. The foot stands on y */
   const leg = (s, x, hip, z, fx, fy, fz, f = 0, out = .25) => { const a = [x + s * .11, hip - .03, z], b = [fx, fy + ANKLE, fz]; return [a, joint(a, b, LEG, [s * out, 0, 1]), b, f]; };
+  /* the right hand as a matrix, for what it holds: +z runs on from the forearm, and is straight ahead when the arm is held out as in drawChar's hold 1.
+     M: the space the arm is in, l: the arm as [shoulder, elbow, hand] */
+  const OUT = (l => unit(sub(l[2], l[1])))(arm(-1, -.36, .06, .3));
+  function grip(M, l) {
+    const f = unit(sub(l[2], l[1])), [x, y, z] = cross(OUT, f), c = dot(OUT, f), k = 1 / max(.05, 1 + c), h = l[2];
+    return Mat.mul(M, [c + k * x * x, k * x * y + z, k * x * z - y, 0, k * x * y - z, c + k * y * y, k * y * z + x, 0, k * x * z + y, k * y * z - x, c + k * z * z, 0, ...h, 1]);
+  }
   const bone = (M, m, a, b, w, col, em, w2 = w) => { const x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2], l = hypot(x, y, z) || .001; Gfx.draw(m, Mat.mul(M, T((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, w, l + w * .8, w2, atan2(x, z), acos(clamp(y / l, -1, 1)))), col, em); };
   /* one sneaker. Z: the ankle */
   function shoe1(Z, l, tm, plain) { const was = Gfx.far; for (const [m, q, g] of l) { if (plain && /2$|bolt|chev|air/.test(m)) continue; Gfx.far = was || !/^(hi|lo)$/.test(m); Gfx.draw('s.' + m, Z, tint(q, tm), g || 0); } Gfx.far = was; }
@@ -445,12 +452,13 @@ const Body = (() => {
     if (st.sit !== 3) { if (L.cape) q(0, st.sit ? .15 : -.02, -.24, .6, st.sit ? .5 : .85, .06, .12, tint(L.cape.c, tm)); if (L.bag) q(0, .2, L.cape ? -.36 : -.27, .36, .42, .18, 0, tint(L.bag[0][1], tm)); }
     if (st.sit) q(0, -.1, .22, .4, .22, .5, .5, F && F.leg ? tint(F.leg, tm) : '#2e3440'); else q(0, -.36, sw * .06, wide ? .52 : .34, .68, wide ? .36 : .22 + abs(sw) * .22, 0, wide ? tint(wide[1], tm) : F ? tint(F.shin, tm) : '#2e3440');
   }
-  return { far, HIP, SH, ARM, LEG, HEAD, HS, SIT, HAIR, FITS, EXTRAS, EYES, CAPES, KICKS, BAGS, SKINTONES, HEADS, PRINTS, PAINTS, MAX, crateHead, skinOf, wear, shaped, worn, kicks, joint, arm, leg, draw, dress, clean, pack, read, tint };
+  return { far, HIP, SH, ARM, LEG, HEAD, HS, SIT, HAIR, FITS, EXTRAS, EYES, CAPES, KICKS, BAGS, SKINTONES, HEADS, PRINTS, PAINTS, MAX, crateHead, skinOf, wear, shaped, worn, kicks, joint, arm, leg, grip, draw, dress, clean, pack, read, tint };
 })();
 const cleanLook = Body.clean;
 
-/* st: run 0..1, air, sad, cheer, show (arms up, feet on the ground), hand 0..1 (the arm on +x up to the mouth), hold (something in the
-   hand on -x; 2 aims it with both), punch 1 the arm on +x, -1 the other (both: both arms), tilt, roll,
+/* With st.hold it returns the hand as a matrix, for heldGun in armory.js to put the gun or knife in, so it goes wherever the hand goes.
+   st: run 0..1, air, sad, cheer, show (arms up, feet on the ground), hand 0..1 (the arm on +x up to the mouth), hold (something in the
+   hand on -x; 2 aims it with both, also in the air), aim: how far up they point it, punch 1 the arm on +x, -1 the other (both: both arms), tilt, roll,
    far: drawn as six boxes, for people too far away to see more. sit: y is the seat, 1 on a chair, 2 astride a mount or a bike, 3 at the wheel; board: sideways on a skateboard */
 function drawChar(x, y, z, ang, ci, look, tm, st = {}, sc = 1) {
   if (st.far) return Body.far(x, y, z, ang, ci, look, tm, st, sc);
@@ -465,9 +473,15 @@ function drawChar(x, y, z, ang, ci, look, tm, st = {}, sc = 1) {
   /* hands, from the hips */
   const up = st.cheer || st.air || st.show, jab = st.punch || 0, jr = max(0, jab), jl = st.both ? jr : max(0, -jab), wave = st.cheer ? sin(tm * 12 + ci) * .06 : 0;
   const rest = s => sit === 2 ? [s * .2, .17, .4] : sit === 3 ? [s * .17, .24, .4] : sit ? [s * .2, .05, .34] : st.board ? [s * .58, .26, .1 * s] : up ? [s * .56, .84 + wave * s, .06] : [s * lerp(.36, .37, run), -.16 + .27 * run + idle * .008 - (st.sad ? .03 : 0), .05 - s * sw * .34 + (st.sad ? .08 : 0)], mix = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
-  let a = rest(1), b = rest(-1); if (jr) a = mix(a, [.12, .33, .66], jr); if (jl) b = mix(b, [-.12, .33, .66], jl); if (st.hold && !up && !sit) { b = st.hold === 2 ? [-.24, .28, .42] : [-.36, .06, .3]; if (st.hold === 2) a = [-.1, .34, .62]; } if (st.hand) a = mix(a, [.13, .6, .5], st.hand);
-  const U = Body.draw(B, { Up, legs: L, arms: [Body.arm(1, ...a), Body.arm(-1, ...b)], sit, wind: max(run, st.air ? .5 : 0, st.board || sit === 2 ? .35 : 0), bib: st.bib }, ci, look, tm);
+  let a = rest(1), b = rest(-1); if (jr) a = mix(a, [.12, .33, .66], jr); if (jl) b = mix(b, [-.12, .33, .66], jl); const aims = st.hold === 2 && !st.cheer && !st.show;
+  if (st.hold && !sit && (!up || aims)) { /* the arms swing a little while running, and turn up and down with st.aim */
+    b = aims ? [-.24, .28, .42] : [-.36, .06 + abs(sw) * .03, .3 + sw * .07]; if (aims) a = [-.1, .34, .62];
+    if (st.aim) { const c = cos(st.aim), s = sin(st.aim), t = p => [p[0], Body.SH[1] + (p[1] - Body.SH[1]) * c + p[2] * s, p[2] * c - (p[1] - Body.SH[1]) * s]; b = t(b); if (aims) a = t(a); }
+  }
+  if (st.hand) a = mix(a, [.13, .6, .5], st.hand);
+  const right = Body.arm(-1, ...b), U = Body.draw(B, { Up, legs: L, arms: [Body.arm(1, ...a), right], sit, wind: max(run, st.air ? .5 : 0, st.board || sit === 2 ? .35 : 0), bib: st.bib }, ci, look, tm);
   drawHead(Mat.mul(U, T(0, Body.HEAD - (st.sad ? .05 : 0), st.sad ? .05 : 0, 1, 1, 1, sw * .12, (st.sad ? .3 : -.04) - lean * .8, 0)), ci, look, tm, st);
+  return st.hold ? Body.grip(U, right) : null;
 }
 /* the head on its own, for bodies that are animated elsewhere (emotes.js). Hd: where it is, as a matrix */
 function drawHead(Hd, ci, look, tm, st = {}) {

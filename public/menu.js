@@ -2,10 +2,11 @@
    It holds the ride picker and the settings. Load after items.js and riding.js.
 
    Another file can add its own tab, loaded after this one:
-     Menu.tab({ id: 'look', name: 'Character', at: 1, html: () => '...', click(id, button) { }, input(id, element) { }, open(box) { }, close() { } });
+     Menu.tab({ id: 'look', name: 'Character', at: 1, html: () => '...', click(id, button) { }, input(id, element) { }, key(code) { }, open(box) { }, close() { } });
        at      its place in the row of tabs; Rides is 0 and Settings is 9
        html    drawn when the tab opens and after every click. Buttons and inputs in it carry data-menu="id"
        click   a button was pressed (its own data-... values are on `button`)      input   a slider, checkbox or select changed. This does not redraw
+       key     a key was pressed while the tab is open
        open    runs after each drawing, with the element that holds the tab       close   the player went to another tab or closed the menu
      Menu.show('look') opens the menu on that tab, Menu.show() on the last one, Menu.draw() draws it again.
 
@@ -40,7 +41,7 @@ const Menu = (() => {
   function draw() {
     if (!dlg.open) return; const t = find(cur), old = $('menubox'), same = old && old.dataset.tab === cur, top = same ? old.scrollTop : 0, a = dlg.contains(document.activeElement) ? document.activeElement : null, had = a && a.dataset.menu !== undefined && ['menu', 'id'].map(k => a.dataset[k]), was = a && a.dataset.tabto;
     dlg.innerHTML = `<header><h2 id="menuh">Menu</h2><button data-tabto="" autofocus>Close</button></header><div class="seg" role="group" aria-label="Part of the menu">${tabs.map(q => `<button data-tabto="${q.id}" aria-pressed="${q === t}">${esc(q.name)}</button>`).join('')}</div><div id="menubox" data-tab="${cur}">${t.html()}</div>`;
-    const box = $('menubox'); box.scrollTop = top; if (had) { const e = [...box.querySelectorAll('[data-menu]')].find(b => b.dataset.menu === had[0] && b.dataset.id === had[1]) || dlg.querySelector(`[data-tabto="${cur}"]`); if (e) e.focus({ preventScroll: true }); } else if (was) { const e = dlg.querySelector(`[data-tabto="${was}"]`); if (e) e.focus(); }
+    const box = $('menubox'); box.scrollTop = top; if (had) { const e = [...box.querySelectorAll('[data-menu]')].find(b => b.dataset.menu === had[0] && b.dataset.id === had[1]) || dlg.querySelector(`[data-tabto="${cur}"]`); if (e) e.focus({ preventScroll: true }); } else { /* keys only reach the menu while something in it has the focus */ const e = dlg.querySelector(`[data-tabto="${was || ''}"]`); if (e) e.focus({ preventScroll: true }); }
     shut = t; if (t.open) t.open(box);
   }
   function show(id) {
@@ -49,7 +50,7 @@ const Menu = (() => {
   }
   btn.addEventListener('click', () => { btn.blur(); show(); });
   dlg.addEventListener('close', () => { leave(); clearInput(); });
-  for (const n of ['keydown', 'keyup']) dlg.addEventListener(n, e => { e.stopPropagation(); if (n === 'keydown' && e.code === 'KeyO' && !e.repeat && !/INPUT|SELECT/.test(e.target.tagName)) dlg.close(); });
+  for (const n of ['keydown', 'keyup']) dlg.addEventListener(n, e => { e.stopPropagation(); if (n !== 'keydown' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT/.test(e.target.tagName)) return; const t = find(cur); if (e.code === 'KeyO') dlg.close(); else if (t && t.key) t.key(e.code); });
   dlg.addEventListener('click', e => {
     if (e.target === dlg) return dlg.close(); const b = e.target.closest('button'); if (!b) return; const { tabto, menu } = b.dataset;
     if (tabto === '') return dlg.close(); if (tabto) return show(tabto); if (menu === undefined) return; const t = find(cur); if (t.click) t.click(menu, b); draw();
@@ -58,7 +59,7 @@ const Menu = (() => {
   /* first in line, because the arena keeps every key to itself */
   addEventListener('keydown', e => { if (e.code !== 'KeyO' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !/^(show|arena)$/.test(document.body.dataset.ph) || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || document.querySelector('dialog[open]')) return; const layer = document.elementFromPoint(innerWidth / 2, innerHeight / 2); if (layer && layer.closest('#shop,#daily,#casino,#poker')) return; e.preventDefault(); e.stopImmediatePropagation(); show(); }, true);
 
-  /* ---------- rides: the one in use is what R gets on in the hub ---------- */
+  /* ---------- rides: the switcher behind the hub's Rides button. The one in use is what R gets on ---------- */
   const riding = () => Riding.hub && Riding.hub.on(), inHub = () => !!Riding.hub && typeof Hub !== 'undefined' && !!Hub.me && document.body.dataset.ph === 'show';
   tab({
     id: 'rides', name: 'Rides', at: 0,
@@ -66,9 +67,10 @@ const Menu = (() => {
       const on = Items.active('ride'), seen = new Map(); for (const q of Items.mine('ride')) if (!seen.has(q.key) || on && q.id === on.id) seen.set(q.key, q); const l = [...seen.values()].sort((a, b) => b.k - a.k || b.v - a.v);
       if (!l.length) return '<p class="fine">You have no rides yet. Skateboards, cars, bikes, mounts and dragons come out of the ride cases in the case shop.</p><button data-menu="shop">Open the case shop</button>';
       const free = inHub() && (!Hub.mode || riding());
-      return `<p class="fine">${on ? `Your ride is <b>${esc(Items.look(on).name)}</b>.` : 'No ride picked.'} ${riding() ? 'Pick another to switch to it now.' : 'Pick the one you want to use in the hub.'}</p><ul class="ridelist">${l.map(q => { const v = Items.look(q), mine = !!on && on.key === q.key; return `<li style="--c:${v.colour}"><button data-menu="use" data-id="${esc(q.id)}" aria-pressed="${mine}"><img alt="" src="${v.img}"><b>${esc(v.name)}</b><small>${mine ? 'Equipped' : v.rare}</small></button></li>`; }).join('')}</ul>
-      <div class="menuacts">${free && on ? `<button class="big" data-menu="ride">${riding() ? 'Get off' : 'Ride now'}</button>` : ''}${on ? '<button data-menu="none">Unequip</button>' : ''}<button data-menu="shop">Get more rides</button></div>`;
+      return `<p class="fine">${on ? `Your ride is <b>${esc(Items.look(on).name)}</b>.` : 'No ride picked.'} ${riding() ? 'Pick another to switch to it now.' : on ? 'Pick another to switch.' : 'Pick the one you want to use in the hub.'}</p>${free && on ? `<div class="menuacts first"><button class="big" data-menu="ride">${riding() ? 'Get off' : 'Get on'}${touch ? '' : ' (R)'}</button></div>` : ''}<ul class="ridelist">${l.map(q => { const v = Items.look(q), mine = !!on && on.key === q.key; return `<li style="--c:${v.colour}"><button data-menu="use" data-id="${esc(q.id)}" aria-pressed="${mine}"><img alt="" src="${v.img}"><b>${esc(v.name)}</b><small>${mine ? 'Equipped' : v.rare}</small></button></li>`; }).join('')}</ul>
+      <div class="menuacts">${on ? '<button data-menu="none">Unequip</button>' : ''}<button data-menu="shop">Get more rides</button></div>`;
     },
+    key(code) { const b = code === 'KeyR' && dlg.querySelector('[data-menu=ride]'); if (b) b.click(); else if (code === 'KeyT') dlg.close(); },
     click(id, b) { if (id === 'use') { Items.use('ride', b.dataset.id); Snd.jump(); } else if (id === 'none') Items.use('ride', null); else if (id === 'ride') { dlg.close(); Riding.hub.toggle(); } else if (id === 'shop') { dlg.close(); if (typeof Shop !== 'undefined') Shop.show(); } }
   });
 

@@ -85,7 +85,7 @@ Everyone plays as a crate-headed character with a body, arms and legs. **Customi
 - **Hat**
 - **Player colour:** used for your name, stand, plain clothes and marks in minigames, so people can tell you apart. If two players in a match have the same one, the second gets the next free colour. In 3D minigames, a ring in this colour lies under everyone who picked their own skin colour
 
-Hair, clothes, accessories, glasses, capes, sneakers and backpacks come from cases. You can wear one of each at the same time, and other players see all of it in the lobby, matches, the hub and the 1v1 arena.
+Hair, clothes, accessories, glasses, capes, sneakers and backpacks come from cases. You can wear one of each at the same time, and other players see all of it in the lobby, matches, the hub and the 1v1 arena. The gun or knife you carry sits in your right hand and moves with it when you run, jump, sit or dance.
 
 ## The hub
 
@@ -125,7 +125,7 @@ The hub has its own day of 14 minutes, from noon through sunset to night, and ev
 
 The **Menu** button is in the top row of every screen, and the O key opens it in the hub and the arena.
 
-- **Rides** lists every ride you own. Pick one to equip it. If you are already riding in the hub, you switch to it on the spot.
+- **Rides** lists every ride you own. The **Rides** button at the bottom of the hub (or T) opens it too. Pick one to equip it, then press **Get on**, or R at any time in the hub. If you are already riding, picking another switches to it on the spot.
 - **Character** changes how you look, with everything you own to wear.
 - **Settings** has separate mouse and touch sensitivity for looking around, aiming, and aiming down sights, from 0.20x to 3.00x. You can also invert looking up and down, and turn the sound on or off. **Graphics** is Auto, High, Medium or Low. Auto lowers the level when the game runs slowly, and raises it again.
 
@@ -141,6 +141,7 @@ The **Menu** button is in the top row of every screen, and the O key opens it in
 | F | Show off the skin in your hand |
 | M | Map: guide me to a place, or go straight there |
 | R | Get on or off your ride |
+| T | Rides: switch your ride, the same as the **Rides** button at the bottom |
 | O | Menu: rides, character and settings |
 | G | Emotes |
 | H | Dap up |
