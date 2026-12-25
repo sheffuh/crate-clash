@@ -55,10 +55,11 @@ function roll(r, c, knife) {
   const p = POOLS[c][k], s = p[r() * p.length | 0], w = Math.min(3, r() * 4 | 0), b = BASE[k], v = lerp(b[0], b[1], r()) * (k === KNIFE ? KNIFE_WEAR[w] : WEAR[w][1] * CRATES[c][1]);
   return { s, k, w, v: Math.round(v * 100) / 100 };
 }
-/* The Knife case, sold only in the shop: a knife one time in ten, any of them, and otherwise the cheapest skin in the game.
+/* The Knife case, sold only in the shop: a knife one time in twenty, any of them, and otherwise the cheapest skin in the game.
+   It is the exclusive case: its price is set here, above every other case, and does not follow from what comes out as theirs do.
    ruby is the part of all openings that are a ruby knife; it is included in knife. kind: like a row of CRATES */
 const KNIFE_CASE = {
-  id: 'knives', name: 'Knife', kind: ['Knife', 1, '#1c1418', '#ffcf40', 12, '#3a000c'], knife: .1, ruby: .01, cheap: SKINS.findIndex(s => s[1] === 'Gravel'),
+  id: 'knives', name: 'Knife', price: 1500, kind: ['Knife', 1, '#8a0016', '#ffcf40', 12, '#16040a'], knife: .05, ruby: .005, cheap: SKINS.findIndex(s => s[1] === 'Gravel'),
   knives: SKINS.map((_, i) => i).filter(i => SKINS[i][6] === KNIFE && !isRuby(SKINS[i])), rubies: SKINS.map((_, i) => i).filter(i => isRuby(SKINS[i])),
   roll(r) {
     const q = r(), k = q < this.knife ? KNIFE : 0, l = q < this.ruby ? this.rubies : k ? this.knives : [this.cheap], s = l[r() * l.length | 0], w = Math.min(3, r() * 4 | 0), b = baseOf(SKINS[s]);
