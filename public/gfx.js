@@ -94,7 +94,8 @@ void main(){ float k=smoothstep(-.7,1.,u.y); vec3 c=mix(bot,top,k); vec2 q=vec2(
     gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
     const ib = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ib);
     for (let i = 0; i < 5; i++) { gl.enableVertexAttribArray(2 + i); gl.vertexAttribPointer(2 + i, 4, gl.FLOAT, false, FL * 4, i * 16); gl.vertexAttribDivisor(2 + i, 1); }
-    meshes[name] = { vao, ib, n: v.length / 6, d: new Float32Array(FL * 32), c: 0, g: new Float32Array(FL * 16), gc: 0, f: new Float32Array(FL * 8), fc: 0 };
+    let size = 0; for (let i = 0; i < v.length; i++) if (i % 6 < 3) size = Math.max(size, Math.abs(v[i]) * 2);
+    meshes[name] = { size, vao, ib, n: v.length / 6, d: new Float32Array(FL * 32), c: 0, g: new Float32Array(FL * 16), gc: 0, f: new Float32Array(FL * 8), fc: 0 };
   }
   /* parametric surface -> triangles with normals from fn(u,v) => [pos, nor] */
   function surf(nu, nv, fn, out) {
@@ -131,18 +132,19 @@ void main(){ float k=smoothstep(-.7,1.,u.y); vec3 c=mix(bot,top,k); vec2 q=vec2(
   }
   /* smooth body lofted through stations [z, bottom, top, half width, p, taper] in z order. p: 1 round to .3 boxy; taper narrows the top.
      patch = [a0, a1, z0, z1, off] keeps the part between two angles (0 is +x, 90 the top) and two z, pushed out by off, for windows and stripes */
-  function loft(st, patch = null, both = false, N = 28) {
-    const n = st.length, W = 6, get = c => { const v = st.map(q => q[c] === undefined ? (c === 4 ? .6 : 0) : q[c]), d = v.slice(1).map((x, i) => (x - v[i]) / (st[i + 1][0] - st[i][0])), m = v.map((_, i) => !i ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i])); return z => { let i = 0; while (i < n - 2 && z > st[i + 1][0]) i++; const h = st[i + 1][0] - st[i][0], t = clamp((z - st[i][0]) / h, 0, 1), u = t * t, w = u * t; return v[i] * (2 * w - 3 * u + 1) + m[i] * h * (w - 2 * u + t) + v[i + 1] * (3 * u - 2 * w) + m[i + 1] * h * (w - u); }; };
+  function loft(st, patch = null, both = false, N = 28, W = 6) {
+    const n = st.length, get = c => { const v = st.map(q => q[c] === undefined ? (c === 4 ? .6 : 0) : q[c]), d = v.slice(1).map((x, i) => (x - v[i]) / (st[i + 1][0] - st[i][0])), m = v.map((_, i) => !i ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i])); return z => { let i = 0; while (i < n - 2 && z > st[i + 1][0]) i++; const h = st[i + 1][0] - st[i][0], t = clamp((z - st[i][0]) / h, 0, 1), u = t * t, w = u * t; return v[i] * (2 * w - 3 * u + 1) + m[i] * h * (w - 2 * u + t) + v[i + 1] * (3 * u - 2 * w) + m[i + 1] * h * (w - u); }; };
     const lo = get(1), hi = get(2), hw = get(3), pw = get(4), tp = get(5), pt = (a, z) => { const p = pw(z), c = Math.cos(a), s = Math.sin(a), y = Math.sign(s) * Math.pow(Math.abs(s), p), k = 1 - tp(z) * (y + 1) / 2; return [Math.sign(c) * Math.pow(Math.abs(c), p) * hw(z) * k, (lo(z) + hi(z)) / 2 + y * (hi(z) - lo(z)) / 2, z]; };
     const z0 = st[0][0], z1 = st[n - 1][0], E = .004, nor = (a, z) => { const a1 = pt(a + .03, z), a0 = pt(a - .03, z), b1 = pt(a, Math.min(z1, z + E)), b0 = pt(a, Math.max(z0, z - E)), u = a1.map((x, i) => x - a0[i]), v = b1.map((x, i) => x - b0[i]), q = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...q) || 1; return q.map(x => x / l); };
-    const out = []; if (patch) { const R = Math.PI / 180, go = (a0, a1) => surf(14, Math.max(8, Math.ceil((patch[3] - patch[2]) / .1)), (u, v) => { const a = lerp(a0, a1, u), z = lerp(patch[2], patch[3], v), q = pt(a, z), m = nor(a, z); return [q.map((x, i) => x + m[i] * patch[4]), m]; }, out); go(patch[0] * R, patch[1] * R); if (both) go((180 - patch[1]) * R, (180 - patch[0]) * R); return out; }
+    const out = []; if (W > 2) out.low = loft(st, patch, both, Math.max(8, Math.round(N * .4)), 2); /* for shadows and from far away */
+    if (patch) { const R = Math.PI / 180, go = (a0, a1) => surf(W > 2 ? 14 : 5, W > 2 ? Math.max(8, Math.ceil((patch[3] - patch[2]) / .1)) : 4, (u, v) => { const a = lerp(a0, a1, u), z = lerp(patch[2], patch[3], v), q = pt(a, z), m = nor(a, z); return [q.map((x, i) => x + m[i] * patch[4]), m]; }, out); go(patch[0] * R, patch[1] * R); if (both) go((180 - patch[1]) * R, (180 - patch[0]) * R); return out; }
     const zs = []; for (let i = 0; i < n - 1; i++) for (let j = 0; j < W; j++) zs.push(lerp(st[i][0], st[i + 1][0], j / W)); zs.push(z1); const nz = zs.length - 1;
     surf(N, nz, (u, v) => { const a = u * TAU + .02, z = zs[Math.round(v * nz)]; return [pt(a, z), nor(a, z)]; }, out);
     for (const [z, s] of [[z0, -1], [z1, 1]]) surf(N, 1, (u, v) => { const a = u * TAU * s + .02, q = pt(a, z), y = (lo(z) + hi(z)) / 2; return [[q[0] * (1 - v), lerp(q[1], y, v), z], [0, 0, s]]; }, out);
     return out;
   }
   const extra = {}; /* shapes other files add, kept so they can be made again after a lost context */
-  function mesh(name, v) { extra[name] = v; if (ok) { addMesh(name, v); gl.bindVertexArray(null); } }
+  function mesh(name, v) { if (v.low) mesh(name + '-', v.low); extra[name] = v; if (ok) { addMesh(name, v); gl.bindVertexArray(null); } }
   function init(c) {
     canvas = c; gl = c.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
     if (!gl) return false;
@@ -171,10 +173,16 @@ void main(){ float k=smoothstep(-.7,1.,u.y); vec3 c=mix(bot,top,k); vec2 q=vec2(
   let rec = null, far = false; const into = (name, w) => { if (!rec) return meshes[name]; let m = rec[name]; if (!m) m = rec[name] = { d: new Float32Array(FL * 8), c: 0, g: new Float32Array(FL * 4), gc: 0 }; return m; };
   function bake(f) { rec = {}; try { f(); } finally { const r = rec; rec = null; for (const k in r) { r[k].d = r[k].d.slice(0, r[k].c * FL); r[k].g = r[k].g.slice(0, r[k].gc * FL); } return r; } }
   function add(m, key, cnt, src, n) { if (!n) return; const i = m[cnt] * FL; let d = m[key]; if (i + n * FL > d.length) { const q = new Float32Array(Math.max(d.length * 2, i + n * FL)); q.set(d); d = m[key] = q; } d.set(src, i); m[cnt] += n; }
-  function batch(b, away = far) { if (!ok || !b) return; for (const k in b) { add(meshes[k], away ? 'f' : 'd', away ? 'fc' : 'c', b[k].d, b[k].c); add(meshes[k], 'g', 'gc', b[k].g, b[k].gc); } }
+  function batch(b, away = far) {
+    if (!ok || !b) return; const key = away ? 'f' : 'd', cnt = away ? 'fc' : 'c';
+    for (const k in b) {
+      const m = meshes[k], w = meshes[k + '-'], q = b[k]; add(m, 'g', 'gc', q.g, q.gc); if (!w) { add(m, key, cnt, q.d, q.c); continue; }
+      for (let i = 0, from = 0, was; i <= q.c; i++) { const now = i < q.c && small(m, q.d, i * FL); if (i && (i === q.c || now !== was)) { add(was ? w : m, key, cnt, q.d.subarray(from * FL, i * FL), i - from); from = i; } was = now; }
+    }
+  }
   /* small or far parts get a simpler shape: the eye cannot tell, and there are many of them */
-  const SMALL = 14, small = (name, m) => { const e = cam.eye, x = m[12] - e[0], y = m[13] - e[1], z = m[14] - e[2], q = Math.max(m[0] * m[0] + m[1] * m[1] + m[2] * m[2], m[4] * m[4] + m[5] * m[5] + m[6] * m[6], m[8] * m[8] + m[9] * m[9] + m[10] * m[10]); return q * SMALL * SMALL < x * x + y * y + z * z; };
-  function draw(name, mat, col, emis = 0) { if (!ok) return; if (!rec && meshes[name + '-'] && small(name, mat)) name += '-'; const c = typeof col === 'string' ? hexRGB(col) : col, off = far && !rec; put(into(name), off ? 'f' : 'd', off ? 'fc' : 'c', mat, c[0], c[1], c[2], emis); }
+  const SMALL = 14, small = (w, m, i = 0) => { const e = cam.eye, x = m[i + 12] - e[0], y = m[i + 13] - e[1], z = m[i + 14] - e[2], q = Math.max(m[i] * m[i] + m[i + 1] * m[i + 1] + m[i + 2] * m[i + 2], m[i + 4] * m[i + 4] + m[i + 5] * m[i + 5] + m[i + 6] * m[i + 6], m[i + 8] * m[i + 8] + m[i + 9] * m[i + 9] + m[i + 10] * m[i + 10]) * w.size * w.size; return q * SMALL * SMALL < x * x + y * y + z * z; };
+  function draw(name, mat, col, emis = 0) { if (!ok) return; if (!rec && meshes[name + '-'] && small(meshes[name], mat)) name += '-'; const c = typeof col === 'string' ? hexRGB(col) : col, off = far && !rec; put(into(name), off ? 'f' : 'd', off ? 'fc' : 'c', mat, c[0], c[1], c[2], emis); }
   function glow(name, mat, col, a = .5) { if (!ok) return; const c = typeof col === 'string' ? hexRGB(col) : col; put(into(name), 'g', 'gc', mat, c[0], c[1], c[2], a); }
   function setCam() {
     const D = Math.hypot(cam.eye[0] - cam.at[0], cam.eye[1] - cam.at[1], cam.eye[2] - cam.at[2]), asp = W / H;
