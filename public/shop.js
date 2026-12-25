@@ -102,7 +102,8 @@ const Shop = (() => {
   }
   /* not a modal dialog, because those would cover the game's own notices */
   const behind = on => { for (const id of ['panel', 'tools', 'hud']) $(id).inert = on; };
-  function show() { if (G.g || box.open) return; photos(); tab = 'cases'; got = null; sure = ''; behind(true); box.show(); draw(); }
+  /* c: a case to open the shop at */
+  function show(c) { if (G.g || box.open) return; photos(); tab = c === undefined ? 'cases' : (sel = c, 'one'); got = null; sure = ''; behind(true); box.show(); draw(); }
   function close() { if (busy) finishSpin(); got = null; box.close(); }
 
   /* ---------- buying: the coins go and the skin is saved before the reel moves, so closing the page loses nothing ---------- */
