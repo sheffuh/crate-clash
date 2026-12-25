@@ -25,8 +25,8 @@ const iconURL = s => icon(s).url || (icon(s).url = icon(s).toDataURL());
 
 /* ---------- sound ---------- */
 const Snd = (() => {
-  let ac, out, on = true; try { on = localStorage.ccMute !== '1'; } catch { }
-  const wake = () => { if (!on) return; if (!ac) { try { ac = new (window.AudioContext || webkitAudioContext)(); out = ac.createGain(); out.gain.value = .22; out.connect(ac.destination); } catch { return; } } if (ac.state === 'suspended') ac.resume().catch(() => { }); };
+  let ac, out, on = true, vol = 1; /* vol: the player's volume for effects, set by music.js */ try { on = localStorage.ccMute !== '1'; } catch { }
+  const wake = () => { if (!on) return; if (!ac) { try { ac = new (window.AudioContext || webkitAudioContext)(); out = ac.createGain(); out.gain.value = .22 * vol; out.connect(ac.destination); } catch { return; } } if (ac.state === 'suspended') ac.resume().catch(() => { }); };
   const tone = (f, d, ty = 'triangle', v = 1, f2 = f, at = 0) => { if (!on || !ac || ac.state !== 'running') return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = ty; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(out); o.start(t); o.stop(t + d); };
   const arp = (n, s, ty) => n.forEach((f, i) => tone(f, .22, ty, .8, f, i * s));
   /* breath: filtered noise. up: breathing in */
@@ -34,7 +34,7 @@ const Snd = (() => {
   return {
     puff: (v = 1, up) => up ? breath(1.1, .5 * v, 900, 2200) : breath(1.2, .8 * v, 1500, 500),
     bubble: (v = 1) => { breath(1.1, .25 * v, 400, 800); for (let i = 0; i < 16; i++) tone(150 + Math.random() * 160, .07, 'sine', .5 * v, 330 + Math.random() * 200, i * .066 + Math.random() * .03); },
-    wake, get on() { return on; }, toggle() { on = !on; try { localStorage.ccMute = on ? '0' : '1'; } catch { } if (on) wake(); return on; },
+    wake, get level() { return vol; }, set level(v) { vol = v; if (out) out.gain.value = .22 * v; }, get on() { return on; }, toggle() { on = !on; try { localStorage.ccMute = on ? '0' : '1'; } catch { } if (on) wake(); return on; },
     tone, tick: () => tone(1500, .03, 'square', .16), jump: () => tone(300, .16, 'triangle', .6, 620), hit: () => tone(210, .28, 'sawtooth', .5, 50), out: () => tone(420, .6, 'triangle', .8, 60), dash: () => tone(180, .2, 'sawtooth', .35, 500), bump: j => tone(140 + j * 9, .16, 'square', .4, 60),
     coin: v => arp(v > 1 ? [880, 1174, 1568] : [880, 1318], .055, 'square'), land: k => arp([392, 523, 659, 784, 1046].slice(0, k + 1), .07), knife: () => arp([523, 784, 1046, 1318, 1568, 2093], .09, 'square'), beep: h => tone(h ? 1046 : 523, h ? .4 : .14, 'square', .5), win: () => arp([523, 659, 784, 1046, 784, 1046, 1318], .1), lose: () => arp([392, 349, 294], .16)
   };
