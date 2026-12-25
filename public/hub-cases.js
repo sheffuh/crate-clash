@@ -47,7 +47,7 @@ const LiveCases = (() => {
   const busy = i => now.find(o => o.pad === i);
   function choose(i) {
     const cases = [...CRATES.keys(), KNIFE_CASE.id, ...Items.cases.map(c => c.id)].sort((a, b) => Shop.price[a] - Shop.price[b]);
-    Hub.sheet('Open a case live', () => { const have = Shop.coins; return `<p class="fine">Everyone nearby sees what you get. You have ${num(have)} coins.</p><ul class="livepick">${cases.map(c => { const p = Shop.price[c]; return `<li><button data-hub="${typeof c === 'number' ? '#' + c : esc(c)}" style="--c:${kind(c)[2]}" ${have < p ? 'disabled' : ''}>${Shop.pic(c)}<b>${esc(Shop.title(c))}</b><span>${num(p)} coins</span></button></li>`; }).join('')}</ul><p class="fine">Need coins? Sell skins or finish challenges in the case shop. The odds are the same there.</p>`; },
+    Hub.sheet('Open a case live', () => { const have = Shop.coins; return `<p class="fine">Everyone nearby sees what you get. You have ${num(have)} coins.</p><ul class="livepick">${cases.map(c => { const p = Shop.price[c]; return `<li><button data-hub="${typeof c === 'number' ? '#' + c : esc(c)}" ${c === KNIFE_CASE.id ? 'class="vipcase" ' : ''}style="--c:${kind(c)[2]}" ${have < p ? 'disabled' : ''}>${Shop.pic(c)}<b>${esc(Shop.title(c))}</b><span>${num(p)} coins</span></button></li>`; }).join('')}</ul><p class="fine">Need coins? Sell skins or finish challenges in the case shop. The odds are the same there.</p>`; },
       id => { const c = id[0] === '#' ? +id.slice(1) : id; if (!kind(c)) return; look(); if (busy(i)) { i = [0, 1, 2, 3].find(k => !busy(k)); if (i === undefined) return toast('All four places are taken. Wait for one to finish.'); } Hub.sheet(null); open(c, i); });
   }
   function open(c, i) {

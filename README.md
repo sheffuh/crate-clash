@@ -47,15 +47,15 @@ There are 76 weapon skins, 20 of them knives. All but the five ruby knives are i
 
 Matches have better odds than the shop, and knives get likelier every round. A knife can bring someone back into a match without deciding it alone.
 
-The **Knife case** has its own odds. It is sold only in the shop and never turns up in a match:
+The **Knife case** is the exclusive one. It costs 1,500 coins, more than any other case, has its own odds, and never turns up in a match:
 
 | Inside | Chance |
 |---|---|
-| Gravel, the cheapest skin in the game | 90% |
-| One of the 15 regular knives | 9% |
-| A ruby knife: karambit, butterfly, bowie, dagger or bayonet | 1% |
+| Gravel, the cheapest skin in the game | 95% |
+| One of the 15 regular knives | 4.5% |
+| A ruby knife: karambit, butterfly, bowie, dagger or bayonet | 0.5% |
 
-Like every case, it costs more coins than its contents sell for on average (about 70% comes back), so opening it over and over doesn't make coins. Ruby knives are cut like red gemstones. They are for showing off, trading, wagers and the 1v1 arena, and casino and poker winnings are never paid in them.
+The other cases give back about 70% of their price on average when you sell what comes out. The Knife case gives back about 17%, so it is for collectors, not for making coins. Ruby knives are cut like red gemstones. They are for showing off, trading, wagers and the 1v1 arena, and casino and poker winnings are never paid in them.
 
 Skins you win are kept in your **inventory**. They don't carry over into the money of your next match.
 
