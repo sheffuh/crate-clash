@@ -1,0 +1,17 @@
+/* Practice range and 1v1 room (arena.js) */
+[data-ph=arena] #show,[data-ph=arena] #bag{display:none!important}
+#arena{position:fixed;inset:0;touch-action:none;cursor:crosshair}
+.artop{position:absolute;left:12px;top:10px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 140px)}
+.artop p{margin:0;display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 14px;background:#111416e0;border-radius:4px;font:700 20px/1 var(--head)}.artop span{font:600 14px var(--body);color:var(--soft)}
+.artop button{font-size:17px;background:#1c2124e6}.artop button:hover{background:var(--raise2)}
+.arwait{position:absolute;left:12px;top:64px;margin:0;display:flex;align-items:center;gap:12px;padding:6px 6px 6px 14px;background:#111416e0;border-radius:4px;font-weight:600}.arwait .go{background:var(--go);border-color:var(--go);color:var(--on-go)}
+.arclick{position:absolute;left:50%;top:62%;transform:translateX(-50%);display:grid;gap:3px;padding:14px 22px;background:#111416e0;border-radius:6px;text-align:center;color:var(--soft);font-size:15px;pointer-events:none;width:max-content;max-width:calc(100% - 32px)}.arclick b{font:700 28px/1.1 var(--head);color:var(--text)}
+#arena section{position:absolute;display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px;cursor:default;touch-action:auto}#arena section>*{margin:0;flex:none}
+.arduel{left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,calc(100% - 32px));max-height:calc(100% - 32px);overflow-y:auto}
+#arena .arbag{right:14px;top:64px;bottom:14px;width:min(400px,calc(100% - 28px))}
+#arena .arbag ul{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start;scrollbar-width:thin;touch-action:pan-y}
+.arbag li button{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 6px;padding:6px 8px;text-align:left;font-size:15px;border-bottom:3px solid var(--c)}.arbag li button[aria-pressed=true]{border-color:var(--go2);background:var(--raise2)}
+.arbag img{grid-column:1/-1;width:100%;height:auto;display:block}.arbag b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.arbag li span{color:var(--soft);font-size:13px;align-self:center}
+.arpad{position:absolute;right:14px;bottom:18px;display:grid;grid-template-columns:repeat(3,72px);gap:10px;align-items:end;justify-items:center}
+.arpad button{width:68px;height:68px;min-height:0;padding:0;border-radius:50%;font-size:17px;background:#1c2124c0;touch-action:none}.arpad [data-hold=fire]{width:92px;height:92px;grid-column:3;grid-row:2;justify-self:end;background:#ff5a4ed0;border-color:#ff8478;font-size:22px;color:#fff}.arpad [data-hold=jump]{grid-column:2;grid-row:2}.arpad [data-hold=aim]{grid-column:3;grid-row:1}.arpad [data-hold=swap]{grid-column:1;grid-row:1}.arpad [data-hold=load]{grid-column:2;grid-row:1}
+@media(max-width:640px){.artop{max-width:calc(100% - 78px)}.artop p{font-size:17px;padding:4px 10px}.artop button{font-size:15px;padding:4px 9px}#arena .arbag{top:114px}.arwait{top:auto;bottom:210px}.arpad{grid-template-columns:repeat(3,66px)}.arpad button{width:62px;height:62px;font-size:15px}.arpad [data-hold=fire]{width:84px;height:84px}}
