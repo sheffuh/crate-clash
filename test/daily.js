@@ -1,0 +1,17 @@
+/* the daily trivia with the real shop: node test/daily.js [folder for pictures] */
+const { open, page } = require('./run.js'), dir = process.argv[2]; let bad = 0; const ok = (v, t) => { console.log(v ? 'ok  ' : 'FAIL', t); if (!v) bad = 1; };
+(async () => {
+  const { b, c } = await open(), p = await page(c, 'A'), coins = () => p.evaluate(() => Shop.coins), shot = n => dir && p.screenshot({ path: `${dir}/${n}.png` });
+  const r = await p.evaluate(() => { const seen = new Set(), d0 = 20800; let wrong = 0, same = 0; for (let d = d0; d < d0 + 60; d++) { const q = Daily.questions(d); if (q.length !== 5 || q.some(x => !x || x.length !== 5)) wrong++; for (const x of q) { if (seen.has(x[0])) same++; seen.add(x[0]); } } return { wrong, same }; }); ok(!r.wrong && !r.same, 'five sound questions a day, no repeats in 60 days');
+  /* right: whether to answer correctly. Reads the answer from the bank by the question on screen */
+  const reply = async right => { const i = await p.evaluate(right => { const t = document.getElementById('dailyq').textContent, a = TRIVIA.quiz.find(q => q[0] === t)[1], l = [...document.querySelectorAll('[data-answer]')].map(b => b.lastChild.textContent === a); return l.indexOf(right); }, right); await p.keyboard.press('Digit' + (i + 1)); };
+  const c0 = await coins(); await shot('home'); await p.click('#panel [data-open=daily]'); await shot('question'); await reply(false); ok(/come back/.test(await p.textContent('#daily')), 'a miss shows the answer'); await shot('miss');
+  await p.click('[data-daily=next]'); for (let i = 0; i < 3; i++) { await reply(true); await p.click('[data-daily=next]'); } ok(/3 of 5 right/.test(await p.textContent('#daily')) && await coins() === c0, 'no coins before the end');
+  await p.reload(); await p.waitForTimeout(600); await p.click('#panel [data-open=daily]'); ok(/3 of 5 right/.test(await p.textContent('#daily')), 'a reload keeps the progress');
+  await reply(true); await p.click('[data-daily=next]'); await reply(true); ok(await coins() === c0 + 500, 'the missed question comes back, and the last right answer pays 500'); await p.click('[data-daily=next]'); await shot('done');
+  await p.click('[data-daily=shop]'); ok(await p.evaluate(() => document.getElementById('shop').open && !document.getElementById('daily').open), 'Open a case leads to the shop'); await p.keyboard.press('Escape');
+  await p.reload(); await p.waitForTimeout(600); await p.click('#panel [data-open=daily]'); ok(!await p.$('[data-answer]') && await coins() === c0 + 500, 'only once a day'); await p.keyboard.press('Escape'); await p.waitForTimeout(100); ok(await p.evaluate(() => !document.getElementById('panel').inert), 'Escape returns to the home screen');
+  await p.evaluate(() => { const d = JSON.parse(localStorage.ccDaily); d.day--; localStorage.ccDaily = JSON.stringify(d); }); await p.click('#panel [data-open=daily]'); ok(/0 of 5 right/.test(await p.textContent('#daily')), 'a new day brings new questions'); await p.keyboard.press('Escape');
+  await p.setViewportSize({ width: 390, height: 844 }); await shot('phone-home'); await p.click('#panel [data-open=daily]'); await shot('phone-question'); ok(await p.evaluate(() => { const d = document.getElementById('daily'); return d.scrollWidth <= d.clientWidth && d.scrollHeight <= d.clientHeight; }), 'fits a phone without scrolling');
+  await b.close(); process.exit(bad);
+})().catch(e => { console.log('FAIL', e.message); process.exit(1); });

@@ -7,7 +7,7 @@ const { open, page } = require('./run.js'); let bad = 0; const ok = (v, t) => { 
   await shot('front', 0, 33, 0, 0); await shot('hall', 0, 14, 0, -10); await shot('crash', -8, -3, -17, -3); await shot('roulette', 8, -3, 17, -3); await shot('wheel', 0, -9, 0, -17);
   for (const [id, x, z] of [['crash', -14.4, -3], ['roulette', 14.8, -3], ['wheel', 0, -14.8], ['blackjack', 0, 3.2]]) {
     await A.evaluate(([x, z]) => { const p = Hub.plots.casino; [Hub.me.x, Hub.me.z] = p.at(x, z); }, [x, z]); await ms(500); await A.keyboard.press('e'); await ms(500);
-    ok(await A.evaluate(id => Casino.open && document.querySelector('#casinotabs [aria-pressed=true]').dataset.tab === id, id), 'the ' + id + ' stand opens ' + id); ok(await B.evaluate(() => Hub.peers('cas').length === 1), 'the friend sees it'); await A.keyboard.press('Escape'); await ms(300);
+    ok(await A.evaluate(id => Casino.open && document.querySelector('#casinotabs [aria-pressed=true]').dataset.tab === id, id), 'the ' + id + ' stand opens ' + id); ok(await B.evaluate(() => Hub.peers('cas').length === 1), 'the friend sees it'); await A.keyboard.press('Escape'); await ms(900);
   }
   ok(await A.evaluate(() => Show.on && !Casino.open) && await B.evaluate(() => !Hub.peers('cas').length), 'closing goes back to the hub');
   await A.evaluate(() => { Shop.earn(5000); Casino.show('crash'); }); await A.click('[data-mode=coins]').catch(() => { }); await A.fill('#stakecoins', '4000'); await A.fill('#autoat', '1.2'); await A.click('[data-act=go]'); await A.evaluate(() => { const s = JSON.parse(localStorage.ccCasino); s.open.crash.end = 50; localStorage.ccCasino = JSON.stringify(s); }); await A.waitForSelector('.outcome.gain', { timeout: 9000 }); await ms(500);

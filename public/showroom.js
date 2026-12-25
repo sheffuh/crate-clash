@@ -156,7 +156,7 @@ const Show = window.Show = (() => {
   const root = document.createElement('div'); root.id = 'show'; root.hidden = true; document.body.insertBefore(root, $('tools'));
   function draw(force) {
     if (!on) return; const off = !!room && !room.connected(); down = off ? down || performance.now() : 0; $('wait').hidden = !(down && performance.now() - down > 1500); if (!$('wait').hidden) $('wait').textContent = 'Connection lost. Reconnecting...';
-    const s = [code, people.size, open, flex, touch, !!joining, me.hd && me.hd.id, Hub._.live.thing && Hub.text(Hub._.live.thing.label), Hub.mode && Hub.mode.hud && Hub.mode.hud(), Hub._.buttons.map(b => !b.show || b.show())].join(); if (!force && s === sig) return; sig = s; $('panel').hidden = $('hud').hidden = $('quit').hidden = true; document.body.dataset.ph = 'show'; root.hidden = false;
+    const s = [code, people.size, open, flex, touch, !!joining, me.hd && me.hd.id, Hub._.live.thing && Hub.text(Hub._.live.thing.label), Hub.mode && Hub.mode.hud && Hub.mode.hud(), Hub._.buttons.map(b => (!b.show || b.show()) && Hub.text(b.label))].join(); if (!force && s === sig) return; sig = s; $('panel').hidden = $('hud').hidden = $('quit').hidden = true; document.body.dataset.ph = 'show'; root.hidden = false;
     const old = $('showbag'), top = old ? old.scrollTop : 0, act = root.contains(document.activeElement) && document.activeElement.dataset, focus = act && [act.show, act.id], n = people.size + 1, st = shown().map(d => d.id), M = Hub.mode, H = Hub._.live.sheet, U = Hub._.live.thing, oldS = $('hubsheet'), topS = oldS ? oldS.scrollTop : 0;
     root.innerHTML = `<div class="showtop"><p>${code ? `Lobby <span class="code">${esc(code)}</span>` : 'Skin lobby'}<span>${joining ? 'Connecting...' : code ? n + ' of ' + STANDS.length + ' here' : 'Only you'}</span></p>${M ? '' : `<button data-show="map">Map</button>${code ? '<button data-show="copy" aria-label="Copy invite link"><span class="long">Copy invite link</span><span class="short">Invite</span></button>' : ''}<button data-show="leave">Leave</button>`}</div>
     ${H ? `<section id="hubsheet" class="hubsheet" aria-label="${esc(H.title)}"><header><h2>${esc(H.title)}</h2><button data-show="shut">Close</button></header>${Hub.text(H.html) || ''}</section>` : ''}${M && M.hud ? `<div class="hubhud">${M.hud()}</div>` : ''}
@@ -199,7 +199,7 @@ const Show = window.Show = (() => {
   if (/^[A-Z]{4}$/.test(back)) { const t = setInterval(() => { if (netState === 'wait') return; clearInterval(t); if (netState === 'on' && !G.g && !G.joining && !on) go(back); }, 100); setTimeout(() => clearInterval(t), 8000); }
   /* skins came or went while the lobby was open, as in a trade */
   function refresh() { if (!on) return; readBag(); me.dk = shown(); if (!me.hd || !bag.some(d => d.id === me.hd.id)) held = me.hd = me.hd ? shown()[0] || null : null; push(true); draw(true); }
-  return { onLeave: Hub.onLeave, adopt, go, paint, refresh, ui: draw, leave: out, get on() { return on; }, get state() { return { room, code, slot, me, people, bag }; } };
+  return { onLeave: Hub.onLeave, adopt, go, paint, refresh, ui: draw, leave: out, get on() { return on; }, get state() { return { code, room, slot, me, people, bag }; } };
 })();
 
 /* while the lobby is open it draws and handles the screen in place of the menus */

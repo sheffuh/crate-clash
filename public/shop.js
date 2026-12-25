@@ -1,5 +1,5 @@
 /* Crate Clash case shop: open cases outside matches with coins. Load last, after inventory.js.
-   Coins come only from selling skins and from challenges. They never touch the money that decides a match.
+   Coins come only from selling skins, from challenges and from the daily trivia (daily.js, through Shop.earn). They never touch the money that decides a match.
    Skins live in Inventory (inventory.js); coins, counters and claimed challenges live here, in localStorage.ccShop.
    Nothing in here is sent to a room. */
 'use strict';
@@ -7,12 +7,15 @@ const Shop = (() => {
   /* ---------- odds and prices ---------- */
   /* chance of each rarity in a shop case. Every rarity above Mil-spec is rarer than in any match */
   const HARD = [.745, .18, .056, .015, .004];
-  const RATE = 10, BACK = .7, WELCOME = 300; /* coins for one dollar of skin, share of a case's price its skins sell for on average, coins to start with */
+  const RATE = 10, BACK = .7, WELCOME = 400; /* coins for one dollar of skin, share of a case's price its skins sell for on average, coins to start with */
   /* roll() decides the rarity from its first numbers, so hand it ones that land on k; skin, wear and value stay its own business */
   function pull(c, k, r) { let n = 0, q = 0; for (let i = 0; i < k; i++) q += ODDS[i] || 0; q += (ODDS[k] || 0) / 2; return roll(() => (n++, n === 1 ? 0 : n === 2 && k !== KNIFE ? q : r()), c, k === KNIFE ? 1 : 0); }
-  function open1(c, r = Math.random) { let q = r(), k = 0; while (k < 4 && q >= HARD[k]) q -= HARD[k++]; return pull(c, k, r); }
+  function open1(c, r = Math.random) { let q = r(), k = 0; while (k < 4 && q >= HARD[k]) q -= HARD[k++]; if (typeof c === 'string') return Items.roll(Items.caseOf(c), k, r); const d = pull(c, k, r), s = SKINS[d.s]; return { ...d, key: s[0] + '/' + s[1] }; }
   const mean = CRATES.map((_, c) => HARD.reduce((s, p, k) => { const r = rng(hash(c, k, 5)); let t = 0; for (let i = 0; i < 300; i++) t += pull(c, k, r).v; return s + p * t / 300; }, 0));
   const price = mean.map(v => Math.round(v * RATE / BACK / 5) * 5);
+  /* a case is a number for weapon cases and an id for the hub cases in items.js, which cost what their contents earn back in the same way */
+  for (const c of Items.cases) price[c.id] = Math.round(HARD.reduce((s, p, k) => { while (k > 0 && !c.pool[k].length) k--; return s + p * c.pool[k].reduce((t, q) => t + Items.of(q).v, 0) / c.pool[k].length; }, 0) * RATE / BACK / 5) * 5;
+  const hub = c => typeof c === 'string' ? Items.caseOf(c) : null, title = c => (hub(c) || { name: CRATES[c] && CRATES[c][0] }).name + ' case', rare = d => Items.of(d.key) ? Items.RARE[d.k] : RAR[d.k][0], nameOf = d => Items.look(d).name, about = d => d.w == null ? rare(d) : WEAR[d.w][0] + ' ' + rare(d).toLowerCase();
   const worth = v => Math.max(1, Math.round(v * RATE));
   const inMatch = (() => { const k = knifeChance(2, 5, 4); return [...ODDS.map(o => o * (1 - k)), k]; })(); /* halfway through a four-player match */
   const pct = p => (p * 100).toFixed(p < .01 ? 2 : 1).replace(/\.?0+$/, '') + '%', num = n => n.toLocaleString('en-US');
@@ -60,31 +63,30 @@ const Shop = (() => {
     try { for (const k of CRATES) { const land = gl.width > gl.height; Object.assign(c, { eye: [1.5, 1.95, 4.2], at: [0, .42, 0], need: 0, base: land ? .42 : .42 * gl.height / gl.width, top: '#262c30', bot: '#262c30', rays: 0, ox: 0, oy: 0, dim: 1 }); Gfx.setCam(); crate(0, 0, 0, k[2], 0, 0, 0, 1, '', k); Gfx.flush(0); const o = document.createElement('canvas'); o.width = 360; o.height = 240; const s = Math.min(gl.width, gl.height), h = s * 2 / 3; o.getContext('2d').drawImage(gl, (gl.width - s) / 2, (gl.height - h) / 2, s, h, 0, 0, 360, 240); art.push(o.toDataURL('image/jpeg', .9)); } }
     catch (e) { console.error(e); } Object.assign(c, old); return art;
   }
-  const pic = c => art && art[c] ? `<img class="case" alt="" src="${art[c]}">` : `<span class="case" style="background:${CRATES[c][2]}"></span>`;
-  const gun = (s, k) => `<span class="gun" style="--c:${RAR[k][1]}"><img alt="" src="${iconURL(s)}"></span>`;
-  const find = it => SKINS.findIndex(s => s[0] + '/' + s[1] === it.key);
-  const mine = () => Inventory.all().map(it => ({ ...it, s: find(it) })).filter(it => it.s >= 0).sort((a, b) => b.v - a.v);
+  const pic = c => hub(c) ? `<img class="case" alt="" src="${Items.caseIcon(c)}">` : art && art[c] ? `<img class="case" alt="" src="${art[c]}">` : `<span class="case" style="background:${CRATES[c][2]}"></span>`;
+  const gun = d => { const q = Items.look(d); return `<span class="gun${Items.of(d.key) ? ' photo' : ''}" style="--c:${q.colour}"><img alt="" src="${q.img}"></span>`; };
+  const mine = () => Inventory.all().filter(it => it.s >= 0 || Items.of(it.key));
   function casesHTML() {
-    return `<ul class="cases">${CRATES.map((k, c) => `<li><button data-case="${c}">${pic(c)}<b>${k[0]} case</b>${amount(price[c])}</button></li>`).join('')}</ul>`;
+    return `<ul class="cases">${CRATES.map((k, c) => `<li><button data-case="${c}">${pic(c)}<b>${k[0]} case</b>${amount(price[c])}</button></li>`).join('')}</ul>${Items.cases.length ? `<h3>For the central hub</h3><p class="lead">These never turn up in a match.</p><ul class="cases">${Items.cases.map(c => `<li><button data-case="${c.id}">${pic(c.id)}<b>${title(c.id)}</b>${amount(price[c.id])}</button></li>`).join('')}</ul>` : ''}`;
   }
   function caseHTML() {
-    const c = sel, p = price[c], short = p - S.coins;
-    return `<button class="back" data-shop="cases">All cases</button><div class="one"><div>${pic(c)}<h2>${CRATES[c][0]} case</h2>
-    <button class="big" data-shop="open" ${short > 0 ? 'disabled' : ''}>Open for ${num(p)} coins</button>${short > 0 ? `<p class="fine">You need ${num(short)} more coins. Sell a skin or finish a challenge.</p>` : ''}
-    <table><thead><tr><th>Rarity</th><th>This case</th><th>In a match</th></tr></thead><tbody>${RAR.map((r, k) => `<tr style="--c:${r[1]}"><th>${r[0]}</th><td>${pct(HARD[k])}</td><td>${pct(inMatch[k])}</td></tr>`).join('')}</tbody></table><p class="fine">Good skins are rarer here than in a match. The match column is halfway through a four-player match.</p></div>
-    <div><h3>What can be inside</h3><ul class="inside">${POOLS[c].flatMap((l, k) => l.map(s => [s, k])).reverse().map(([s, k]) => `<li>${gun(s, k)}<b>${esc(SKINS[s][1])}</b><small>${RAR[k][0]}</small></li>`).join('')}</ul></div></div>`;
+    const c = sel, p = price[c], short = p - S.coins, h = hub(c), own = h && new Set(Inventory.all().map(q => q.key)), odds = h ? RAR.map((_, k) => h.pool[k].length ? HARD[k] + (k < 4 && !h.pool[k + 1].length ? HARD[k + 1] : 0) : 0) : HARD;
+    return `<button class="back" data-shop="cases">All cases</button><div class="one"><div>${pic(c)}<h2>${title(c)}</h2>${h ? `<p class="lead">${h.blurb}</p>` : ''}
+    <button class="big" data-shop="open" ${short > 0 ? 'disabled' : ''}>Open for ${num(p)} coins</button>${short > 0 ? `<p class="fine">You need ${num(short)} more coins. Sell a skin, finish a challenge or play the daily trivia.</p>` : ''}
+    <table><thead><tr><th>Rarity</th><th>This case</th>${h ? '' : '<th>In a match</th>'}</tr></thead><tbody>${RAR.map((r, k) => odds[k] ? `<tr style="--c:${r[1]}"><th>${h ? Items.RARE[k] : r[0]}</th><td>${pct(odds[k])}</td>${h ? '' : `<td>${pct(inMatch[k])}</td>`}</tr>` : '').join('')}</tbody></table>${h ? '' : '<p class="fine">Good skins are rarer here than in a match. The match column is halfway through a four-player match.</p>'}</div>
+    <div><h3>What can be inside</h3><ul class="inside">${(h ? h.pool.flat().map(key => Items.of(key)) : POOLS[c].flatMap((l, k) => l.map(s => ({ key: SKINS[s][0] + '/' + SKINS[s][1], k })))).reverse().map(d => `<li>${gun(d)}<b>${esc(nameOf(d))}</b><small>${rare(d)}${h ? ', ' + usd(d.v) + (own.has(d.key) ? ', owned' : '') : ''}</small></li>`).join('')}</ul></div></div>`;
   }
-  function spinHTML() { return `<div class="spin"><h2>${CRATES[busy.c][0]} case</h2><div class="reel"><div class="strip">${busy.L.map(d => gun(d.s, d.k)).join('')}</div></div><button data-shop="skip">Skip</button></div>`; }
+  function spinHTML() { return `<div class="spin"><h2>${title(busy.c)}</h2><div class="reel"><div class="strip">${busy.L.map(gun).join('')}</div></div><button data-shop="skip">Skip</button></div>`; }
   function wonHTML() {
-    const { d, id, c } = got, s = SKINS[d.s], left = Inventory.all().some(it => it.id === id), p = price[c];
-    return `<div class="won" style="--c:${RAR[d.k][1]}">${gun(d.s, d.k)}<h2>${esc(s[1])}</h2><p>${WEAR[d.w][0]} ${RAR[d.k][0].toLowerCase()}, worth ${usd(d.v)}</p><p class="lead">${left ? 'It is in your inventory.' : 'Sold for ' + num(worth(d.v)) + ' coins.'}</p>
+    const { d, id, c } = got, left = Inventory.all().some(it => it.id === id), p = price[c];
+    return `<div class="won" style="--c:${RAR[d.k][1]}">${gun(d)}<h2>${esc(nameOf(d))}</h2><p>${about(d)}, worth ${usd(d.v)}</p><p class="lead">${left ? 'It is in your inventory.' + (hub(c) ? ' Use it in the central hub.' : '') : 'Sold for ' + num(worth(d.v)) + ' coins.'}</p>
     <div class="acts"><button class="big" data-shop="open" ${S.coins < p ? 'disabled' : ''}>Open another for ${num(p)}</button>${left ? `<button class="big alt" data-sell="${esc(id)}">Sell for ${num(worth(d.v))}</button>` : ''}<button class="big alt" data-shop="cases">Done</button></div></div>`;
   }
   function sellHTML() {
-    const l = mine(); if (!l.length) return `<p class="none">You have no skins to sell yet. Win a minigame round in a match and every skin in that pot is yours to keep or sell.</p>`;
-    const low = l.filter(it => it.k === 0), sum = low.reduce((t, it) => t + worth(it.v), 0);
-    return `<p class="lead">Selling removes a skin from your inventory for good. Each dollar of value pays ${RATE} coins.</p>${low.length > 1 ? `<button data-shop="low">${sure === 'low' ? 'Press again to sell all ' + low.length : `Sell all ${low.length} Mil-spec skins for ${num(sum)} coins`}</button>` : ''}
-    <ul class="sell">${l.slice(0, 200).map(it => `<li>${gun(it.s, it.k)}<span><b>${esc(SKINS[it.s][1])}</b><small>${WEAR[it.w][0]} ${RAR[it.k][0].toLowerCase()}, ${usd(it.v)}</small></span><button data-sell="${esc(it.id)}" aria-label="Sell ${esc(SKINS[it.s][1])} for ${num(worth(it.v))} coins">${sure === String(it.id) ? 'Really sell?' : 'Sell for ' + num(worth(it.v))}</button></li>`).join('')}</ul>${l.length > 200 ? `<p class="fine">Showing your 200 most valuable skins of ${num(l.length)}.</p>` : ''}`;
+    const l = mine(); if (!l.length) return `<p class="none">You have nothing to sell yet. Win a minigame round in a match and every skin in that pot is yours to keep or sell.</p>`;
+    const low = l.filter(it => it.k === 0 && it.s >= 0), sum = low.reduce((t, it) => t + worth(it.v), 0);
+    return `<p class="lead">Selling removes an item from your inventory for good. Each dollar of value pays ${RATE} coins.</p>${low.length > 1 ? `<button data-shop="low">${sure === 'low' ? 'Press again to sell all ' + low.length : `Sell all ${low.length} Mil-spec skins for ${num(sum)} coins`}</button>` : ''}
+    <ul class="sell">${l.slice(0, 200).map(it => `<li>${gun(it)}<span><b>${esc(nameOf(it))}</b><small>${about(it)}, ${usd(it.v)}</small></span><button data-sell="${esc(it.id)}" aria-label="Sell ${esc(nameOf(it))} for ${num(worth(it.v))} coins">${sure === String(it.id) ? 'Really sell?' : 'Sell for ' + num(worth(it.v))}</button></li>`).join('')}</ul>${l.length > 200 ? `<p class="fine">Showing your 200 most valuable items of ${num(l.length)}.</p>` : ''}`;
   }
   function chalHTML() {
     const row = x => { const h = have(x), ok = done(x), paid = S.got.includes(x[0]), t = x[3] === 'cash' ? `$${h} of $${x[2]}` : `${h} of ${x[2]}`; return `<li class="${paid ? 'paid' : ''}"><span><b>${x[4]}</b><span class="bar"><i style="width:${h / x[2] * 100}%"></i></span><small>${t}</small></span>${paid ? '<em>Collected</em>' : ok ? `<button class="big" data-claim="${x[0]}">Collect ${num(x[1])}</button>` : amount(x[1])}</li>`; };
@@ -92,7 +94,7 @@ const Shop = (() => {
   }
   function draw(keep) {
     load(); const top = keep ? box.scrollTop : 0, act = box.contains(document.activeElement) && document.activeElement, ds = act && act.dataset, q = ds && ['tab', 'case', 'sell', 'claim', 'shop'].filter(k => ds[k]).map(k => `[data-${k}="${CSS.escape(ds[k])}"]`)[0], n = ready();
-    const tabs = [['cases', 'Cases'], ['sell', 'Sell skins'], ['chal', 'Challenges' + (n ? ` (${n})` : '')]];
+    const tabs = [['cases', 'Cases'], ['sell', 'Sell'], ['chal', 'Challenges' + (n ? ` (${n})` : '')]];
     box.innerHTML = `<header><h1>Case shop</h1>${amount(S.coins)}<button data-shop="close" ${busy ? 'disabled' : ''}>Close</button></header>
     ${busy || got ? '' : `<div class="seg" role="group" aria-label="Shop section">${tabs.map(([k, l]) => `<button data-tab="${k}" aria-pressed="${tab === k || tab === 'one' && k === 'cases'}">${l}</button>`).join('')}</div>`}
     <section>${busy ? spinHTML() : got ? wonHTML() : { cases: casesHTML, one: caseHTML, sell: sellHTML, chal: chalHTML }[tab]()}</section>${kept ? '' : '<p class="fine">This browser is not saving data, so coins last only until you close the page.</p>'}`;
@@ -100,15 +102,21 @@ const Shop = (() => {
   }
   /* not a modal dialog, because those would cover the game's own notices */
   const behind = on => { for (const id of ['panel', 'tools', 'hud']) $(id).inert = on; };
-  function show() { if (G.g || box.open) return; photos(); tab = 'cases'; got = null; sure = ''; behind(true); box.show(); draw(); }
+  /* c: a case to open the shop at */
+  function show(c) { if (G.g || box.open) return; photos(); tab = c === undefined ? 'cases' : (sel = c, 'one'); got = null; sure = ''; behind(true); box.show(); draw(); }
   function close() { if (busy) finishSpin(); got = null; box.close(); }
 
   /* ---------- buying: the coins go and the skin is saved before the reel moves, so closing the page loses nothing ---------- */
+  /* pays for a case and saves what was in it. Returns { c, d, id } or null. Also for openings outside this screen */
+  function take(c) {
+    load(); if (!(S.coins >= price[c])) return null;
+    const d = open1(c); S.coins -= price[c]; S.n.open++; save(); const it = Inventory.add({ key: d.key, k: d.k, w: d.w, v: d.v }, 'shop');
+    if (!it) { S.coins += price[c]; S.n.open--; save(); toast('Your inventory could not save it, so your coins are back'); return null; }
+    return { c, d, id: it.id };
+  }
   function buy() {
-    if (busy) return; const c = sel; load(); if (S.coins < price[c]) return draw(true);
-    const d = open1(c), s = SKINS[d.s]; S.coins -= price[c]; S.n.open++; save(); const it = Inventory.add({ key: s[0] + '/' + s[1], k: d.k, w: d.w, v: d.v }, 'shop');
-    if (!it) { S.coins += price[c]; S.n.open--; save(); toast('Your inventory could not save the skin, so your coins are back'); return draw(true); }
-    const L = [...Array(46)].map(() => open1(c)); L[40] = d; got = null; busy = { c, d, id: it.id, L, t: performance.now(), off: (Math.random() - .5) * .7, n: -1 }; draw(); requestAnimationFrame(spin);
+    if (busy) return; const q = take(sel), c = sel; if (!q) return draw(true); const d = q.d;
+    const L = [...Array(46)].map(() => open1(c)); L[40] = d; got = null; busy = { ...q, L, t: performance.now(), off: (Math.random() - .5) * .7, n: -1 }; draw(); requestAnimationFrame(spin);
   }
   function spin() {
     if (!busy) return; const b = busy, st = box.querySelector('.strip'), u = clamp((performance.now() - b.t) / (calm.matches ? 300 : 5600), 0, 1), pos = 2 + (38 + b.off) * (1 - Math.pow(1 - u, 4)), w = st && st.children[0].offsetWidth + 6;
@@ -118,13 +126,16 @@ const Shop = (() => {
   function finishSpin() { const b = busy; busy = null; got = b; clearTimeout(b.end); Snd.land(b.d.k); if (b.d.k === KNIFE) Snd.knife(); if (b.d.k >= 3) buzz(150); }
   function sell(id) { const it = Inventory.remove(id); if (!it) return 0; const n = worth(it.v); load(); S.coins += n; save(); return n; }
 
+  /* coins from outside the shop, such as the daily trivia */
+  function earn(n) { load(); S.coins += Math.max(0, Math.floor(n) || 0); save(); if (box.open && !busy) draw(true); return S.coins; }
+
   let sureT = 0; const ask = k => { sure = k; clearTimeout(sureT); sureT = setTimeout(() => { if (sure === k) { sure = ''; if (box.open && !busy) draw(true); } }, 3000); draw(true); };
   box.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset, was = sure; if (d.shop !== 'low' && !d.sell) sure = '';
-    if (d.tab) { tab = d.tab; draw(); } else if (d.case) { sel = +d.case; tab = 'one'; draw(); }
+    if (d.tab) { tab = d.tab; draw(); } else if (d.case) { sel = Items.caseOf(d.case) ? d.case : +d.case; tab = 'one'; draw(); }
     else if (d.sell) { const it = mine().find(x => String(x.id) === d.sell); if (it && it.k >= 3 && was !== d.sell) return got ? (sure = d.sell, b.textContent = 'Really sell?') : ask(d.sell); sure = ''; if (sell(it ? it.id : d.sell)) Snd.coin(1); draw(true); }
     else if (d.claim) { load(); const x = list().find(q => q[0] === d.claim); if (x && done(x) && !S.got.includes(x[0])) { S.got.push(x[0]); S.coins += x[1]; save(); Snd.coin(2); } draw(true); }
-    else if (d.shop === 'low') { if (was !== 'low') return ask('low'); sure = ''; let n = 0; for (const it of mine()) if (it.k === 0) n += sell(it.id); if (n) { Snd.coin(2); toast('Sold for ' + num(n) + ' coins'); } draw(true); }
+    else if (d.shop === 'low') { if (was !== 'low') return ask('low'); sure = ''; let n = 0; for (const it of mine()) if (it.k === 0 && it.s >= 0) n += sell(it.id); if (n) { Snd.coin(2); toast('Sold for ' + num(n) + ' coins'); } draw(true); }
     else if (d.shop === 'open') buy(); else if (d.shop === 'skip') { if (busy) { finishSpin(); draw(); } } else if (d.shop === 'cases') { got = null; tab = 'cases'; draw(); } else if (d.shop === 'close') close();
   });
   addEventListener('keydown', e => { if (e.key !== 'Escape' || !box.open) return; if (busy) { finishSpin(); draw(); } else close(); });
@@ -136,9 +147,9 @@ const Shop = (() => {
   render = (f => ms => { if (!box.open) f(ms); })(render);
   document.addEventListener('click', e => { if (e.target.closest('[data-open=shop]')) show(); });
   load(); if (!G.g) ui(true);
-  /* for the hub. earn(n) adds coins; spend(n) takes them and says whether there were enough; buyCase(c) pays for one case and
-     saves what was in it, returning { d: the skin, id: its place in the inventory }, or null */
-  const earn = n => { load(); S.coins += Math.max(0, Math.floor(n) || 0); save(); return S.coins; }, spend = n => { n = Math.ceil(n); load(); if (!(n >= 0) || S.coins < n) return false; S.coins -= n; save(); return true; };
-  function buyCase(c) { if (!CRATES[c] || !spend(price[c])) return null; const d = open1(c), s = SKINS[d.s], it = Inventory.add({ key: s[0] + '/' + s[1], k: d.k, w: d.w, v: d.v }, 'shop'); if (!it) { earn(price[c]); return null; } load(); S.n.open++; save(); return { d, id: it.id }; }
-  return { show, get coins() { return load().coins; }, worth, price, HARD, open1, earn, spend, buyCase };
+  /* for the hub. earn(n) adds coins; spend(n) takes them and says whether there were enough; buyCase(c) pays for one case, a number for weapon
+      cases or the id of a hub case, and saves what was in it, returning { c, d: the item, id: its place in the inventory }, or null */
+  const spend = n => { n = Math.ceil(n); load(); if (!(n >= 0) || S.coins < n) return false; S.coins -= n; save(); return true; };
+  const buyCase = take;
+  return { show, pic: c => (photos(), pic(c)), get coins() { return load().coins; }, worth, price, HARD, open1, take, title, earn, spend, buyCase };
 })();
