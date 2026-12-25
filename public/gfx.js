@@ -87,6 +87,7 @@ void main(){ float k=smoothstep(-.7,1.,u.y); vec3 c=mix(bot,top,k); vec2 q=vec2(
     for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); }
     return { p, u };
   }
+  const raw = {}; /* the points of every shape, for fuse() */
   function addMesh(name, v) {
     const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
     const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
@@ -95,7 +96,7 @@ void main(){ float k=smoothstep(-.7,1.,u.y); vec3 c=mix(bot,top,k); vec2 q=vec2(
     const ib = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ib);
     for (let i = 0; i < 5; i++) { gl.enableVertexAttribArray(2 + i); gl.vertexAttribPointer(2 + i, 4, gl.FLOAT, false, FL * 4, i * 16); gl.vertexAttribDivisor(2 + i, 1); }
     let size = 0; for (let i = 0; i < v.length; i++) if (i % 6 < 3) size = Math.max(size, Math.abs(v[i]) * 2);
-    meshes[name] = { size, vao, ib, n: v.length / 6, d: new Float32Array(FL * 32), c: 0, g: new Float32Array(FL * 16), gc: 0, f: new Float32Array(FL * 8), fc: 0 };
+    raw[name] = v; v.size = size; meshes[name] = { size, vao, ib, n: v.length / 6, d: new Float32Array(FL * 32), c: 0, g: new Float32Array(FL * 16), gc: 0, f: new Float32Array(FL * 8), fc: 0 };
   }
   /* parametric surface -> triangles with normals from fn(u,v) => [pos, nor] */
   function surf(nu, nv, fn, out) {
@@ -168,7 +169,24 @@ void main(){ float k=smoothstep(-.7,1.,u.y); vec3 c=mix(bot,top,k); vec2 q=vec2(
   /* bake(f) keeps everything f draws, so that batch() can add it to later frames without working it out again.
      far: things too far away to need a shadow */
   let rec = null, far = false; const into = (name, w) => { if (!rec) return meshes[name]; let m = rec[name]; if (!m) m = rec[name] = { d: new Float32Array(FL * 8), c: 0, g: new Float32Array(FL * 4), gc: 0 }; return m; };
-  function bake(f) { rec = {}; try { f(); } finally { const r = rec; rec = null; for (const k in r) { r[k].d = r[k].d.slice(0, r[k].c * FL); r[k].g = r[k].g.slice(0, r[k].gc * FL); } return r; } }
+  function bake(f) { const was = rec; let r; rec = {}; try { f(); } finally { r = rec; rec = was; for (const k in r) { r[k].d = r[k].d.slice(0, r[k].c * FL); r[k].g = r[k].g.slice(0, r[k].gc * FL); } return r; } }
+  /* fuse(f) turns everything f draws, for things that never move against each other, into one shape per colour: [{ m shape, c colour, e glow }].
+     Draw each with one matrix. The same parts in other colours share their shapes */
+  const fused = new Map();
+  function fuse(f) {
+    const r = bake(f), by = new Map(); for (const k in r) for (let i = 0; i < r[k].c; i++) { const d = r[k].d.subarray(i * FL, i * FL + FL), c = [...d.subarray(16)].join(); if (!by.has(c)) by.set(c, []); by.get(c).push([k, d]); }
+    return [...by].map(([c, l]) => {
+      const id = l.map(([k, d]) => k + [...d.subarray(0, 16)].map(v => v.toFixed(3))).join('|'), q = c.split(',').map(Number); let m = fused.get(id);
+      if (!m) {
+        const make = (far, tiny) => { const o = []; for (const [k, d] of l) {
+          const S = [0, 4, 8].map(j => d[j] * d[j] + d[j + 1] * d[j + 1] + d[j + 2] * d[j + 2]), big = Math.sqrt(Math.max(...S)) * raw[k].size; if (far && big < tiny) continue; const v = (far || big < .6) && raw[k + '-'] || raw[k];
+          for (let i = 0; i < v.length; i += 6) { const n = [0, 1, 2].map(j => d[j] * v[i + 3] / S[0] + d[j + 4] * v[i + 4] / S[1] + d[j + 8] * v[i + 5] / S[2]), z = Math.hypot(...n) || 1; for (let j = 0; j < 3; j++) o.push(d[j] * v[i] + d[j + 4] * v[i + 1] + d[j + 8] * v[i + 2] + d[j + 12]); for (const x of n) o.push(x / z); }
+        } return o; };
+        const v = make(false); let size = 0; for (let i = 0; i < v.length; i++) if (i % 6 < 3) size = Math.max(size, Math.abs(v[i]) * 2); v.low = make(true, size * .05); m = 'fused' + fused.size; fused.set(id, m); mesh(m, v);
+      }
+      return { m, c: q.slice(0, 3), e: q[3] };
+    });
+  }
   function add(m, key, cnt, src, n) { if (!n) return; const i = m[cnt] * FL; let d = m[key]; if (i + n * FL > d.length) { const q = new Float32Array(Math.max(d.length * 2, i + n * FL)); q.set(d); d = m[key] = q; } d.set(src, i); m[cnt] += n; }
   function batch(b, away = far) {
     if (!ok || !b) return; const key = away ? 'f' : 'd', cnt = away ? 'fc' : 'c';
@@ -220,7 +238,7 @@ void main(){ float k=smoothstep(-.7,1.,u.y); vec3 c=mix(bot,top,k); vec2 q=vec2(
     gl.depthMask(true); gl.disable(gl.BLEND);
     for (const k in meshes) meshes[k].c = meshes[k].gc = meshes[k].fc = 0; for (const l of layers) l.clear();
   }
-  return { layer(l) { layers.push(l); if (ok) l.setup(gl, prog); }, mesh, loft, get ok() { return ok; }, init, resize, draw, glow, bake, batch, get far() { return far; }, set far(v) { far = v; }, flush, setCam, project, cam, get w() { return W; }, get h() { return H; } };
+  return { layer(l) { layers.push(l); if (ok) l.setup(gl, prog); }, mesh, loft, get ok() { return ok; }, init, resize, draw, glow, bake, fuse, batch, get far() { return far; }, set far(v) { far = v; }, flush, setCam, project, cam, get w() { return W; }, get h() { return H; } };
 })();
 const T = Mat.trs;
 
