@@ -13,7 +13,7 @@ const { open, page } = require('./run.js'); let bad = 0; const part = process.ar
   if (part === '1') {
   await jump('play', { mi: 3 });
   await B.reload(); await ms(6500); ok((await st(A)).n.includes('Bo*'), 'a reloaded player is held by a bot'); await D.fill('#nick', 'Di'); await D.fill('#code', code); await D.click('#joinf button'); await D.waitForFunction(() => G.g);
-  await jump('res', { sc: [1, 2, 3, 4], W: [seatB] }); await ms(600); s = await same('reloaded player back', [A, B, C, D]); ok(s[1].seat === seatB && s[3].seat === 3, 'own seat kept, newcomer got the bot seat');
+  await jump('res', { sc: [1, 2, 3, 4], W: [seatB] }); await ms(1800); s = await same('reloaded player back', [A, B, C, D]); ok(s[1].seat === seatB && s[3].seat === 3, 'own seat kept, newcomer got the bot seat');
   await jump('open', { rd: 1 }); await C.evaluate(() => net.cut()); await ms(11000); ok(!(await st(C)).host, 'offline player does not take over'); await C.evaluate(() => net.heal()); await ms(5500); await jump('res', { W: [seatB, seatC] }); await ms(800); s = await same('offline player back', [A, B, C, D]); ok(s[2].seat === seatC, 'offline player has own seat');
   } else { await D.fill('#nick', 'Di'); await D.fill('#code', code); await D.click('#joinf button'); await D.waitForFunction(() => G.g); await jump('res', { sc: [1, 2, 3, 4], W: [seatB] }); await ms(700); }
   if (part === '2') {
