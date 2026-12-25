@@ -1,6 +1,6 @@
 /* node test/speed.js [draw|crowd|load|net]: how heavy the game is, in counts that do not depend on this computer. Run it alone.
    draw  the hub with ten people: triangles, draw calls and data sent to the graphics card per frame, and the page's own work
-   crowd only the last part of draw: ten people at the garage, on foot, dressed up and on the heaviest rides, then forty. About a minute. FOOT=1 leaves out the rides
+   crowd only the last part of draw: ten people at the garage, on foot, dressed up and on the heaviest rides, then forty. About a minute. FOOT=1 leaves out the rides and the forty
    load  the size of the page, and how long it takes to open on a slow phone connection
    net   what ten people cost the server: traffic, processor and memory
    A number after a dash is over its limit in LIMITS. There is no graphics card here, so frames per second are not measured. */
@@ -59,7 +59,7 @@ async function draw() {
   const K = extra.keep, share = o => Promise.all(bots.map(q => q.set(o))); if (K.pet) { await share({ xpt: K.pet.k }); await wait(400); await time('with pets'); }
   for (const r of extra.list.filter(r => r.group === 'ride')) { await share({ xride: r.k, xpt: K.pet ? K.pet.k : null }); await wait(400); await time('all on ' + r.k.split('/')[1] + (K.pet ? ' and pets' : '')); if (process.env.SHOTS) await A.screenshot({ path: process.env.SHOTS + '/speed-' + r.type + '.png' }); }
   /* a full public hub: copies of the nine others, half of them on rides */
-  await A.evaluate(() => { const P = Show.state.people, l = [...P]; for (let i = 0; i < 30; i++) { const [k, a] = l[i % l.length], c = { ...a, id: 'copy' + i, c: i % 10, h: i % 7, sh: { ...a.sh } }; if (i % 2) delete c.sh.ride; P.set('copy' + i, c); } }); await time('forty people, half on rides');
+  await A.evaluate(() => { const P = Show.state.people, l = [...P]; for (let i = 0; i < 30; i++) { const [k, a] = l[i % l.length], c = { ...a, id: 'copy' + i, c: i % 10, sh: { ...a.sh } }; if (i % 2) delete c.sh.ride; P.set('copy' + i, c); } }); await time('forty people, half on rides');
   await b.close();
 }
 
