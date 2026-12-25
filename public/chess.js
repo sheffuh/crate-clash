@@ -131,7 +131,7 @@ if (typeof Hub !== 'undefined') {
     };
     Hub.take(seat);
   }
-  function resign() { if (performance.now() < sure) { sure = 0; table.move('R' + table.me.s); } else sure = performance.now() + 3000; Show.ui(true); }
+  function resign() { if (performance.now() < sure) { sure = 0; table.move('R' + table.me.s); } else sure = performance.now() + 5000; Show.ui(true); }
   const drawLabel = () => { const d = table.drawOffered(); return d.theirs ? 'Accept draw' : d.mine ? 'Draw offered' : 'Offer draw'; };
   function watch(t) { const f = tables[t]; watching = t; Hub.take({ id: 'chesswatch', exit: 'Stop watching', bare: true, hideMe: false, noStick: true, hud: () => board(table.slot[t], -1) + (table.slot[t].game ? '</div>' : ''), aim: () => look(f, 1), move() { }, leave() { watching = -1; } }); }
   function look(f, side) {
@@ -182,7 +182,7 @@ if (typeof Hub !== 'undefined') {
   function hud() {
     if (!table.me) return ''; const q = table.slot[table.me.t], g = table.game, o = table.other;
     if (promo) return `<div class="chess"><p class="say">Promote to</p><div class="row">${[['q', 'Queen'], ['r', 'Rook'], ['b', 'Bishop'], ['n', 'Knight']].map(p => `<button data-hub="up${p[0]}">${p[1]}</button>`).join('')}</div></div>`;
-    if (g && g.end) return board(q, table.me.s) + `<div class="row"><button class="go" data-hub="again">Play again</button></div></div>`; if (g) return board(q, table.me.s) + '</div>';
+    if (g && g.end) return board(q, table.me.s) + `<div class="row"><button class="go" data-hub="again">Play again</button></div></div>`; if (g) { const d = table.drawOffered(); return board(q, table.me.s) + (d.theirs ? `<p class="fine">${esc(nameOf(q, 1 - table.me.s))} offers a draw</p>` : d.mine ? '<p class="fine">You offered a draw</p>' : '') + (performance.now() < sure ? '<p class="fine">Resigning gives the other side the win</p>' : '') + '</div>'; }
     if (o) return `<div class="chess"><p class="say">${o.tb.g ? esc(o.n) + ' has not pressed Play again yet' : 'Starting the game with ' + esc(o.n)}</p></div>`;
     return `<div class="chess"><p class="say">Waiting for a friend to sit down</p><p class="fine">The game starts when they do. Each move has a limit of 2 minutes. Or play the bot now:</p><div class="row">${LEVELS.map((n, i) => `<button data-hub="bot${i + 1}">${n}</button>`).join('')}</div></div>`;
   }

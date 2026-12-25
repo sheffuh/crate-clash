@@ -1,5 +1,7 @@
 /* node test/chess.js: the chess tables in the hub with three people: a whole game, someone watching, a reload, a draw, giving up, the bot, and rubbish from others */
 const { open, page } = require('./run.js'); let bad = 0; const ok = (c, l) => { console.log(c ? 'ok  ' : 'FAIL', l); if (!c) bad++; }, dir = process.env.SHOTS;
+/* node test/chess.js table: only the games between people. node test/chess.js bot: only the bot and the rubbish. Neither word: both */
+const part = process.argv[2] || 'all';
 (async () => {
   const { b, c } = await open({ w: 900, h: 560 }), P = []; for (const n of ['Ann', 'Bo', 'Cy']) { const p = await page(c, n); await p.fill('#nick', n); P.push(p); } const [A, B, C] = P, ms = t => A.waitForTimeout(t), shot = (p, n) => dir && p.screenshot({ path: `${dir}/chess-${n}.png` });
   await A.click('[data-show=go]'); await A.waitForFunction(() => Show.state.code); const code = await A.evaluate(() => Show.state.code); for (const p of [B, C]) { await p.evaluate(c => { enter(c, false); }, code); await p.waitForFunction(() => Show.on); } await ms(700);
@@ -8,6 +10,7 @@ const { open, page } = require('./run.js'); let bad = 0; const ok = (c, l) => { 
   const at = (p, sq, mine) => p.evaluate(([sq, mine]) => { const m = Hub.me, f = Hub.plots.lounge, i = 'abcdefgh'.indexOf(sq[0]) - 3.5, j = 8 - sq[1] - 3.5, k = mine ? 1 : -1, t = Math.hypot(...f.local(m.x, m.z).map((v, n) => v - [12.5, 7][n])) < 3 ? [12.5, 7] : [12.5, -6], [cx, cz] = f.at(...t), dx = m.x - cx, dz = m.z - cz, l = Math.hypot(dx, dz), bx = dx / l, bz = dz / l; const q = Gfx.project(cx + (bz * i * k + bx * j * k) * .13, .84, cz + (-bx * i * k + bz * j * k) * .13); return [q[0], q[1]]; }, [sq, mine]);
   const mine = p => p.waitForFunction(() => /Your move/.test((document.querySelector('.hubhud') || {}).textContent), null, { timeout: 8000 }).catch(() => ok(false, 'got the move')), move = async (p, m, white, wait = true) => { await p.bringToFront(); if (wait) await mine(p); await ms(150); for (const s of [m.slice(0, 2), m.slice(2, 4)]) { const [x, y] = await at(p, s, white); await p.mouse.click(x, y); await ms(120); } };
 
+  if (part !== 'bot') {
   await go(A); await A.waitForSelector('[data-show=use]'); await shot(A, 'corner'); await A.keyboard.press('e'); await ms(500); ok(/Waiting for a friend/.test(await hud(A)), 'sitting down offers a friend or the bot'); await shot(A, 'waiting');
   await go(B); await B.waitForSelector('[data-show=use]'); ok(/Play chess with Ann/.test(await B.textContent('[data-show=use]')), 'the free seat names who is waiting'); await B.keyboard.press('e'); await ms(1500); const ra = await rec(A), rb = await rec(B); ok(ra.g && ra.g === rb.g && ra.s !== rb.s, 'the game starts when both sit');
   const aw = /Your move/.test(await hud(A)), W = aw ? A : B, K = aw ? B : A; ok(/Your move/.test(await hud(W)) && !/Your move/.test(await hud(K)), 'white moves first');
@@ -23,12 +26,15 @@ const { open, page } = require('./run.js'); let bad = 0; const ok = (c, l) => { 
   /* giving up needs two presses, and Escape does not throw a game away */
   for (const p of [A, B]) { await p.bringToFront(); await p.click('[data-hub=again]'); await ms(300); } await ms(900); await A.bringToFront(); await A.keyboard.press('Escape'); await ms(200); ok(await A.evaluate(() => !!Hub.mode), 'Escape does not leave a game'); await A.click('[data-hold=resign]'); await ms(200); ok(!/resigned/.test(await hud(A)), 'one press does not resign'); await A.click('[data-hold=resign]'); await ms(700); ok(await sees(B, /You win\. Ann resigned/), 'two presses do');
   await B.bringToFront(); await B.click('[data-show=exit]'); await A.bringToFront(); await A.click('[data-show=exit]'); await ms(400); ok(await gone(A) && await gone(C), 'standing up ends it, also for the one watching'); ok(!(await rec(A)), 'and the record is gone');
-  /* the bot, and a promotion against a board set up for it */
+  }
+  /* the bot */
+  if (part !== 'table') {
   await go(A, -6); await A.waitForSelector('[data-show=use]'); await A.keyboard.press('e'); await ms(300); await A.click('[data-hub=bot1]'); await A.waitForFunction(() => /Your move/.test(document.querySelector('.hubhud').textContent), null, { timeout: 8000 }); const n = (await rec(A)).l.length; ok(n === 0 || n === 2, 'a bot game starts');
   const l0 = n; for (let i = 0; i < 3; i++) { await A.waitForFunction(() => /Your move/.test(document.querySelector('.hubhud').textContent), null, { timeout: 8000 }); await A.keyboard.press(['ArrowUp', 'ArrowRight', 'ArrowLeft'][i]); await ms(50); } ok(true, 'arrow keys move the marker');
   await A.keyboard.press('Enter'); await ms(80); for (const k of ['ArrowUp', 'Enter']) { await A.keyboard.press(k); await ms(80); } await A.waitForFunction(l => { const v = Hub.peers('chess').find(q => q.me).v; return v.l.length >= l + 4 && /Your move/.test(document.querySelector('.hubhud').textContent); }, l0, { timeout: 8000 }).then(() => ok(true, 'a move by keyboard, and the bot answers'), () => ok(false, 'a move by keyboard, and the bot answers')); await shot(A, 'bot');
   await A.click('[data-show=exit]'); ok(await gone(A), 'leaving a bot game is one press');
   /* nothing that others send may break a page */
   for (const v of [{ t: 'length', s: 0, g: 'x' }, { t: 1, s: 1, g: 'zz', l: '!!!..R0AA@@' }, { t: 0, s: 0, l: 5 }, [1], 'x', { t: 0, s: 0, g: 'q', l: 'A'.repeat(2000), nc: {}, b: 'x' }]) { await B.evaluate(v => Hub.share('chess', v), v); await ms(250); } ok(await C.evaluate(() => Show.on), 'rubbish from others is ignored'); await B.evaluate(() => Hub.share('chess', null));
+  }
   console.log(bad ? bad + ' FAILED' : 'ALL OK'); await b.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('FAIL', e.message); process.exit(1); });
