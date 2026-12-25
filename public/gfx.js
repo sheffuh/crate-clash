@@ -172,7 +172,8 @@ void main(){ float k=smoothstep(-.7,1.,u.y); vec3 c=mix(bot,top,k); vec2 q=vec2(
   function flush(t) {
     if (!ok) return;
     const l = [.42, .8, .44], n = Math.hypot(...l), L = l.map(v => v / n), top = hexRGB(cam.top), bot = hexRGB(cam.bot);
-    const LVP = Mat.mul(Mat.ortho(17, 1, 70), Mat.look([L[0] * 35, L[1] * 35, L[2] * 35], [0, 0, 0]));
+    const fz = Math.abs(cam.at[2]) > 5 ? cam.at[2] : 0; /* shadows follow a camera that travels, as in Breakthrough */
+    const LVP = Mat.mul(Mat.ortho(17, 1, 70), Mat.look([L[0] * 35, L[1] * 35, L[2] * 35 + fz], [0, 0, fz]));
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
     gl.bindFramebuffer(gl.FRAMEBUFFER, shFbo); gl.viewport(0, 0, SH, SH); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(progShadow.p); gl.uniformMatrix4fv(progShadow.u.VP, false, LVP); pass('c', 'd'); for (const l of layers) l.shadow(LVP);
