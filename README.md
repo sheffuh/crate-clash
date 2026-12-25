@@ -15,6 +15,8 @@ There is nothing to install and no account to make. It works with a keyboard and
 5. The winner of the minigame takes the whole pot.
 6. After the last round, the player with the most money in skins wins the match.
 
+Up to eight more people can watch a match that is running: type the room code and press **Watch**, or go to the Match hall in the hub. A watcher can take a free seat, which starts at once in the lobby and otherwise when the round ends.
+
 The host chooses 3, 5, 7 or 10 rounds, which crates and minigames to use, how good the bots are, and how many seats bots fill.
 
 ## Minigames
@@ -67,6 +69,7 @@ The hub is a large 3D world where up to ten people walk around, show off skins a
 | Place | What you can do |
 |---|---|
 | Plaza | Show your skins on your own stand, open a case live in front of everyone, visit the case shop and daily trivia |
+| Match hall | Start a full match or a single minigame, or watch a match that is running in your hub or with a friend |
 | Casino | Bet skins or coins on crash, roulette, blackjack and the wheel of fortune. The odds are shown on every game |
 | Poker room | Three Texas hold'em tables for up to six. Play for coins, skins or fun, against friends or bots. The last player with chips wins. Between friends, everyone stakes skins and the winner takes them all |
 | 1v1 arena | First-person duels, first to 5 rounds, against a friend or a bot |
@@ -144,7 +147,7 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `public/rules.js` | The text on each minigame's rules card |
 | `public/shop.js`, `inventory.js`, `items.js` | Coins and cases, saved skins, and items for the hub |
 | `public/hub.js`, `public/showroom.js` | The hub's map, and walking around in it |
-| `public/casino.js`, `poker.js`, `race.js`, `brooklyn.js`, `hoops.js`, `pong.js`, `chess.js`, `arena.js` | The places in the hub |
+| `public/casino.js`, `poker.js`, `race.js`, `brooklyn.js`, `play.js`, `hoops.js`, `pong.js`, `chess.js`, `arena.js` | The places in the hub |
 
 The order of the script tags in `public/index.html` matters. To add something to the hub, read [HUB.md](HUB.md). Never rename a skin or item, because saved inventories find them by name.
 

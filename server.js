@@ -58,6 +58,7 @@ function enter(ws, name, id, key, ip, watch) {
   ws.on('message', (raw, bin) => {
     if (r.people.get(id) !== me || bin) return; me.heard = Date.now(); const text = raw.toString(); if (text === 'ping') return send(ws, 'pong'); if (++me.n > 400) return ws.close(4004, 'too fast');
     let m; try { m = JSON.parse(text); } catch { return; } if (!obj(m)) return;
+    if (r.lateT && watches(me)) { clearTimeout(r.lateT); flushLate(r); } /* someone taking a seat must not miss what was still on its way */
     if (obj(m.f)) { me.state = m.f; r.out.set(id, { f: m.f }); }
     else if (obj(m.p)) {
       if (!me.state) return send(ws, { again: 1 }); const n = { ...me.state }; for (const k of Object.keys(m.p)) if (m.p[k] === null) delete n[k]; else n[k] = m.p[k]; if (Object.keys(n).length > 48) return;
