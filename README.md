@@ -15,9 +15,9 @@ There is nothing to install and no account to make. It works with a keyboard and
 5. The winner of the minigame takes the whole pot.
 6. After the last round, the player with the most money in skins wins the match.
 
-Up to eight more people can watch a match while it runs. Type the room code and press **Watch**, or use **Watch** beside a friend's name. A watcher can take over a bot's seat when a round ends.
+Up to eight more people can watch a match that is running: type the room code and press **Watch**, or go to the Match hall in the hub. A watcher can take a free seat, which starts at once in the lobby and otherwise when the round ends.
 
-The host chooses 3, 5, 7 or 10 rounds, which crates and minigames to use, how good the bots are, and how many seats bots fill.
+The host chooses 1, 3, 5, 7 or 10 rounds, which crates and minigames to use, how good the bots are, and how many seats bots fill.
 
 ## Minigames
 
@@ -69,13 +69,16 @@ The hub is a large 3D world where up to ten people walk around, show off skins a
 | Place | What you can do |
 |---|---|
 | Plaza | Show your skins on your own stand, open a case live in front of everyone, visit the case shop and daily trivia |
-| Match hall | Start or join a full match, play any single minigame, or watch a match from this hub or a friend's |
+| Match hall | Start a full match or a single minigame, or watch a match that is running in your hub or with a friend |
 | Casino | Bet skins or coins on crash, roulette, blackjack and the wheel of fortune. The odds are shown on every game |
+| Poker room | Three Texas hold'em tables for up to six. Play for coins, skins or fun, against friends or bots. The last player with chips wins. Between friends, everyone stakes skins and the winner takes them all |
 | 1v1 arena | First-person duels, first to 5 rounds, against a friend or a bot |
 | Practice range | Try your guns on targets |
 | Basketball court | Arcade games from 1v1 to 5v5, with bots in the empty places |
 | Game lounge | Beer pong, with skin bets if both players want, and chess |
 | Garage and ride park | Choose a ride and take it over the ramps |
+| Race track | West of the hub: 3 laps for up to 10 drivers. Bots fill the grid to 5, and people without a ride get a loaner. All rides are equally fast there. Winning pays no coins |
+| Mini Brooklyn | A road around the outside of the hub to drive, with the bridge and the skyline |
 | Garden | Pets and the Cloud Lounge |
 
 You can also trade skins (both sides must confirm), add friends and invite them, react to openings with emoji, dance, and dap up another player.
@@ -144,6 +147,7 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `public/rules.js` | The text on each minigame's rules card |
 | `public/shop.js`, `inventory.js`, `items.js` | Coins and cases, saved skins, and items for the hub |
 | `public/hub.js`, `public/showroom.js` | The hub's map, and walking around in it |
+| `public/casino.js`, `poker.js`, `race.js`, `brooklyn.js`, `play.js`, `hoops.js`, `pong.js`, `chess.js`, `arena.js` | The places in the hub |
 
 The order of the script tags in `public/index.html` matters. To add something to the hub, read [HUB.md](HUB.md). Never rename a skin or item, because saved inventories find them by name.
 
