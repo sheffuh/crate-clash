@@ -125,7 +125,22 @@ void main(){ float k=smoothstep(-.7,1.,u.y); vec3 c=mix(bot,top,k); vec2 q=vec2(
     };
     addMesh('cyl', lathe(.5, .5, 40)); addMesh('cone', lathe(.5, 0, 20)); addMesh('beam', surf(24, 1, (u, v) => { const a = -u * TAU, r = lerp(.35, .5, v); return [[Math.cos(a) * r, v - .5, Math.sin(a) * r], [Math.cos(a), 0, Math.sin(a)]]; }, []));
     addMesh('ring', surf(40, 8, (u, v) => { const a = -u * TAU, b = v * TAU, r = .43 + .07 * Math.cos(b); return [[Math.cos(a) * r, .07 * Math.sin(b), Math.sin(a) * r], [Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)]]; }, []));
+    for (const k in extra) addMesh(k, extra[k]);
   }
+  /* smooth body lofted through stations [z, bottom, top, half width, p, taper] in z order. p: 1 round to .3 boxy; taper narrows the top.
+     patch = [a0, a1, z0, z1, off] keeps the part between two angles (0 is +x, 90 the top) and two z, pushed out by off, for windows and stripes */
+  function loft(st, patch = null, both = false, N = 28) {
+    const n = st.length, W = 6, get = c => { const v = st.map(q => q[c] === undefined ? (c === 4 ? .6 : 0) : q[c]), d = v.slice(1).map((x, i) => (x - v[i]) / (st[i + 1][0] - st[i][0])), m = v.map((_, i) => !i ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i])); return z => { let i = 0; while (i < n - 2 && z > st[i + 1][0]) i++; const h = st[i + 1][0] - st[i][0], t = clamp((z - st[i][0]) / h, 0, 1), u = t * t, w = u * t; return v[i] * (2 * w - 3 * u + 1) + m[i] * h * (w - 2 * u + t) + v[i + 1] * (3 * u - 2 * w) + m[i + 1] * h * (w - u); }; };
+    const lo = get(1), hi = get(2), hw = get(3), pw = get(4), tp = get(5), pt = (a, z) => { const p = pw(z), c = Math.cos(a), s = Math.sin(a), y = Math.sign(s) * Math.pow(Math.abs(s), p), k = 1 - tp(z) * (y + 1) / 2; return [Math.sign(c) * Math.pow(Math.abs(c), p) * hw(z) * k, (lo(z) + hi(z)) / 2 + y * (hi(z) - lo(z)) / 2, z]; };
+    const z0 = st[0][0], z1 = st[n - 1][0], E = .004, nor = (a, z) => { const a1 = pt(a + .03, z), a0 = pt(a - .03, z), b1 = pt(a, Math.min(z1, z + E)), b0 = pt(a, Math.max(z0, z - E)), u = a1.map((x, i) => x - a0[i]), v = b1.map((x, i) => x - b0[i]), q = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...q) || 1; return q.map(x => x / l); };
+    const out = []; if (patch) { const R = Math.PI / 180, go = (a0, a1) => surf(14, Math.max(8, Math.ceil((patch[3] - patch[2]) / .1)), (u, v) => { const a = lerp(a0, a1, u), z = lerp(patch[2], patch[3], v), q = pt(a, z), m = nor(a, z); return [q.map((x, i) => x + m[i] * patch[4]), m]; }, out); go(patch[0] * R, patch[1] * R); if (both) go((180 - patch[1]) * R, (180 - patch[0]) * R); return out; }
+    const zs = []; for (let i = 0; i < n - 1; i++) for (let j = 0; j < W; j++) zs.push(lerp(st[i][0], st[i + 1][0], j / W)); zs.push(z1); const nz = zs.length - 1;
+    surf(N, nz, (u, v) => { const a = u * TAU + .02, z = zs[Math.round(v * nz)]; return [pt(a, z), nor(a, z)]; }, out);
+    for (const [z, s] of [[z0, -1], [z1, 1]]) surf(N, 1, (u, v) => { const a = u * TAU * s + .02, q = pt(a, z), y = (lo(z) + hi(z)) / 2; return [[q[0] * (1 - v), lerp(q[1], y, v), z], [0, 0, s]]; }, out);
+    return out;
+  }
+  const extra = {}; /* shapes other files add, kept so they can be made again after a lost context */
+  function mesh(name, v) { extra[name] = v; if (ok) { addMesh(name, v); gl.bindVertexArray(null); } }
   function init(c) {
     canvas = c; gl = c.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
     if (!gl) return false;
@@ -189,7 +204,7 @@ void main(){ float k=smoothstep(-.7,1.,u.y); vec3 c=mix(bot,top,k); vec2 q=vec2(
     gl.depthMask(true); gl.disable(gl.BLEND);
     for (const k in meshes) meshes[k].c = meshes[k].gc = 0; for (const l of layers) l.clear();
   }
-  return { layer: l => layers.push(l), get ok() { return ok; }, init, resize, draw, glow, flush, setCam, project, cam, get w() { return W; }, get h() { return H; } };
+  return { layer: l => layers.push(l), mesh, loft, get ok() { return ok; }, init, resize, draw, glow, flush, setCam, project, cam, get w() { return W; }, get h() { return H; } };
 })();
 const T = Mat.trs;
 
