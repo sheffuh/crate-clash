@@ -105,13 +105,13 @@ const Hoops = window.Hoops = (() => {
   /* ---------- drawing ---------- */
   const D = (m, x, y, z, sx, sy, sz, col, em = 0, ry = 0, rx = 0, rz = 0) => Gfx.draw(m, T(x + O[0], y, z + O[1], sx, sy, sz, ry, rx, rz), col, em);
   /* everything that never moves. The hub keeps it and draws it for us */
-  function court() {
+  function court(bare) {
     D('box', 0, .0, 0, 29, .14, 17, '#262b31'); D('box', 0, .07, 0, 26, .02, 14, '#4b5662'); const W = '#e9e4d6', e = .3, line = (x, z, w, d) => D('box', x, .1, z, w, .012, d, W, e);
     for (const s of [-1, 1]) { const c = TEAM[s > 0 ? 0 : 1]; D('box', s * 10.2, .085, 0, 5.6, .016, 4.6, c[2]); line(s * 7.4, 0, .08, 4.6); line(s * 10.2, 2.3, 5.6, .08); line(s * 10.2, -2.3, 5.6, .08); line(s * 13, 0, .08, 14); line(0, s * 7, 26, .08);
       for (let i = 0; i < 22; i++) { const q = Math.PI / 2 + (i + .5) / 22 * Math.PI, x = s * (H.RIMX + Math.cos(q) * H.ARC), z = Math.sin(q) * H.ARC; D('box', x, .1, z, .08, .012, .97, W, e, s > 0 ? -q : q); } }
     line(0, 0, .08, 14); for (let i = 0; i < 24; i++) { const q = i / 24 * TAU; D('box', Math.cos(q) * 1.8, .1, Math.sin(q) * 1.8, .08, .012, .49, W, e, -q); }
     for (const s of [-1, 1]) hoop(s);
-    /* cage along the back and the ends */
+    if (bare) return; /* cage along the back and the ends */
     const F = '#515c66'; for (let i = 0; i <= 8; i++) D('cyl', -14.4 + i * 3.6, 1.9, -8.3, .11, 3.8, .11, F); for (const y of [.5, 1.6, 2.7, 3.75]) D('box', 0, y, -8.3, 28.8, .05, .05, F); for (const s of [-1, 1]) { for (const z of [-4.4, -.5, 3.4, 7.3]) D('cyl', s * 14.4, 1.9, z, .11, 3.8, .11, F); for (const y of [.5, 1.6, 2.7, 3.75]) D('box', s * 14.4, y, -.5, .05, .05, 15.6, F); }
     /* bench, with a few onlookers */
     for (let i = 0; i < 2; i++) D('box', 0, .3 + i * .45, -9.4 - i * 1.1, 21, .6 + i * .9, 1.1, i ? '#30363d' : '#3b434b');
@@ -122,8 +122,8 @@ const Hoops = window.Hoops = (() => {
     const X = s * H.RIMX, c = TEAM[s > 0 ? 0 : 1]; D('cyl', s * 13.7, 1.9, 0, .28, 3.8, .28, '#3a4249'); D('box', s * 13.05, 3.75, 0, 1.4, .2, .2, '#3a4249'); D('rbox', s * 12.32, 3.72, 0, .12, 1.5, 2.3, '#dfe6ea', .25); D('box', s * 12.25, 3.55, 0, .02, .07, .8, c[1], .5); for (const z of [-.4, .4]) D('box', s * 12.25, 3.85, z, .02, .62, .07, c[1], .5); D('box', s * 12.25, 4.16, 0, .02, .07, .87, c[1], .5); D('box', s * 12.18, 3.08, 0, .2, .1, .4, '#ff7a30');
     D('ring', X, H.RIMY, 0, 1, .9, 1, '#ff7a30', .35);
   }
-  function nets() { for (const s of [-1, 1]) {
-    const X = s * H.RIMX, b = S && S.b, w = b && b.st === H.DEAD && b.x * s > 0 && b.age < .7 ? Math.sin(b.age * 22) * .12 * (1 - b.age / .7) : 0; for (let i = 0; i < 10; i++) { const q = i / 10 * TAU, x = Math.cos(q), z = Math.sin(q); D('cyl', X + x * .34, H.RIMY - .33 + w, z * .34, .025, .62, .025, '#ffffff', .5, -q, 0, -.27); } D('ring', X, H.RIMY - .34 + w, 0, .74, .3, .74, '#ffffff', .4); D('ring', X, H.RIMY - .62 + w, 0, .58, .3, .58, '#ffffff', .4);
+  function nets(ago = 9) { for (const s of [-1, 1]) {
+    const X = s * H.RIMX, b = S && S.b, w = b && b.st === H.DEAD && b.x * s > 0 && b.age < .7 ? Math.sin(b.age * 22) * .12 * (1 - b.age / .7) : ago < .7 ? Math.sin(ago * 22) * .12 * (1 - ago / .7) : 0; for (let i = 0; i < 10; i++) { const q = i / 10 * TAU, x = Math.cos(q), z = Math.sin(q); D('cyl', X + x * .34, H.RIMY - .33 + w, z * .34, .025, .62, .025, '#ffffff', .5, -q, 0, -.27); } D('ring', X, H.RIMY - .34 + w, 0, .74, .3, .74, '#ffffff', .4); D('ring', X, H.RIMY - .62 + w, 0, .58, .3, .58, '#ffffff', .4);
   } }
   function player(a, tm) {
     const p = S.R[a.i], t = TEAM[a.team], has = S.b.st === H.HELD && S.b.h === a.i, sp = Math.hypot(a.vx, a.vz), down = a.stun > .25, up = !a.on || a.ch >= 0 || a.dk, win = S.ph === 'end' && (S.sc[0] > S.sc[1] ? 0 : 1) === a.team, x = a.x + O[0], z = a.z + O[1];
@@ -131,7 +131,7 @@ const Hoops = window.Hoops = (() => {
     D('ring', a.x, .13, a.z, a.i === seat && on ? 1.5 : 1.15, .25, a.i === seat && on ? 1.5 : 1.15, t[1], a.i === seat && on ? .9 : .35); if (H.fire(S, a.i)) for (let i = 0; i < 3; i++) Gfx.glow('ball', T(x - Math.sin(a.ang) * i * .3, a.y + .8 + Math.sin(tm * 9 + i) * .12, z - Math.cos(a.ang) * i * .3, 1.9 - i * .4), i ? '#ff7a30' : SUN, .3);
     if (has) { const s = Math.sin(a.ang), c = Math.cos(a.ang), hi = a.dk || a.ch >= 0; orb(a.x + s * (hi ? .25 : .55) - c * (hi ? 0 : .42), hi ? a.y + 2.1 : .28 + Math.abs(Math.cos(tm * (sp > 1 ? 9 : 6.5))) * .62, a.z + c * (hi ? .25 : .55) + s * (hi ? 0 : .42), tm * 6, S); }
   }
-  function orb(x, y, z, r) { D('ball', x, y, z, .52, .52, .52, '#e8752a', .12); D('ring', x, y, z, .56, .28, .56, '#33201a', 0, r, 1.2); D('ring', x, y, z, .56, .28, .56, '#33201a', 0, r + 1.57, 1.57); if (S && S.b.by >= 0 && S.b.st === H.SHOT && H.fire(S, S.b.by)) Gfx.glow('ball', T(x + O[0], y, z + O[1], 1.2), SUN, .5); }
+  function orb(x, y, z, r, s = S, col = '#e8752a') { D('ball', x, y, z, .52, .52, .52, col, .12); D('ring', x, y, z, .56, .28, .56, '#33201a', 0, r, 1.2); D('ring', x, y, z, .56, .28, .56, '#33201a', 0, r + 1.57, 1.57); if (s && s.b.by >= 0 && s.b.st === H.SHOT && H.fire(s, s.b.by)) Gfx.glow('ball', T(x + O[0], y, z + O[1], 1.2), SUN, .5); }
   function scene(tm) { nets(); if (Hub.near(O[0], O[1], 48)) crowd(tm); if (!S || !S.A.length) return orb(0, .27, 0, .4); if (S.ph === 'set') { S.A.forEach(a => player(Object.assign(a, { stun: 0 }), tm)); orb(0, .27, 0, .4); return; } S.A.forEach(a => player(a, tm)); if (S.b.st !== H.HELD) orb(S.b.x, S.b.y, S.b.z, clock * 5); }
   function aim(dt) {
     const tall = Gfx.w / Gfx.h < .95, live = S && S.ph === 'live', me = S && S.A[seat], b = S && S.b, bx = !b ? 0 : b.st === H.HELD ? S.A[b.h].x : b.x, want = live ? clamp(me ? bx * .6 + me.x * .4 : bx, -8.5, 8.5) : Math.sin(clock * .15) * 3; cam += (want - cam) * Math.min(1, dt * 3.2);
@@ -212,5 +212,7 @@ const Hoops = window.Hoops = (() => {
   });
   /* a player on the court is drawn by the game */
   Hub.wear('bb', { pose: a => { const id = a === Hub.me ? Hub.id : a.id; return S && S.A.length && S.R.some(q => q.id === id) ? { hide: true } : null; } });
-  return { enter, get on() { return on; }, get state() { return { S, chief, seat, wish, id: myId() }; } };
+  /* for the shootout minigame (games4.js): the court with one rim at 0, 0, and a ball. ago: seconds since a ball went in */
+  const away = (at, f) => { const o = O; O = at; try { f(); } finally { O = o; } };
+  return { stage: ago => away([-H.RIMX, 0], () => { court(true); nets(ago); }), orb: (x, y, z, r, col) => away([0, 0], () => orb(x, y, z, r, null, col)), enter, get on() { return on; }, get state() { return { S, chief, seat, wish, id: myId() }; } };
 })();

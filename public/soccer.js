@@ -212,5 +212,7 @@ const Soccer = window.Soccer = (() => {
   });
   /* a player on the pitch is drawn by the game */
   Hub.wear('fb', { pose: a => { const id = a === Hub.me ? Hub.id : a.id; return S && S.A.length && S.R.some(q => q.id === id) ? { hide: true } : null; } });
-  return { enter, get on() { return on; }, get state() { return { S, chief, seat, wish, id: myId() }; } };
+  /* for the street soccer minigame (games4.js): the same pitch and ball at the middle of the world */
+  const away = f => { const o = O; O = [0, 0]; try { f(); } finally { O = o; } };
+  return { stage: () => away(pitch), orb: (...a) => away(() => orb(...a)), enter, get on() { return on; }, get state() { return { S, chief, seat, wish, id: myId() }; } };
 })();
