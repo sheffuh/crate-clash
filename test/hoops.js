@@ -1,16 +1,23 @@
-/* node test/hoops.js 1|2 (independent parts, give each its own PORT). 1: basketball online with three people: joining, passing, scoring, watching,
-   and someone else taking over when the page in charge leaves. 2: alone against bots with keyboard, mouse and touch */
+/* node test/hoops.js 1|2|3 (independent parts, give each its own PORT). 1: basketball online with three people: joining, passing, scoring, watching,
+   and someone else taking over when the page in charge leaves. 2: alone against bots with keyboard, mouse and touch.
+   3: two people opening the court at the same moment */
 const { open, page } = require('./run.js'); let bad = 0; const part = process.argv[2] || '1', dir = process.env.SHOTS; const ok = (c, l) => { console.log(c ? 'ok  ' : 'FAIL', l); if (!c) bad++; };
 const court = p => p.evaluate(() => { const [x, z] = Hub.plots.court.at(0, 8); Object.assign(Hub.me, { x, z, y: 0 }); }), st = p => p.evaluate(() => { const o = Hoops.state, S = o.S; return S ? { ph: S.ph, n: S.n, chief: o.chief, seat: o.seat, sc: S.sc.join(), ck: S.ck, b: [S.b.st, S.b.h], R: S.R.map(q => q.id ? q.n : '-').join(), A: S.A.map(a => [a.x, a.z]), st: JSON.stringify(S.st) } : null; });
 const give = (p, i, x, z) => p.evaluate(([i, x, z]) => { const S = Hoops.state.S; HoopSim.set(S, 0, { h: i, by: i, last: HoopSim.teamOf(S, i) }); S.sk = 15; if (x !== undefined && i === Hoops.state.seat) Object.assign(S.A[i], { x, z, stun: 0 }); }, [i, x, z]);
 /* bots stand still, so that only people decide what happens */
 const calmBots = p => p.evaluate(() => { HoopSim.LEVELS.forEach(l => { l.steal = l.jump = 0; }); });
 (async () => {
-  const { b, c } = await open(part === '1' ? { w: 640, h: 400 } : { w: 900, h: 560 }), A = await page(c, 'Ann'), ms = t => A.waitForTimeout(t); await A.fill('#nick', 'Ann'); await A.click('[data-show=go]');
-  if (part === '1') {
+  const { b, c } = await open(part !== '2' ? { w: 640, h: 400 } : { w: 900, h: 560 }), A = await page(c, 'Ann'), ms = t => A.waitForTimeout(t); await A.fill('#nick', 'Ann'); await A.click('[data-show=go]');
+  if (part === '3') {
+    await A.waitForFunction(() => Show.state.code); const code = await A.evaluate(() => Show.state.code), B = await page(c, 'Bo'); await B.fill('#nick', 'Bo'); await B.fill('#code', code); await B.click('#joinf button'); await B.waitForFunction(() => Show.on && Show.state.code); await B.waitForFunction(() => Hub.people.length === 2); await ms(500);
+    for (let t = 0; t < 4; t++) {
+      await Promise.all([A, B].map(p => p.evaluate(() => Hoops.enter()))); const same = () => Promise.all([st(A), st(B)]); let l; for (let i = 0; i < 25; i++) { await ms(200); l = await same(); if (l[0] && l[1] && l[0].R === l[1].R && !l[0].R.includes('-') && l[0].chief !== l[1].chief) break; }
+      ok(l[0].R === l[1].R && l[0].chief !== l[1].chief && l[0].R.split(',').sort().join() === 'Ann,Bo', 'both open the court at once and end up in one game: ' + l[0].R); await Promise.all([A, B].map(p => p.evaluate(() => Hub.release()))); await ms(700);
+    }
+  } else if (part === '1') {
     await A.waitForFunction(() => Show.state.code); const code = await A.evaluate(() => Show.state.code), B = await page(c, 'Bo'), C = await page(c, 'Cy'); for (const [p, n] of [[B, 'Bo'], [C, 'Cy']]) { await p.fill('#nick', n); await p.fill('#code', code); await p.click('#joinf button'); await p.waitForFunction(() => Show.on && Show.state.code); await court(p); }
-    await court(A); await ms(400); await A.keyboard.press('e'); await A.waitForFunction(() => Hoops.on); await ms(500); ok(await C.evaluate(() => Hoops.state.S && Hub.things.find(t => t.id === 'court.play').label() === 'Join the basketball court'), 'others see the court is in use');
-    await B.keyboard.press('e'); await B.waitForFunction(() => Hoops.on && Hoops.state.seat >= 0); await ms(400); let a = await st(A), d = await st(B); ok(a.chief && !d.chief && a.R === d.R && a.R === 'Ann,Bo' && d.seat === 1, 'Bo joins the other team: ' + a.R);
+    await court(A); await ms(400); await A.keyboard.press('e'); await A.waitForFunction(() => Hoops.on); ok(await C.waitForFunction(() => Hoops.state.S && Hub.things.find(t => t.id === 'court.play').label() === 'Join the basketball court', null, { timeout: 5000 }).then(() => true, () => false), 'others see the court is in use');
+    await B.waitForFunction(() => Hoops.state.S); await B.keyboard.press('e'); await B.waitForFunction(() => Hoops.on && Hoops.state.seat >= 0); await ms(400); let a = await st(A), d = await st(B); ok(a.chief && !d.chief && a.R === d.R && a.R === 'Ann,Bo' && d.seat === 1, 'Bo joins the other team: ' + a.R);
     await A.click('[data-hoop=n][data-v="2"]'); await ms(400); await B.click('[data-hoop=team][data-v="0"]'); await B.waitForFunction(() => Hoops.state.seat === 1, null, { timeout: 4000 }).catch(() => { }); await ms(200); a = await st(A); d = await st(B); ok(a.R === 'Ann,Bo,-,-' && d.R === a.R && d.seat === 1, 'same team, two against two: ' + d.R); await calmBots(A); await A.click('[data-hoop=start]'); await B.waitForFunction(() => Hoops.state.S.ph === 'live' && Hoops.state.S.cd <= 0, null, { timeout: 9000 });
     await give(A, 0, -5, 0); await A.evaluate(() => { const S = Hoops.state.S; S.A[2].x = S.A[3].x = 9; S.A[2].z = -6; S.A[3].z = 6; }); await A.keyboard.press('e', { delay: 80 }); await B.waitForFunction(() => { const o = Hoops.state; return o.S.b.st === 0 && o.S.b.h === o.seat; }, null, { timeout: 5000 }).then(() => ok(true, 'a pass reaches Bo'), () => ok(false, 'a pass reaches Bo'));
     /* Bo drives and dunks, from a page that is not in charge */
