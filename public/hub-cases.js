@@ -1,5 +1,5 @@
 /* Live case openings: four places in the middle of the hub where a case from the shop is opened in front of everyone.
-   Load after hub.js and before showroom.js. Works with every case the shop sells: weapon cases (a number) and hub cases (an id, items.js).
+   Load after hub.js and before showroom.js. Works with every case the shop sells: weapon cases (a number), the Knife case (its id, skins.js) and hub cases (an id, items.js).
    The opener pays and gets the item before anything moves, then shares live: [turn, case, [key, rarity, wear, value], seed, landed, place].
    Each page spins the same reel from that seed, starting when it hears of it, and best: the best item the person opened here today. */
 'use strict';
@@ -12,7 +12,7 @@ const LiveCases = (() => {
     if (!Array.isArray(q) || typeof q[0] !== 'string') return null; const o = Items.of(q[0]); if (o) return { key: o.key, s: -1, k: o.k, w: null, v: o.v };
     const s = SKINS.findIndex(x => x[0] + '/' + x[1] === q[0]); return s < 0 ? null : { key: q[0], s, k: SKINS[s][6], w: clamp(q[2] | 0, 0, WEAR.length - 1), v: clamp(+q[3] || 0, 0, 1e4) };
   }
-  const pack = d => [d.key, d.k, d.w, d.v], kind = c => typeof c === 'string' ? (Items.caseOf(c) || {}).kind : Number.isInteger(c) ? CRATES[c] : null;
+  const pack = d => [d.key, d.k, d.w, d.v], kind = c => c === KNIFE_CASE.id ? KNIFE_CASE.kind : typeof c === 'string' ? (Items.caseOf(c) || {}).kind : Number.isInteger(c) ? CRATES[c] : null;
   function read(p) { const v = p.v; if (!Array.isArray(v) || !kind(v[1])) return null; const d = item(v[2]); return d && { id: p.id, me: p.me, a: p.a, n: p.me ? 'You' : p.n, turn: v[0], c: v[1], d, seed: v[3] >>> 0, down: !!v[4], pad: clamp(v[5] | 0, 0, PADS - 1) }; }
   /* the reel: the same on every screen */
   function reel(c, seed, d) { const r = rng(seed), l = []; for (let i = 0; i < HIT + 6; i++) l.push(Shop.open1(c, r)); l[HIT] = d; return l; }
@@ -46,7 +46,7 @@ const LiveCases = (() => {
   /* ---------- opening one ---------- */
   const busy = i => now.find(o => o.pad === i);
   function choose(i) {
-    const cases = [...CRATES.keys(), ...Items.cases.map(c => c.id)].sort((a, b) => Shop.price[a] - Shop.price[b]);
+    const cases = [...CRATES.keys(), KNIFE_CASE.id, ...Items.cases.map(c => c.id)].sort((a, b) => Shop.price[a] - Shop.price[b]);
     Hub.sheet('Open a case live', () => { const have = Shop.coins; return `<p class="fine">Everyone nearby sees what you get. You have ${num(have)} coins.</p><ul class="livepick">${cases.map(c => { const p = Shop.price[c]; return `<li><button data-hub="${typeof c === 'number' ? '#' + c : esc(c)}" style="--c:${kind(c)[2]}" ${have < p ? 'disabled' : ''}>${Shop.pic(c)}<b>${esc(Shop.title(c))}</b><span>${num(p)} coins</span></button></li>`; }).join('')}</ul><p class="fine">Need coins? Sell skins or finish challenges in the case shop. The odds are the same there.</p>`; },
       id => { const c = id[0] === '#' ? +id.slice(1) : id; if (!kind(c)) return; look(); if (busy(i)) { i = [0, 1, 2, 3].find(k => !busy(k)); if (i === undefined) return toast('All four places are taken. Wait for one to finish.'); } Hub.sheet(null); open(c, i); });
   }

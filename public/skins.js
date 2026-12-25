@@ -35,11 +35,16 @@ const SKINS = [
   ['karambit', 'Night Tiger', '#e86a18', '#14100e', 7, '#ffd090', 4, '26'], ['karambit', 'Ruby Vein', '#b80c28', '#5a0414', 6, '#ff5a70', 4, '57'], ['knife', 'Scarlet Lattice', '#c02030', '#781018', 4, '#120608', 4, '15'], ['knife', 'Jade Damascus', '#0f8a60', '#6ae0b0', 6, '#e0fff0', 4, '26'],
   ['butterfly', 'Violet Fade', '#ff9a30', '#d838b0', 3, '#5a24d8', 4, '14'], ['butterfly', 'Blue Steel', '#1c48b0', '#70b0f0', 5, '#8a6ad0', 4, '03'], ['butterfly', 'Gold Scale', '#a87010', '#f0c850', 9, '#fff0b8', 4, '7'],
   ['bowie', 'Ember Damascus', '#401410', '#f0601c', 6, '#ffd060', 4, '05'], ['bowie', 'Forest Phantom', '#3c5030', '#6e7c48', 1, '#1a2416', 4, '02'], ['bowie', 'Aurora', '#50f0a0', '#3890f0', 3, '#9030e0', 4, '34'],
-  ['dagger', 'Polar Fade', '#f0f8ff', '#60c0f0', 3, '#2850c0', 4, '3'], ['dagger', 'Short Circuit', '#101830', '#f040d0', 8, '#50f0f0', 4, '14'], ['dagger', 'Imperial Koi', '#14406a', '#f05020', 11, '#081018', 4, '67']
+  ['dagger', 'Polar Fade', '#f0f8ff', '#60c0f0', 3, '#2850c0', 4, '3'], ['dagger', 'Short Circuit', '#101830', '#f040d0', 8, '#50f0f0', 4, '14'], ['dagger', 'Imperial Koi', '#14406a', '#f05020', 11, '#081018', 4, '67'],
+  /* ruby knives, one for each kind of knife. In no crate, so they never turn up in a match: only the Knife case in the shop has them */
+  ['karambit', 'Ruby Karambit', '#b80016', '#ff2436', 12, '#4a0010', 4, ''], ['butterfly', 'Ruby Butterfly', '#bc001a', '#ff283c', 12, '#4c0014', 4, ''], ['bowie', 'Ruby Bowie', '#b40014', '#ff2032', 12, '#46000e', 4, ''],
+  ['dagger', 'Ruby Dagger', '#ba001e', '#ff2a40', 12, '#4a0016', 4, ''], ['knife', 'Ruby Bayonet', '#b60018', '#ff2638', 12, '#480010', 4, '']
 ];
 for (const s of SKINS) finish(s[2], s[3], s[4], s[5]);
 /* POOLS[crate][rarity] = the skins inside */
 const POOLS = CRATES.map((_, c) => RAR.map((_, k) => SKINS.map((_, i) => i).filter(i => SKINS[i][6] === k && SKINS[i][7].includes(c))));
+/* Ruby knives are ten times rarer than the other knives of the Knife case, so they are worth more. isRuby and baseOf take a row of SKINS */
+const RUBY = [280, 320], isRuby = s => s[6] === KNIFE && !s[7], baseOf = s => isRuby(s) ? RUBY : BASE[s[6]];
 /* The comeback rule: a knife is worth about $165, more than any gun but less than a leader usually holds late in a match, so winning
    one brings a trailing player back into it without settling the match. The chance that a round has a knife in it grows from the
    first round to the last, and is the same for any number of players */
@@ -50,3 +55,15 @@ function roll(r, c, knife) {
   const p = POOLS[c][k], s = p[r() * p.length | 0], w = Math.min(3, r() * 4 | 0), b = BASE[k], v = lerp(b[0], b[1], r()) * (k === KNIFE ? KNIFE_WEAR[w] : WEAR[w][1] * CRATES[c][1]);
   return { s, k, w, v: Math.round(v * 100) / 100 };
 }
+/* The Knife case, sold only in the shop: a knife one time in ten, any of them, and otherwise the cheapest skin in the game.
+   ruby is the part of all openings that are a ruby knife; it is included in knife. kind: like a row of CRATES */
+const KNIFE_CASE = {
+  id: 'knives', name: 'Knife', kind: ['Knife', 1, '#1c1418', '#ffcf40', 12, '#3a000c'], knife: .1, ruby: .01, cheap: SKINS.findIndex(s => s[1] === 'Gravel'),
+  knives: SKINS.map((_, i) => i).filter(i => SKINS[i][6] === KNIFE && !isRuby(SKINS[i])), rubies: SKINS.map((_, i) => i).filter(i => isRuby(SKINS[i])),
+  roll(r) {
+    const q = r(), k = q < this.knife ? KNIFE : 0, l = q < this.ruby ? this.rubies : k ? this.knives : [this.cheap], s = l[r() * l.length | 0], w = Math.min(3, r() * 4 | 0), b = baseOf(SKINS[s]);
+    return { s, k, w, v: Math.round(lerp(b[0], b[1], r()) * (k ? KNIFE_WEAR[w] : WEAR[w][1] * CRATES[0][1]) * 100) / 100 };
+  },
+  /* what one opening is worth on average, in dollars */
+  mean() { const mid = b => (b[0] + b[1]) / 2, avg = l => l.reduce((a, b) => a + b, 0) / l.length, kw = avg(KNIFE_WEAR); return (1 - this.knife) * mid(BASE[0]) * avg(WEAR.map(w => w[1])) * CRATES[0][1] + ((this.knife - this.ruby) * mid(BASE[KNIFE]) + this.ruby * mid(RUBY)) * kw; }
+};

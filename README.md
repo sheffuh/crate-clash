@@ -34,7 +34,7 @@ In the 3D games, move with WASD or the arrow keys and press Space or click for t
 
 ## Skins and crates
 
-There are 71 weapon skins, 15 of them knives, in eight crates: Alley, Arcade, Canopy, Frost, Neon, Inferno, Dragon and Vault. Prices follow rarity, so any skin is worth more than every skin of the rarity below it.
+There are 76 weapon skins, 20 of them knives. All but the five ruby knives are in eight crates: Alley, Arcade, Canopy, Frost, Neon, Inferno, Dragon and Vault. Prices follow rarity, so any skin is worth more than every skin of the rarity below it.
 
 | Rarity | Worth about | Chance in a shop case |
 |---|---|---|
@@ -43,8 +43,19 @@ There are 71 weapon skins, 15 of them knives, in eight crates: Alley, Arcade, Ca
 | Classified | $54 to $91 | 5.6% |
 | Covert | $93 to $146 | 1.5% |
 | Knife | $147 to $189 | 0.4% |
+| Ruby knife | $266 to $346 | Knife case only |
 
 Matches have better odds than the shop, and knives get likelier every round. A knife can bring someone back into a match without deciding it alone.
+
+The **Knife case** has its own odds. It is sold only in the shop and never turns up in a match:
+
+| Inside | Chance |
+|---|---|
+| Gravel, the cheapest skin in the game | 90% |
+| One of the 15 regular knives | 9% |
+| A ruby knife: karambit, butterfly, bowie, dagger or bayonet | 1% |
+
+Like every case, it costs more coins than its contents sell for on average (about 70% comes back), so opening it over and over doesn't make coins. Ruby knives are cut like red gemstones. They are for showing off, trading, wagers and the 1v1 arena, and casino and poker winnings are never paid in them.
 
 Skins you win are kept in your **inventory**. They don't carry over into the money of your next match.
 
@@ -56,7 +67,7 @@ Coins buy cases outside matches. Everyone starts with 400, and you earn more by:
 - finishing challenges: three new ones each day, plus eight that can be done once
 - playing the daily trivia, five questions for 500 coins
 
-Besides the weapon crates, the shop sells 23 cases of other things:
+Besides the weapon crates and the Knife case, the shop sells 23 cases of other things:
 
 - **Rides:** Skateboard, Bavarian (sports cars), JDM, Motorcycle, Dragon rider and Fantasy mount
 - **Pets:** Alley Cats, Good Dogs, Mini Dragons and Fantasy Friends

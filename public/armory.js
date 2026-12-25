@@ -2,7 +2,7 @@
    Load after gfx.js and before games.js. Guns and 2D icons come from the same meshes. */
 'use strict';
 /* finish looked up by its two colours: [pattern, third colour]. Patterns: 0 solid, 1 camo, 2 digital, 3 fade, 4 hex, 5 case hardened,
-   6 damascus, 7 tiger, 8 circuit, 9 scales, 10 panels, 11 koi */
+   6 damascus, 7 tiger, 8 circuit, 9 scales, 10 panels, 11 koi, 12 cut gem */
 const FINISH = {};
 const finish = (c1, c2, pat, c3) => { FINISH[c1 + c2] = [pat, c3]; };
 
@@ -201,6 +201,8 @@ precision highp float; void main(){}`;
 precision highp float; precision highp int; precision highp sampler2DShadow;
 in vec3 wp, wn, op, on; in vec4 lp; flat in int mt; in float ed; out vec4 o;
 uniform sampler2DShadow sh; uniform sampler2D dec; uniform vec3 eye, L, A, B, C, glowc; uniform float dim, wear, em, useSh, crateLid; uniform int pat;
+/* gem facets: which flat cut a point is in (xy) and how near it is to the next one (z) */
+vec3 facet(vec2 p){ vec2 i=floor(p), f=fract(p), id=vec2(0.); float a=9., b=9.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y), k=i+g, s=fract(sin(vec2(dot(k,vec2(127.1,311.7)),dot(k,vec2(269.5,183.3))))*43758.5453), d=g+s-f; float l=dot(d,d); if(l<a){ b=a; a=l; id=s; } else b=min(b,l); } return vec3(id,sqrt(b)-sqrt(a)); }
 float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float ns(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }
 float fb(vec2 p){ float s=0., a=.5; for(int i=0;i<4;i++){ s+=a*ns(p); p=mat2(1.6,1.2,-1.2,1.6)*p; a*=.5; } return s/.9375; }
@@ -222,9 +224,11 @@ void paint(vec2 q, out vec3 c, out float me, out float ro){ me=.15; ro=.38; c=A;
  else if(pat==9){ vec2 p=q*vec2(8.,11.); float d=9., id=0.; for(int j=1;j>=-1;j--){ float r=floor(p.y)+float(j); vec2 g=vec2(fract(p.x+.5*mod(r,2.))-.5,p.y-r-.1); float l=length(g*vec2(1.,.8)); if(l<.62){ d=l; id=r; } } float t=clamp(q.x*.4+.5+(fb(q*2.)-.5)*.7,0.,1.); c=mix(A,B,t)*(.45+d*1.1); c=mix(c,C,smoothstep(.5,.56,d)); me=.7; ro=.27; }
  else if(pat==10){ c=A; float s=q.x+q.y*.7; float k=fract(s*.8+.12); c=mix(c,B,step(.56,k)*step(k,.8)); c=mix(c,C,step(.8,k)); c=mix(c,C,step(.84,fract(q.x*2.3))*step(q.y,.12)); float ln=min(abs(fract(q.x*2.5-q.y)-.5),abs(fract(q.y*5.+.2)-.5)); c=mix(C*.6,c,smoothstep(.015,.03,ln)); ro=.32; }
  else if(pat==11){ vec2 p=q*vec2(6.,8.); float d=9.; for(int j=1;j>=-1;j--){ float r=floor(p.y)+float(j); vec2 g=vec2(fract(p.x+.5*mod(r,2.))-.5,p.y-r); float l=length(g); if(l<.72&&g.y>-.2) d=l; } c=mix(A,A*1.9+.03,smoothstep(.07,.04,abs(fract(d*3.6)-.5)*.5)); float k=fb(q*vec2(2.2,3.4)+13.); c=mix(c,vec3(.9,.87,.8),smoothstep(.52,.53,k)); c=mix(c,B,smoothstep(.55,.56,fb(q*vec2(2.4,3.2)+15.)*smoothstep(.48,.55,k)+.02)); c=mix(c,C,smoothstep(.012,.0,abs(k-.52))); ro=.2; me=.25; }
+ else if(pat==12){ vec3 f=facet(q*vec2(4.5,7.)); c=mix(C,A,.3+.7*f.x); c=mix(c,B,smoothstep(.72,1.,f.y)*.8); c=mix(B,c,smoothstep(.0,.07,f.z)); me=.3; ro=.07; }
 }
 void main(){ vec3 n=normalize(wn), v=normalize(eye-wp); vec2 q=abs(on.y)>.7?vec2(op.x,op.y+op.z):abs(on.x)>.7?vec2(op.x+op.z,op.y):op.xy; float g=fb(q*23.), g2=ns(q*90.); vec3 c; float me=0., ro=.5; vec3 add=vec3(0.);
- if(mt==0){ paint(q,c,me,ro); c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.88)*.86; vec2 s1=mat2(.94,.34,-.34,.94)*q; float sc=ns(s1*vec2(5.,150.))*ns(q*4.+7.); float w=ed*(.35+wear*.8)*g+wear*(smoothstep(.45,.75,fb(q*5.+51.))*.55+smoothstep(.5,.62,sc)*.5); float b=smoothstep(.42,.5,w*(.7+g*.6)); c*=1.-wear*.35*fb(q*7.); c=mix(c,vec3(.42,.41,.4)*(.7+.4*g),b); me=mix(me,.95,b); ro=mix(ro+(g-.5)*.12+wear*.12,.36,b); }
+ if(mt==0&&pat==12){ paint(q,c,me,ro); vec3 f=facet(q*vec2(4.5,7.)); n=normalize(n+vec3(f.xy-.5,0.)*.75); float nv0=max(dot(n,v),0.); add=c*(.1+.35*pow(nv0,3.)*f.y)+B*.25*pow(1.-nv0,3.); }
+ else if(mt==0){ paint(q,c,me,ro); c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.88)*.86; vec2 s1=mat2(.94,.34,-.34,.94)*q; float sc=ns(s1*vec2(5.,150.))*ns(q*4.+7.); float w=ed*(.35+wear*.8)*g+wear*(smoothstep(.45,.75,fb(q*5.+51.))*.55+smoothstep(.5,.62,sc)*.5); float b=smoothstep(.42,.5,w*(.7+g*.6)); c*=1.-wear*.35*fb(q*7.); c=mix(c,vec3(.42,.41,.4)*(.7+.4*g),b); me=mix(me,.95,b); ro=mix(ro+(g-.5)*.12+wear*.12,.36,b); }
  else if(mt==1){ c=vec3(.028,.029,.032)*(.8+.5*g2); ro=.62+.1*g; }
  else if(mt==2){ c=vec3(.05,.053,.06)*(.8+.4*g); me=.7; ro=.46+.14*g; float b=smoothstep(.55,.75,ed*(g+.15)); c=mix(c,vec3(.3),b*.6); }
  else if(mt==3){ c=vec3(.38,.38,.39)*(.8+.3*ns(q*vec2(9.,160.))); me=1.; ro=.28+.15*g; }
