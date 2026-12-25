@@ -77,7 +77,7 @@ Besides the weapon crates and the Knife case, the shop sells 23 cases of other t
 
 ## Your character
 
-Everyone plays as a crate-headed character with a body, arms and legs. The **Character** tab of the menu changes its colour, hat, hair, clothes, accessory, glasses, cape, sneakers and backpack. Everything but the colour and hat comes from cases. You can wear one of each at the same time, and other players see them in the lobby, matches, the hub and the 1v1 arena. The gun or knife you carry sits in your right hand and moves with it when you run, jump, sit or dance.
+Everyone plays as a crate-headed character with a body, arms and legs. The **Character** tab of the menu changes its colour, hat, hair, clothes, accessory, glasses, cape, sneakers and backpack. Everything but the colour and hat comes from cases. You can wear one of each at the same time, and other players see them in the lobby, matches, the hub and the 1v1 arena. The gun or knife you carry sits in your right hand and moves with it when you run, jump, sit or dance. Movement blends from one pose to the next: steps follow your speed, turns lean, landings bend the knees, and other players glide between network messages. If your device asks for reduced motion, poses change without blending.
 
 ## The hub
 

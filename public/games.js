@@ -181,7 +181,7 @@ const GAMES = [
     },
     actor(a, tm, S) {
       const c = COLORS[a.c][1], run = Math.min(1, Math.hypot(a.vx, a.vz) / 5); Gfx.draw('cyl', T(a.x, a.y + .3, a.z, 1.8, .5, 1.8), shade(c, -.35)); Gfx.draw('ring', T(a.x, a.y + .36, a.z, 2, 1.9, 2), c);
-      drawChar(a.x, a.y + .42, a.z, a.ang, a.c, a.h, tm, { tilt: run * .12 }, .82);
+      drawChar(a.x, a.y + .42, a.z, a.ang, a.c, a.h, tm, { id: a, tilt: run * .12 }, .82);
     }, fmt: secs
   },
   {
