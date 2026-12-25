@@ -340,6 +340,7 @@ function homeHTML() {
   <div class="acts"><button class="big" data-do="create" ${netState === 'on' ? '' : 'disabled'}>Create a room</button><button class="big alt" data-do="solo">Play vs bots</button></div>
   <button class="golobby" data-show="go">Skin lobby</button>
   <p id="msg" role="status">${esc(msg || (netState === 'wait' ? 'Connecting to online rooms...' : netState === 'slow' ? 'Still connecting. ' + NEEDS : netState === 'off' ? NEEDS : invited() ? 'You are invited to room ' + invited() + '. Pick a name, then press Join.' : ''))}</p>
+  ${window.Friends ? Friends.home() : ''}
   <label for="code">Join a friend's room</label><form id="joinf"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" value="${invited()}" placeholder="4-letter code" aria-label="Room code"><button>Join</button></form>
   ${rs.length ? `<span class="lb">Open rooms</span><ul class="rooms">${rs.map(r => `<li><span><b>${esc(r.n)}</b> ${r.k} of ${MAXP} players${r.ph ? ', in a match' : ''}</span><button data-join="${r.code}">Join ${r.code}</button></li>`).join('')}</ul>` : ''}
   ${typeof Inventory === 'undefined' ? '' : Inventory.home()}
@@ -348,6 +349,7 @@ function homeHTML() {
 function lobbyHTML() {
   const g = G.g, c = g.cf, d = !G.host, hum = g.P.filter(p => !isBot(p)).length; return `<h2>${G.room ? `Room <span class="code">${esc(G.code)}</span>` : 'Play vs bots'}</h2>
   ${G.room ? `<p class="lead">${hum} of ${MAXP} players here so far.</p><button class="copy" data-do="copy">Copy invite link</button><details class="how" ${howOpen ? 'open' : ''} id="how"><summary>How friends get in</summary>${SITE ? `<p>Send them the invite link. They open it, pick a name and press Join. No account is needed.</p><p>Or they open this page and type ${esc(G.code)}. Keep your game open while they join.</p>` : `<p>1. The page's owner opens Share, picks Invite people by email and adds each friend. A public link alone lets people play bots, not join rooms.</p><p>2. Each friend accepts while signed in to a Claude account.</p><p>3. They open your invite link, or this page, and enter ${esc(G.code)}.</p>`}</details>` : ''}
+  ${window.Friends ? Friends.lobby() : ''}
   <ul class="seats${g.P.length > 6 ? ' many' : ''}">${g.P.map(p => `<li>${face(p)}<b>${esc(p.n)}</b>${p.id === G.id ? '<em>you</em>' : isBot(p) ? '<em>bot</em>' : ''}</li>`).join('')}</ul>
   <div class="row2"><div><span class="lb">Rounds</span>${opts('R', [[3, '3'], [5, '5'], [7, '7'], [10, '10']], c.R, d)}</div><div><span class="lb">Bot skill</span>${opts('sk', [[0, 'Easy'], [1, 'Fair'], [2, 'Hard']], c.sk, d)}</div></div>
   <span class="lb">Crates</span>${opts('stk', [[0, 'Rising'], [1, 'Mixed'], ...CRATES.map((q, i) => [i + 2, q[0]])], c.stk, d)}<p class="fine">Knives are worth about $215, enough to bring anyone back into the match. They get likelier every round.</p>
@@ -368,7 +370,7 @@ function finalHTML() {
   <div class="acts">${G.host ? '<button class="big" data-do="again">Back to lobby</button>' : '<p class="lead">Waiting for the host.</p>'}<button class="big alt" data-do="leave">Leave</button></div>`;
 }
 function ui(force) {
-  const g = G.g, ph = g ? g.ph : 'home', sig = JSON.stringify([ph, g && ph !== 'play' && [g.n, g.P, ph === 'lobby' && g.cf], G.host, G.seat, netState, !g && rooms(), !g && [Me.c, Me.h], G.code]);
+  const g = G.g, ph = g ? g.ph : 'home', sig = JSON.stringify([ph, g && ph !== 'play' && [g.n, g.P, ph === 'lobby' && g.cf], G.host, G.seat, netState, !g && rooms(), !g && [Me.c, Me.h], G.code, window.Friends && Friends.sig()]);
   const typing = !force && !g && /^(code|nick)$/.test((document.activeElement || {}).id) && document.body.dataset.ph === 'home'; /* a redraw would close a phone's keyboard */
   if (force || sig !== uiSig && !typing) {
     uiSig = sig; document.body.dataset.ph = ph; const p = $('panel'), act = document.activeElement, id = act && p.contains(act) && (act.id || act.dataset.set && `[data-set="${act.dataset.set}"][data-v="${act.dataset.v}"]` || act.dataset.pool && `[data-pool="${act.dataset.pool}"]` || act.dataset.col && `[data-col="${act.dataset.col}"]` || act.dataset.hat && `[data-hat="${act.dataset.hat}"]`), code = $('code') && $('code').value, top = p.scrollTop, sel = act && act.id === 'nick' && act.selectionStart;
