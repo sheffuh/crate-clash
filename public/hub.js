@@ -7,10 +7,10 @@ const Hub = window.Hub = (() => {
      +z points at its entrance (towards the middle of the hub), and 0,0 is its centre */
   const LAND = {
     casino: ['Casino', 0, -78, 52, 46, 0, '#d9a52a', 'Bet your skins'], poker: ['Poker room', 40, -84, 24, 30, 0, '#3f9a6a', 'Take a seat'], court: ['Basketball court', 77, -77, 46, 46, 0, '#e8742a', 'Up to 5 on 5'],
-    soccer: ['Street soccer', -87.5, 37.75, 21, 33, Math.PI / 2, '#3fc46a', 'Up to 5 on 5'],
     range: ['Practice range', 78, 0, 46, 52, -Math.PI / 2, '#57b04a', 'Try your guns on targets'], park: ['Ride park', 77, 77, 50, 50, Math.PI, '#36a7c9', 'Ramps and open ground'],
     garage: ['Garage', 0, 78, 52, 46, Math.PI, '#7d8fd0', 'Boards, bikes, cars and mounts'], lounge: ['Game lounge', -77, 77, 46, 46, Math.PI, '#c94f4f', 'Beer pong and chess'],
     duel: ['1v1 arena', -78, 0, 46, 52, Math.PI / 2, '#b04fd0', 'Settle it with a friend'], garden: ['Garden', -77, -77, 46, 46, 0, '#4fae7a', 'Pets and a place to relax'],
+    soccer: ['Street soccer', -87.5, 37.75, 21, 33, Math.PI / 2, '#3fc46a', 'Up to 5 on 5'],
     play: ['Match hall', -40, 84, 24, 30, Math.PI, '#93d562', 'Play a match or a minigame, or watch one'],
     stage: ['Live case openings', 0, 0, 24, 24, 0, '#d98a1f', 'Open a case in front of everyone'],
     track: ['Race track', -160, 0, 140, 72, Math.PI / 2, '#e2483d', 'Race your rides'],
@@ -142,7 +142,7 @@ const Hub = window.Hub = (() => {
   /* flower beds between the stands and the road */
   const BEDS = [...Array(12)].map((_, i) => { const a = (Math.floor(i / 3) * 90 + [15, 33.5, 56.5][i % 3]) * Math.PI / 180; return [Math.sin(a) * 31.4, Math.cos(a) * 31.4, a]; });
   /* signposts where the plaza meets the road: each arm points at a section */
-  const POSTS = [['garden', 'casino', 'poker', 'court'], ['court', 'range', 'park'], ['play', 'garage', 'park', 'lounge'], ['lounge', 'soccer', 'duel', 'garden']].map((l, i) => { const a = [Math.PI, Math.PI / 2, 0, -Math.PI / 2][i], x = Math.sin(a) * 33 + Math.cos(a) * 6, z = Math.cos(a) * 33 - Math.sin(a) * 6; return { x, z, arms: l.map((id, k) => { const p = plots[id], g = p.at(0, p.d / 2), d = Math.atan2(-(g[1] - z), g[0] - x); return { id, y: 4.1 - k * .62, a: d, x: x + Math.cos(d) * 1.45, z: z - Math.sin(d) * 1.45 }; }) }; });
+  const POSTS = [['garden', 'casino', 'poker', 'court'], ['court', 'range', 'park'], ['play', 'garage', 'park', 'lounge', 'soccer'], ['lounge', 'soccer', 'duel', 'garden']].map((l, i) => { const a = [Math.PI, Math.PI / 2, 0, -Math.PI / 2][i], x = Math.sin(a) * 33 + Math.cos(a) * 6, z = Math.cos(a) * 33 - Math.sin(a) * 6; return { x, z, arms: l.map((id, k) => { const p = plots[id], g = p.at(0, p.d / 2), d = Math.atan2(-(g[1] - z), g[0] - x); return { id, y: 4.1 - k * .62, a: d, x: x + Math.cos(d) * 1.45, z: z - Math.sin(d) * 1.45 }; }) }; });
   /* the wall round the middle, in two pieces a side */
   const WALLS = GATES.flatMap(([x, z, u, v]) => { const c = u ? z : x, e = INNER + 1, g = GATE_W / 2; return [[-e, c - g], [c + g, e]].map(([a, b]) => u ? [x + u * .5, (a + b) / 2, 1, b - a] : [(a + b) / 2, z + v * .5, b - a, 1]); });
   for (const [x, z, w, d] of WALLS) solids.push({ x, z, s: 0, c: 1, w: w / 2, d: d / 2, r: Math.hypot(w, d) / 2, y0: 0, y1: 3.3, off: false });
@@ -222,7 +222,7 @@ const Hub = window.Hub = (() => {
   const bind = o => { who = o; }, byes = [], quit = () => { release(); for (const f of byes) try { f(); } catch (e) { console.error(e); } if (live.sheet) sheet(null); for (const s of sections[live.here] || []) if (s.leave) s.leave(s.p); live.here = ''; live.thing = null; for (const k in mine) delete mine[k]; gone.clear(); post.length = 0; who = null; };
   return {
     /* onLeave(f): f runs whenever this player leaves the hub, for whatever reason, so an open bet can be settled */
-    onLeave: f => { byes.push(f); }, SIZE, INNER, GATES, spots, world, TOP, ROAD, LAMPS, TREES, PATHS, lawn, road, paved: live.paved, plots, RIMS, frame, section, things, ground, collide, sight, inView, near, say, share, peers, lead, emit, on, take, release, use, sheet, wear, model, item, button, action, go, text,
+    onLeave: f => { byes.push(f); }, SIZE, INNER, GATES, spots, world, TOP, ROAD, LAMPS, TREES, PATHS, lawn, road, paved: live.paved, plots, RIMS, frame, section, things, solids, strips: [], ground, collide, sight, inView, near, say, share, peers, lead, emit, on, take, release, use, sheet, wear, model, item, button, action, go, text,
     get me() { return who && who.me; }, get view() { return who && who.view; }, get input() { return who && who.input(); }, get mode() { return live.mode; }, get here() { return live.here; }, get held() { return live.held; }, get id() { return who ? who.id() : ''; }, get people() { return who ? [...who.people.values(), who.me] : []; }, get online() { return !!who && who.online(); },
     _: { live, buttons, press, draw, words, step, bind, quit, pack, unpack, worn, sent: () => gone.clear() }
   };

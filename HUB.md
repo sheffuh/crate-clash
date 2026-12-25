@@ -50,7 +50,8 @@ Hub.section('lounge', {
 - `p.say(text, x, y, z, size, colour)`, `p.sub(x, z, turn)` for a smaller space such as one table, `p.at(x, z)` to world, `p.local(X, Z)` back
 
 `Hub.world({ draw, step, words, floor(x, z, y) })` is for scenery that belongs to no plot, in world coordinates, and
-`Hub.spots.id = [name, x, z, direction]` adds a place to the map.
+`Hub.spots.id = [name, x, z, direction]` adds a place to the map. Every plot is on the map and the compass by itself, with the picture `ART[id]` from
+`public/decor.js`. `Nav.to(id)` leads the player there, and a mode that leaves them walking or riding about sets `nav: true`.
 
 ## Taking over the camera and controls
 

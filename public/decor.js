@@ -1,4 +1,4 @@
-/* What fills the hub: walls, half walls, hedges, framed skins, posters, murals, neon signs with pictures, an open-air gallery and a hedge garden.
+/* What fills the hub: walls, half walls, hedges, framed skins, posters, murals, neon signs with pictures, and an open-air gallery.
    All pictures share one texture and one draw. Load after every section and before showroom.js.
    Decor.pic(id, x, y, z, turn, w, h, glow) hangs a picture on a wall; see ART, POSTERS, MURALS and SHOWN for the ids */
 'use strict';
@@ -15,7 +15,7 @@ const Decor = window.Decor = (() => {
     casino(c) { neon(c, '#ffd050'); c.save(); c.translate(36, 56); c.rotate(-.25); c.strokeRect(-20, -20, 40, 40); for (const [x, y] of [[-10, -10], [10, 10], [0, 0], [10, -10], [-10, 10]]) dot(c, x, y, 3.6, W1); c.restore(); neon(c, '#ff5a6a', 7); line(c, [[58, 22], [84, 22], [68, 60]]); neon(c, '#ffd050', 3); for (const [x, y] of [[20, 16], [88, 74], [52, 88]]) { line(c, [[x - 6, y], [x + 6, y]]); line(c, [[x, y - 6], [x, y + 6]]); } },
     poker(c) { for (const [r, s, col] of [[-.3, '\u2660', '#7ff0c0'], [.22, '\u2665', '#ff5a7a']]) { c.save(); c.translate(50, 60); c.rotate(r); c.translate(r * 45, -12); c.fillStyle = '#10221a'; c.fillRect(-19, -28, 38, 56); neon(c, col, 4); c.strokeRect(-19, -28, 38, 56); c.shadowBlur = 5; say(c, s, 0, 2, 36, col, 'system-ui,sans-serif'); c.restore(); } },
     court(c) { neon(c, '#ff9a3a'); ring(c, 50, 50, 35); line(c, [[50, 15], [50, 85]]); line(c, [[15, 50], [85, 50]]); neon(c, '#ff9a3a', 4); ring(c, -2, 50, 34, -.72, .72); ring(c, 102, 50, 34, PI - .72, PI + .72); },
-    soccer(c) { neon(c, '#5af08a'); ring(c, 50, 50, 35); neon(c, W1, 4); line(c, [[50, 34], [65, 45], [59, 63], [41, 63], [35, 45]], 1); for (const [a, b, x, y] of [[50, 34, 50, 17], [65, 45, 82, 40], [59, 63, 69, 77], [41, 63, 31, 77], [35, 45, 18, 40]]) line(c, [[a, b], [x, y]]); },
+    soccer(c) { neon(c, '#5af090'); ring(c, 50, 50, 36); neon(c, W1, 4); line(c, [0, 1, 2, 3, 4].map(i => [50 + Math.sin(i * TAU / 5) * 14, 50 - Math.cos(i * TAU / 5) * 14]), 1); for (let i = 0; i < 5; i++) { const a = i * TAU / 5; line(c, [[50 + Math.sin(a) * 14, 50 - Math.cos(a) * 14], [50 + Math.sin(a) * 34, 50 - Math.cos(a) * 34]]); } },
     range(c) { neon(c, '#8af070'); ring(c, 50, 50, 34); neon(c, W1, 4); ring(c, 50, 50, 20); dot(c, 50, 50, 6, '#ff5a4a'); neon(c, '#8af070', 4); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) line(c, [[50 + a * 28, 50 + b * 28], [50 + a * 44, 50 + b * 44]]); },
     park(c) { neon(c, '#5ad8ff'); c.save(); c.translate(52, 42); c.rotate(-.45); line(c, [[-38, -8], [-28, 0], [28, 0], [38, -8]]); neon(c, '#ffd050', 5); ring(c, -20, 10, 6); ring(c, 20, 10, 6); c.restore(); neon(c, '#5ad8ff', 4); c.beginPath(); c.moveTo(10, 88); c.quadraticCurveTo(66, 88, 88, 54); c.lineTo(88, 88); c.closePath(); c.stroke(); },
     garage(c) { neon(c, '#a8b8ff'); c.beginPath(); c.moveTo(10, 64); c.lineTo(12, 50); c.quadraticCurveTo(26, 46, 34, 34); c.lineTo(62, 34); c.quadraticCurveTo(72, 46, 88, 50); c.lineTo(90, 64); c.closePath(); c.stroke(); neon(c, W1, 4.5); ring(c, 29, 66, 9); ring(c, 71, 66, 9); neon(c, '#ff5a7a', 3); line(c, [[2, 44], [14, 44]]); line(c, [[0, 34], [20, 34]]); },
@@ -153,5 +153,7 @@ void main(){ vec4 t=texture(tx,uv); if(t.a<.3) discard; vec3 c=t.rgb/t.a, li=vec
     if (!bulbs[0]) blink.forEach((l, i) => { bulbs[i] = Object.keys(PL).filter(id => id !== 'stage').map((id, j) => [PL[id], Gfx.bake(l[j])]); }); for (const [p, b] of bulbs[k]) { const [x, z] = p.at(0, p.d / 2); if (Hub.near(x, z, p.booth ? 40 : 75) && Hub.inView(x, z, 7, 6)) Gfx.batch(b, true); }
     for (const [s, x, y, z, turn, h, w, o] of Decor0.words) if (Hub.near(x, z, 70) && Hub.inView(x, z, 4, y)) Props.board(s, x, y, z, turn, h, '#ffffff', w, o);
   } });
-  return { pic, show, frame, wall, half, hedge, column, cabinet, bench, planter, fits, skipped, PICS, hung };
+  /* the picture of a section by itself, on a canvas of n by n pixels */
+  const icon = (id, n) => { const o = Object.assign(document.createElement('canvas'), { width: n, height: n }), c = o.getContext('2d'); c.scale(n / 100, n / 100); if (ART[id]) ART[id](c); return o; };
+  return { icon, pic, show, frame, wall, half, hedge, column, cabinet, bench, planter, fits, skipped, PICS, hung };
 })();
