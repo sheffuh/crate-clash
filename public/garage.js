@@ -14,12 +14,12 @@
     mode = Hub.take({
       id: 'ride', exit: 'Get off', nav: true, pitch: s.fly ? [-.5, 1.2] : [.05, 1.1],
       buttons: [...s.fly ? [{ id: 'down', label: 'Down', key: 'KeyC', big: false }, { id: 'up', label: 'Up', key: 'Space' }] : [{ id: 'up', label: s.hop ? 'Jump' : 'Drift', key: 'Space' }], { id: 'boost', label: 'Boost', key: 'ShiftLeft' }, { id: 'rides', label: 'Rides', key: 'KeyT', big: false, press: rides }],
-      hud: () => { const n = Items.of(key).name; return performance.now() - t0 > 8000 ? '' : touch ? esc(n) : esc(n) + '. WASD to ride, ' + (s.fly ? 'Space to climb, C to go down' : s.hop ? 'Space to jump' : 'Space to drift') + ', Shift to boost, R to get off, T to switch'; },
+      hud: () => { const n = Items.of(key).name; return performance.now() - t0 > 8000 ? '' : touch ? esc(n) + '. Pull back to brake, then reverse' : esc(n) + '. WASD to ride, S to brake and reverse, ' + (s.fly ? 'Space to climb, C to go down' : s.hop ? 'Space to jump' : 'Space to drift') + ', Shift to boost, R to get off, T to switch'; },
       key(code, down) { if (code === 'KeyR' && down) { Hub.release(mode); return true; } return false; },
       move(me, inp, dt) {
         const v = Hub.view, h = Hub.held; if (Math.abs(v.yaw - yaw) > 1e-6) turned = performance.now(); Riding.step(me, dt, { x: inp.x, z: inp.z, yaw: v.yaw, jump: h.up, down: h.down, boost: h.boost || inp.run }, world);
         /* the camera swings round behind the ride, unless the player is looking around */
-        if (performance.now() - turned > 1200 && Math.hypot(me.vx, me.vz) > 1) v.yaw += Math.sin(me.ang - v.yaw) * dt * (inp.z > .5 ? .3 : 1.5); yaw = v.yaw;
+        if (performance.now() - turned > 1200 && Math.hypot(me.vx, me.vz) > 1) v.yaw += Math.sin(me.ang - v.yaw) * dt * 1.5; yaw = v.yaw;
       },
       aim(me, v) {
         const a = Math.sin(v.yaw), b = Math.cos(v.yaw), c = Math.cos(v.pitch), u = Math.sin(v.pitch), far = (tallView() ? 7.4 : 6.6) + extra.dist + Math.min(2.5, Math.hypot(me.vx, me.vz) * .08), top = me.y + 1.7 + extra.up, eye = d => [me.x - a * c * d, Math.max(.4, top + u * d), me.z - b * c * d], k = Math.max(2.5, Hub.sight([me.x, top, me.z], eye(far)) * far);

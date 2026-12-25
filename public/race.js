@@ -71,7 +71,7 @@ if (Hub.plots.track) {
   function begin(g, place) {
     const [pr, lat] = gridSpot(place), q = spot(pr, lat), w = world(q), me = Hub.me; Hub.sheet(null); last = g.id; Object.assign(st, { s: 'r', id: g.id, sd: g.sd, b: g.b, n: g.who.length, pr, i: wrap(Math.round((pr + LINE) / TR.step)), whole: Math.round((pr + LINE) / TR.step), late: 0, t: 0, t0: performance.now() + 3600, boost: .4, steer: 0, dash: 0, lat, beep: 4, lap: 0, lapAt: 0, wrong: 0, sent: 0, place: 0 });
     if (!g.who.includes(Hub.id) || st.go && st.go.id !== g.id) st.go = null; me.x = w.x; me.z = w.z; me.y = Hub.ground(w.x, w.z, 3); me.ang = Hub.view.yaw = w.ang; me.vx = me.vy = me.vz = 0; me.on = true; me.rise = 0; st.cam = w.ang;
-    mode.buttons = [{ id: 'brake', label: 'Brake', key: touch ? '' : 'KeyS', big: false }, { id: 'drift', label: 'Drift', key: 'Space', big: false }, { id: 'boost', label: 'Boost', key: 'ShiftLeft' }]; tell(); Hub._.live.mode === mode && Show.ui(true);
+    mode.buttons = [{ id: 'brake', label: touch ? 'Brake / reverse' : 'Brake', key: touch ? '' : 'KeyS', big: false }, { id: 'drift', label: 'Drift', key: 'Space', big: false }, { id: 'boost', label: 'Boost', key: 'ShiftLeft' }]; tell(); Hub._.live.mode === mode && Show.ui(true);
   }
   function reset() { const q = world(spot(st.pr, 0)), me = Hub.me; me.x = q.x; me.z = q.z; me.ang = q.ang; me.vx = me.vz = me.vy = 0; me.y = Hub.ground(q.x, q.z, 4); me.on = true; }
 
@@ -91,7 +91,7 @@ if (Hub.plots.track) {
     /* driving: gas, brake and steering, the same for every ride */
     const sn = Math.sin(me.ang), cs = Math.cos(me.ang); let v = me.vx * sn + me.vz * cs, side = me.vx * cs - me.vz * sn; const grass = Math.abs(s.lat) > WIDE + .2, on = want && s.boost > .02 && gas > 0; s.dash = Math.max(0, s.dash - dt); const fast = on || s.dash > 0, top = (fast ? 27 : 20) * (grass ? .55 : 1);
     s.boost = clamp(s.boost + dt * (on ? -.42 : drift && Math.abs(side) > 1.5 && v > 9 ? .3 : .025), 0, 1); s.steer += (turn - s.steer) * Math.min(1, dt * 9);
-    const pull = gas > 0 ? (top - v) * (v > top ? 1.6 : fast ? 1.9 : 1.05) : gas < 0 ? v > .3 ? -24 : (-5 - v) * 2 : -v * .7; v += pull * dt; me.ang -= s.steer * (drift ? 2.5 : 1.95) * clamp(v / 7, -.7, 1) * (1 - clamp(v - 14, 0, 14) * .018) * dt;
+    const pull = gas > 0 ? (top - v) * (v > top ? 1.6 : fast ? 1.9 : 1.05) : gas < 0 ? v > .3 ? -24 : (-8 - v) * 2 : -v * .7; v += pull * dt; me.ang -= s.steer * (drift ? 2.5 : 1.95) * clamp(v / 7, -.7, 1) * (1 - clamp(v - 14, 0, 14) * .018) * dt;
     const a = Math.sin(me.ang), c = Math.cos(me.ang), grip = Math.exp(-dt * (drift ? 1.5 : grass ? 4 : 6.5)), nx = sn * v + cs * side, nz = cs * v - sn * side; let f = nx * a + nz * c, l = (nx * c - nz * a) * grip; me.vx = a * f + c * l; me.vz = c * f - a * l;
     /* soft bumps against the others */
     const cars = [...botCars.values()]; for (const q of Hub.peers(MY)) if (!q.me && q.a.rd && q.v && q.v.s === 'r' && q.v.id === s.id) cars.push(q.a); if (!auto) for (const o of cars) { const dx = me.x - o.x, dz = me.z - o.z, d = Math.hypot(dx, dz); if (d < 2.3 && d > .01 && Math.abs(me.y - o.y) < 1.5) { const k = (2.3 - d) * 5; me.vx += dx / d * k; me.vz += dz / d * k; if (d < 1.9 && now - (s.hit || 0) > 500) { s.hit = now; Snd.bump(1); } } }
@@ -102,7 +102,7 @@ if (Hub.plots.track) {
     if (Math.abs(s.lat) > EDGE) { const m = Math.sign(s.lat) * EDGE, e = P.at(q.x + q.tx * along - q.tz * m, q.z + q.tz * along + q.tx * m); me.x = e[0]; me.z = e[1]; const ox = -q.tz * Math.sign(m), oz = q.tx * Math.sign(m), wx = ox * P.c + oz * P.s, wz = -ox * P.s + oz * P.c, k = me.vx * wx + me.vz * wz; if (k > 0) { me.vx -= wx * k; me.vz -= wz * k; me.vx *= 1 - Math.min(.5, dt * 1.2); me.vz *= 1 - Math.min(.5, dt * 1.2); if (k > 6 && now - (s.hit || 0) > 400) { s.hit = now; Snd.bump(3); } } s.lat = m; }
     if (!auto && go) for (const [pad, lane] of PADS) { const d = ((s.pr - pad) % TR.len + TR.len) % TR.len; if (d < 3 && Math.abs(s.lat - lane) < 1.7 && !s.dash) { s.dash = 1.1; Snd.dash(); } }
     const g = Hub.ground(me.x, me.z, me.y + .3), rise = me.rise || 0; if (me.on && g < me.y - .1 && rise > 2.4) { me.vy = Math.min(7, rise); me.on = false; } me.vy -= 24 * dt; const y0 = me.y; me.y += me.vy * dt; if (me.y <= g || me.on) { me.y = g; me.vy = 0; me.rise = lerp(rise, (g - y0) / dt, .4); me.on = true; } else me.rise = 0;
-    s.wrong = go && !auto && (f * (a * (q.tx * P.c + q.tz * P.s) + c * (-q.tx * P.s + q.tz * P.c))) < -2 ? s.wrong + dt : 0;
+    s.wrong = go && !auto && f > 0 && (f * (a * (q.tx * P.c + q.tz * P.s) + c * (-q.tx * P.s + q.tz * P.c))) < -2 ? s.wrong + dt : 0;
     if (s.s === 'r') { const lap = Math.floor(s.pr / TR.len); if (lap > s.lap) { const t = s.t - s.lapAt; s.lapAt = s.t; s.lap = lap; const b = best(); best(t); if (lap < LAPS) toast(`Lap ${lap} in ${fmt(t)}` + (!b || t < b ? ', your best yet' : '')); Snd.coin(1); } if (s.pr >= LAPS * TR.len) finish(); }
     if (now - s.sent > 250) { s.sent = now; tell(); }
   }
@@ -131,7 +131,7 @@ if (Hub.plots.track) {
     const bw = small ? 110 : 190, bx = 20, by = y + (small ? 100 : 124); cx.fillStyle = '#0d1011c0'; cx.fillRect(bx - 3, by - 3, bw + 6, 16); cx.fillStyle = s.dash || Hub.me.boost ? '#ffcf40' : UI.go; cx.fillRect(bx, by, bw * s.boost, 10); txt(cx, 'Boost', bx - 2, by - 13, 14, '#fff', 1, 'left');
     const k = small ? 1.05 : 1.5, mx = W - 74 * k - 14, my = y + 38 * k; cx.lineJoin = 'round'; cx.beginPath(); TR.l.forEach((q, j) => { if (j % 3 === 0) cx.lineTo(mx + q.x * k, my + q.z * k); }); cx.closePath(); cx.strokeStyle = '#0d1011c0'; cx.lineWidth = 9 * k; cx.stroke(); cx.strokeStyle = '#8b959c'; cx.lineWidth = 5 * k; cx.stroke();
     for (const r of [...l].reverse()) if (r.a) { const [x, z] = P.local(r.a.x, r.a.z); disc(cx, mx + x * k, my + z * k, r.me ? 6 : 4.5, '#0d1011'); disc(cx, mx + x * k, my + z * k, r.me ? 4.5 : 3.2, r.me ? UI.go : r.bot === undefined ? COLORS[r.a.c][1] : '#fff'); }
-    if (s.wrong > .8) txt(cx, 'Wrong way', W / 2, H * .3, 44, UI.out, 1); if (now - s.t0 < 5000 && !touch) txt(cx, 'WASD to drive, Space to drift, Shift to boost, R to reset', W / 2, H - 92, 17, '#fff', 1);
+    if (s.wrong > .8) txt(cx, 'Wrong way', W / 2, H * .3, 44, UI.out, 1); if (now - s.t0 < 5000 && !touch) txt(cx, 'WASD to drive, S to brake and reverse, Space to drift, Shift to boost, R to reset', W / 2, H - 92, 17, '#fff', 1);
   }
 
   /* ---------- shapes made once ---------- */

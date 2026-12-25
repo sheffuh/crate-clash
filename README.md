@@ -159,6 +159,7 @@ The **Menu** button is in the top row of every screen, and the O key opens it in
 | Key | Action |
 |---|---|
 | WASD or arrow keys | Walk |
+| S or down arrow | On a ride, brake and then reverse. Add A or D to steer backwards |
 | Shift | Run, or boost on a ride |
 | Space | Jump, or climb on a flying ride |
 | Move the mouse, or Z and X | Look around |
@@ -177,7 +178,7 @@ The **Menu** button is in the top row of every screen, and the O key opens it in
 
 The mouse is freed by itself when a panel or a table game opens. If you switch the locked mouse off in the settings, drag to look around.
 
-On a phone, drag on the left side to walk and use the buttons on screen.
+On a phone, drag on the left side to walk and use the buttons on screen. On a ride, pull back to brake and then reverse. On the race track, hold **Brake / reverse**.
 
 ## Graphics and speed
 
