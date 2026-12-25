@@ -99,11 +99,8 @@ void main(){ float k=smoothstep(-.7,1.,u.y); vec3 c=mix(bot,top,k); vec2 q=vec2(
   }
   /* parametric surface -> triangles with normals from fn(u,v) => [pos, nor] */
   function surf(nu, nv, fn, out) {
-    const q = (i, j) => { const [p, n] = fn(i / nu, j / nv); return [...p, ...n]; };
-    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
-      const a = q(i, j), b = q(i + 1, j), c = q(i + 1, j + 1), d = q(i, j + 1);
-      out.push(...a, ...b, ...c, ...a, ...c, ...d);
-    }
+    const g = []; for (let i = 0; i <= nu; i++) { g[i] = []; for (let j = 0; j <= nv; j++) { const [p, n] = fn(i / nu, j / nv); g[i][j] = [...p, ...n]; } } /* each point once: neighbours share them */
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = g[i][j], b = g[i + 1][j], c = g[i + 1][j + 1], d = g[i][j + 1]; out.push(...a, ...b, ...c, ...a, ...c, ...d); }
     return out;
   }
   function cube(rad, seg) {
