@@ -15,4 +15,6 @@
 .counting #partybar{left:50%;transform:translateX(-50%)}
 @media(max-aspect-ratio:95/100),(max-width:640px){#frbtn{padding:4px 9px}#frbtn i{display:block}#frbtn span{display:none}#frbtn b{font-size:15px}
 body:not([data-ph=home]):not([data-ph=lobby]):not([data-ph=final]):not([data-ph=show]) #frbtn{display:none}
-#friends{width:100%;max-width:none;height:100%;max-height:none;border:0;border-radius:0;padding:16px 14px}#partybar p{padding:4px 10px;font-size:15px}#partybar button{font-size:15px;padding:4px 10px}#partybar{top:112px}#asks{top:auto;bottom:80px}}
+#friends{width:100%;max-width:none;height:100%;max-height:none;border:0;border-radius:0;padding:16px 14px}#partybar p{padding:4px 10px;font-size:15px}#partybar button{font-size:15px;padding:4px 10px}/* the hub's title row ends beside the round buttons, and its own buttons share the second row */
+.showtop{max-width:calc(100% - 24px)}.showtop p{margin-right:116px}
+#partybar{top:112px;flex-wrap:nowrap}#partybar p span{display:none}#partybar p,#partybar button{white-space:nowrap}#asks{top:auto;bottom:80px}}

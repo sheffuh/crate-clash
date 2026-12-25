@@ -47,7 +47,7 @@ function enter(ws, name, id, key) {
     let m; try { m = JSON.parse(text); } catch { return; } if (!obj(m)) return;
     if (obj(m.f)) { me.state = m.f; r.out.set(id, { f: m.f }); }
     else if (obj(m.p)) {
-      if (!me.state) return send(ws, { again: 1 }); const n = { ...me.state }; for (const k of Object.keys(m.p)) if (m.p[k] === null) delete n[k]; else n[k] = m.p[k]; if (Object.keys(n).length > 24) return;
+      if (!me.state) return send(ws, { again: 1 }); const n = { ...me.state }; for (const k of Object.keys(m.p)) if (m.p[k] === null) delete n[k]; else n[k] = m.p[k]; if (Object.keys(n).length > 48) return;
       me.state = n; const o = r.out.get(id); if (o && o.f) o.f = n; else r.out.set(id, { p: { ...(o && o.p), ...m.p } });
     } else return;
     if (!r.timer) r.timer = setTimeout(flush, TICK, r);

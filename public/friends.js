@@ -138,8 +138,8 @@ const Friends = window.Friends = (() => {
     if (f) { const b = [...el.querySelectorAll('button')].find(q => q.dataset.fr === f[0] && q.dataset.id === f[1]); if (b) b.focus(); }
   }
   function barHTML() {
-    const n = countdown(), hub = Show.on && Show.state.code; if (n) return `<p>Match starts in ${n}</p>${G.host ? '<button data-fr="start">Start now</button>' : ''}`; if (!hub || netState !== 'on') return '';
-    if (G.room && G.g && pair(G.code) === hub) return `<p>Match room, ${G.g.P.filter(p => !isBot(p)).length} of ${MAXP}</p><button data-fr="back">Match lobby</button>${G.host ? '<button class="big" data-fr="start">Start match</button>' : ''}`;
+    const n = countdown(), hub = Show.on && Show.state.code; if (n) return `<p>Match starts in ${n}</p>${G.host ? '<button data-fr="start">Start now</button>' : ''}`; if (!hub || netState !== 'on' || Hub.mode) return ''; /* out of the way while someone plays or rides */
+    if (G.room && G.g && pair(G.code) === hub) return `<p><span>Match room, </span>${G.g.P.filter(p => !isBot(p)).length} of ${MAXP}</p><button data-fr="back">Match lobby</button>${G.host ? '<button class="big" data-fr="start">Start match</button>' : ''}`;
     const k = size[pair(hub)] | 0; return k ? `<p>Match room open, ${k} in it</p><button class="big" data-fr="match">Join</button>` : `<button data-fr="match" ${G.joining ? 'disabled' : ''}>Start a match together</button>`;
   }
   function draw() {
