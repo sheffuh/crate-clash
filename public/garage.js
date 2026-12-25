@@ -53,7 +53,14 @@
       for (let i = 0; i < 9; i++) for (let j = 0; j < 8; j++) if ((i + j) % 2) p.draw('box', -22 + i * 5.5, .046, -19 + j * 5.5, 5.5, .02, 5.5, '#434b55');
       p.draw('rbox', 0, .55, 1, 4.4, 1.1, 1.2, '#22272c'); p.draw('box', 0, 1.13, 1, 4.6, .08, 1.4, '#7d8fd0', .5);
       for (const s of [-1, 1]) { p.draw('box', s * 8, .5, -21.4, 5, 1, 1.2, '#8c2a24'); for (let i = 0; i < 3; i++) p.draw('box', s * 8, .25 + i * .3, -20.78, 4.6, .03, .04, '#c9ced3'); for (let i = 0; i < 4; i++) p.draw('ring', s * 23.6, .2 + i * .26, -19, 1, 1.9, 1, '#17181b'); }
-      shown.forEach((q, i) => { const [x, z] = SPOT[i], t = Items.types[q.d.type], s = Math.min(1.7, 2.6 / t.view.r), [X, Z] = p.at(x, z); p.draw('cyl', x, .15, z, 6.4, .3, 6.4, '#1f242a'); p.draw('ring', x, .3, z, 6.5, 1.2, 6.5, RAR[q.d.k][1], .8); Items.paint(q.d.key, T(X, .3, Z, s, s, s, p.rot + (x ? -Math.sign(x) * .7 : .5) + (t.view.turn || 0) * .3), .6, { photo: 1 }); });
+    },
+    /* each ride is kept on its own: only those in view are drawn, and only those close by cast a shadow, because a ride is many shapes */
+    draw(p) {
+      const me = Hub.me; if (Gfx.ok) shown.forEach((q, i) => {
+        const [x, z] = SPOT[i], [X, Z] = p.at(x, z); if (!Hub.inView(X, Z, 5, 2)) return;
+        if (!q.kept) q.kept = Gfx.bake(() => { const t = Items.types[q.d.type], s = Math.min(1.7, 2.6 / t.view.r); p.draw('cyl', x, .15, z, 6.4, .3, 6.4, '#1f242a'); p.draw('ring', x, .3, z, 6.5, 1.2, 6.5, RAR[q.d.k][1], .8); Items.paint(q.d.key, T(X, .3, Z, s, s, s, p.rot + (x ? -Math.sign(x) * .7 : .5) + (t.view.turn || 0) * .3), .6, { photo: 1 }); });
+        Gfx.batch(q.kept, Gfx.far || Math.hypot(me.x - X, me.z - Z) > 11);
+      });
     },
     words(p) { shown.forEach((q, i) => { const [x, z] = SPOT[i], [X, Z] = p.at(x, z); if (Hub.near(X, Z, 24)) { p.say(q.d.name, x, 4.1, z, 17, '#fff'); p.say(q.c.name + ' case', x, 3.65, z, 13, UI.soft); } }); if (Hub.near(p.x, p.z, 26)) p.say('Choose a ride', 0, 1.75, 1, 15, UI.go); }
   });

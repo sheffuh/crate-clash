@@ -143,7 +143,7 @@ const Show = window.Show = (() => {
   function stand1(b, a, tm) {
     if (!seen(b) || !Hub.near(b.x, b.z, 90)) return; const D = Gfx.draw, P = (m, x, y, z, w, h, d, col, em) => { const [X, Z] = at(b, x, z); D(m, T(X, y, Z, w, h, d, b.rot), col, em); }, tint = a ? COLORS[a.c][1] : '#3a3e45';
     P('box', 0, 2.05, .12, 5.2, 3, .16, '#3a4149', .3); P('box', 0, 3.62, .16, 5.2, .16, .26, tint, a ? .45 : 0); for (const s of [-1, 1]) P('box', s * 2.62, 2.05, .16, .08, 3.3, .24, '#4a5058');
-    if (!front(b)) return; P('cyl', HERO[0], .35, HERO[2], 1.7, .7, 1.7, '#22262b'); P('cyl', HERO[0], .74, HERO[2], 1.8, .1, 1.8, tint, a ? .25 : 0); if (!a) return;
+    if (!a && window.Decor) { const [X, Z] = at(b, 0, .23); Decor.show('mural' + STANDS.indexOf(b) % 8, X, 2.1, Z, b.rot, 4.7, 2.6, .12); } if (!front(b)) return; P('cyl', HERO[0], .35, HERO[2], 1.7, .7, 1.7, '#22262b'); P('cyl', HERO[0], .74, HERO[2], 1.8, .1, 1.8, tint, a ? .25 : 0); if (!a) return;
     const near = Math.hypot(Gfx.cam.eye[0] - b.x, Gfx.cam.eye[2] - b.z) < 19;
     a.dk.forEach((d, i) => {
       const col = RAR[d.k][1]; if (!i) { const [X, Z] = at(b, HERO[0], HERO[2]); gun(d, X, HERO[1] + Math.sin(tm * 1.4 + b.x) * .05, Z, .62, tm * .8 + b.x, .9); Gfx.glow('beam', T(X, 1.95, Z, 1.6, 2.3, 1.6), col, .05 + .03 * d.k); return; }

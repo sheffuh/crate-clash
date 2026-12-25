@@ -133,6 +133,8 @@ Everyone on the website shares one public hub (`Show.open` is true there), so th
 - `Props.squares(size)` keeps scattered scenery in squares and draws only those in view.
 - A glow below zero makes a part sway in the wind. Each new shape name costs a draw call, so change the colour rather than the shape.
 - `Hub.hour = 0..1` holds the time of day still (0 noon, .5 sunset, .72 midnight), and `null` lets it run. `Hub.quiet = true` takes the traffic off the avenue; tests use both.
+- `Decor` (decor.js) builds walls and decorations: `wall`, `half` (a half wall with plants), `hedge`, `column`, `bench`, `planter`, `cabinet`, and `frame(F, picture, x, y, z, width)` for a framed picture on the +z side. Each leaves itself out when it would touch a wall, a road or a thing people use; `Decor.skipped` lists those. There is room for 64 pictures and they cost one draw together. Its place is after all sections, so it sees what they built.
+- After adding anything solid, run `node test/decor.js`. It walks and drives to every section.
 - Keep new solids out of `Hub.PATHS` and the gate roads. `Hub.lawn(x, z, pad)` is true on open grass.
 
 ## Rides, items and the button bar

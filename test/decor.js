@@ -1,0 +1,14 @@
+/* node test/decor.js: the hub's walls and decorations: every section, road and usable thing can still be reached, also by a wide ride, and the pictures are drawn */
+const { open, page } = require('./run.js'); let bad = 0; const ok = (c, l) => { console.log(c ? 'ok  ' : 'FAIL', l); if (!c) bad++; };
+(async () => {
+  const { b, c } = await open({ w: 700, h: 420 }), A = await page(c, 'Ann'); await A.click('[data-show=go]'); await A.waitForFunction(() => Show.state.code);
+  /* spreads out from the plaza over half-metre squares, for somebody r wide */
+  const lost = r => A.evaluate(r => { const N = 432, S = 108, seen = new Uint8Array(N * N), put = [], at = i => i / 2 - S, go = (i, j) => { if (i < 0 || j < 0 || i >= N || j >= N || seen[i * N + j]) return; seen[i * N + j] = 1; const o = { x: at(i), y: 0, z: at(j) }; if (!Hub.collide(o, r)) { seen[i * N + j] = 2; put.push(i, j); } }; go((0 + S) * 2, (14 + S) * 2); while (put.length) { const j = put.pop(), i = put.pop(); go(i + 1, j); go(i - 1, j); go(i, j + 1); go(i, j - 1); }
+    const near = (x, z, d) => { for (let i = Math.floor((x - d + S) * 2); i <= (x + d + S) * 2; i++) for (let j = Math.floor((z - d + S) * 2); j <= (z + d + S) * 2; j++) if (seen[i * N + j] === 2 && Math.hypot(at(i) - x, at(j) - z) <= d) return true; return false; }, out = [], inside = (x, z) => Math.abs(x) < 104 && Math.abs(z) < 104;
+    for (const t of Hub.things) if (inside(t.x, t.z) && !near(t.x, t.z, t.r)) out.push(t.id); for (const [x, z, u, v] of Hub.GATES) if (!near(x - u, z - v, 1)) out.push('gate ' + x + ',' + z); for (const id in Hub.plots) { const p = Hub.plots[id], [x, z] = p.at(0, p.d / 2); if (inside(x, z) && !near(x, z, 1)) out.push(id); } return out; }, r);
+  let l = await lost(.5); ok(!l.length, 'people can reach everything ' + l.join(', ')); l = (await lost(1.4)).filter(id => !id.includes('.')); ok(!l.length, 'a car can reach every section and gate ' + l.join(', '));
+  ok(await A.evaluate(() => { for (const p of Hub.PATHS) for (let t = 0; t < p.l; t += .5) for (const o of [-2.2, 0, 2.2]) if (Hub.collide({ x: p.x0 + p.u * t + p.v * o, y: 0, z: p.z0 + p.v * t - p.u * o }, .4)) return false; return true; }), 'nothing stands on a path');
+  ok(await A.evaluate(() => { for (let r = 36; r < 47; r += 2) for (let a = 0; a < 6.28; a += .02) if (Hub.collide({ x: Math.sin(a) * r, y: 0, z: Math.cos(a) * r }, 1)) return false; return true; }), 'nor on the ring road');
+  ok(await A.evaluate(() => Object.keys(Decor.PICS).length <= 64 && Decor.hung.length > 800 && Decor.hung.every(Number.isFinite)), 'pictures hang on the walls'); await A.evaluate(() => { Hub.hour = 0; }); await A.waitForTimeout(3000); ok(await A.evaluate(() => document.getElementById('gl').getContext('webgl2').getError() === 0), 'and are drawn without errors');
+  console.log(bad ? bad + ' FAILED' : 'ALL OK'); await b.close(); process.exit(bad ? 1 : 0);
+})().catch(e => { console.log('FAIL', e.message); process.exit(1); });
