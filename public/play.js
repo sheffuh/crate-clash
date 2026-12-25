@@ -68,7 +68,7 @@ const Play = window.Play = (() => {
       p.solid(0, -14.4, 24, .6, 8); q = GATES.map(([id, x, z, t, , , label]) => { const s = p.sub(x, z, t); for (const k of [-1, 1]) s.solid(k * 2.1, 0, .6, .8, 4.4); s.thing({ id, x: 0, z: .4, r: 2.6, label, use: () => show(id) }); return s; });
     },
     still(p) {
-      const D = p.draw; D('box', 0, .02, 0, 23.4, .04, 29.4, '#262c33'); for (const s of [-1, 1]) D('box', s * 11.5, .05, 0, .16, .03, 29, '#93d562', .6); D('box', 0, .05, 5, 2.6, .03, 19, '#323a43');
+      const D = p.draw; for (const s of [-1, 1]) D('box', s * 11.5, .05, 0, .16, .03, 29, '#93d562', .6); D('box', 0, .05, 5, 2.6, .03, 19, '#323a43');
       D('box', 0, 4, -14.4, 24, 8, .6, '#2a3038'); for (let i = -5; i <= 5; i++) D('box', i * 2.1, 4, -14.05, .3, 7.4, .12, i % 2 ? '#343c45' : '#20262c'); D('box', 0, 7.75, -14, 23.4, .14, .3, '#93d562', .8);
       q.forEach((s, i) => { const c = GATES[i][4]; s.draw('cyl', 0, .07, 0, 5.4, .1, 5.4, '#1c2126'); s.draw('cyl', 0, .1, 0, 4.4, .1, 4.4, c, .25); for (const k of [-1, 1]) { s.draw('box', k * 2.1, 2.2, 0, .6, 4.4, .8, '#2f363e'); s.draw('box', k * 1.76, 2.2, 0, .08, 4.2, .5, c, .9); } s.draw('box', 0, 4.7, 0, 5.2, .9, .9, '#2f363e'); s.draw('box', 0, 4.2, 0, 3.6, .08, .5, c, .9); });
     },

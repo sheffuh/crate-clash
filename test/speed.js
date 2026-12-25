@@ -41,6 +41,7 @@ async function draw() {
     const keep = {}; for (const r of out.sort((a, b) => b.tris - a.tris)) if (!keep[r.group]) keep[r.group] = r; const types = {}; for (const r of out) if (!types[r.type]) types[r.type] = r; return { list: Object.values(types), keep };
   });
   if (extra.list.length) { console.log('\nHeaviest item of each kind (estimate)'); for (const r of extra.list) console.log(`  ${r.type.padEnd(12)} ${r.k.padEnd(28)} ${Math.round(r.tris)} triangles, ${r.parts} parts`); }
+  await A.waitForFunction(() => typeof Decor === 'undefined' || Decor.ready !== false, null, { timeout: 90000 }); /* the adverts take photos while people arrive */
   await A.evaluate(() => { if (Gfx.setQuality) { Gfx.setQuality('medium'); } FR.stop = true; }); await wait(100); /* what a phone starts with */
   const look = (n, x, z, yaw, group, rides) => A.evaluate(([n, x, z, yaw, group]) => {
     const { me, people } = Show.state; Object.assign(me, { x, z, y: 0, vx: 0, vy: 0, vz: 0 }); Hub.view.yaw = yaw; Hub.view.pitch = .3; let i = 0; for (const a of people.values()) { const k = i++, r = 3 + (people.size > 9 ? (k / 5 | 0) * 2.2 : k % 3 * 2), t = yaw + ((k % 5) - 2) * .22, p = group ? [x + Math.sin(t) * r, 0, z + Math.cos(t) * r, yaw + Math.PI, .1, 0, 1] : [Math.sin(k) * 20, 0, Math.cos(k) * 20, 0, 0, 0, 1]; a.net = p; a.t = performance.now(); a.x = p[0]; a.y = 0; a.z = p[2]; a.ang = p[3]; }

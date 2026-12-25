@@ -129,7 +129,7 @@ const Soccer = window.Soccer = (() => {
     const x = H.keeperX(t), z = S.kz[t], g = -H.side(t), b = S.b, got = b.st === H.DEAD && !b.net && !!b.to === !!t, k = clock - dive[t], fly = k < .55, up = fly ? Math.sin(k / .55 * Math.PI) : 0, w = b.z >= z ? 1 : -1; drawChar(x + O[0], up * .5, z + O[1] + (fly ? w * up * .5 : 0), -g * Math.PI / 2, t ? 7 : 4, 0, tm + t * 3, { run: 0, air: fly, roll: fly ? w * g * up * 1.1 : 0, punch: got ? 1 : 0, both: 1, bib: shade(TEAM[t][1], -.35) }, .98); if (got) orb(x - g * .55, 1.05, z, 0);
   }
   function scene(tm) {
-    if (!hung && window.Decor) { hung = true; for (let i = 0; i < 6; i++) Decor.pic('mural' + (i * 3 + 1) % 8, O[0] - 10.8 + i * 4.32, .56, O[1] - H.WIDE - .03, 0, 2.7, .98, .15); }
+    if (!hung && window.Decor) { hung = true; for (let i = 0; i < 6; i++) Decor.pic('wide', O[0] - 10.8 + i * 4.32, .56, O[1] - H.WIDE - .03, 0, 2.7, .98, .15); }
     if (Hub.near(O[0], O[1], 48)) crowd(tm); if (!S || !S.A.length) return orb(0, H.BALL, 0, .4); keeper(0, tm); keeper(1, tm); if (S.ph === 'set') { S.A.forEach(a => player(Object.assign(a, { stun: 0 }), tm)); orb(0, H.BALL, 0, .4); return; } S.A.forEach(a => player(a, tm)); const b = S.b;
     if (b.st === H.FREE || b.st === H.WAIT || b.net) { orb(b.x, b.y, b.z, Math.hypot(b.vx, b.vz) > .4 ? clock * 14 : 0, Math.atan2(b.vx, b.vz)); if (b.st === H.FREE && b.kind) for (let i = 0; i < 4; i++) Gfx.glow('ball', T(b.x + O[0] - b.vx * i * .02, b.y + .1 - b.vy * i * .02, b.z + O[1] - b.vz * i * .02, (b.kind === 2 ? 1.5 : .7) - i * .12), b.kind === 2 ? i ? '#ff7a30' : SUN : '#ffffff', b.kind === 2 ? .4 : .14); }
   }

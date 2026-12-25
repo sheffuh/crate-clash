@@ -59,7 +59,7 @@
   /* ---------- garage: steel, strip lights, racing banners and a checkered line ---------- */
   house('garage', P.garage, 52, 46, { H: 8.2, wall: ['box', '#5b6573'], up: '#454e5a', trim: '#aab4c0', fin: '#8fa4ff', ceil: '#2b3138', warm: '#dfe8ff', win: [7, .9, 4], reach: 16, lamps: [[-14, -12], [14, -12], [0, 0], [-14, 12], [14, 12]], inside(D, F, h) {
     for (let i = -3; i <= 3; i++) D('cyl', i * 7.4 + 1, h.H - .7, 0, .3, 44, .3, i % 2 ? '#c05a3a' : '#8a949e', 0, 0, PI / 2); for (let i = 0; i < 6; i++) { const x = -20 + i * 8; banner(D, x, 9.5 * (i % 2 ? 1 : -1), 6.2, 1.9, 2.6, pick(['#d8323c', '#2f5fa8', '#e0a030'], i), '#ffffff'); }
-    for (let i = 0; i < 26; i++) for (let k = 0; k < 2; k++) D('box', -5.4 + (i % 13) * .9, .06, 19 + k * .9 + (i > 12 ? 0 : 0), .9, .02, .9, (i + k) % 2 ? '#14181c' : '#f0f2f4'); strip(D, 0, 6.4, -22, 50, '#8fa4ff'); for (const s of [-1, 1]) strip(D, s * 25, 6.4, 0, 44, '#8fa4ff', true);
+    for (let i = 0; i < 13; i++) for (let k = 0; k < 2; k++) D('box', -5.4 + i * .9, .06, 19 + k * .9, .9, .02, .9, (i + k) % 2 ? '#14181c' : '#f0f2f4'); strip(D, 0, 6.4, -22, 50, '#8fa4ff'); for (const s of [-1, 1]) strip(D, s * 25, 6.4, 0, 44, '#8fa4ff', true);
   } });
   /* ---------- match hall: a small stadium. A cube of screens hangs over the middle, cups line the walls ---------- */
   {
