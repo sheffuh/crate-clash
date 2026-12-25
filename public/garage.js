@@ -28,7 +28,7 @@
   }
   /* what others share is checked before it is drawn */
   Hub.wear('ride', { step(a, v, dt) { a.rd = Riding.clean(v); a.rdt = dt; }, draw(a, v, tm) { if (a.rd) Riding.paint(a, tm, a.rdt || .016); }, pose: a => a.rd ? { hide: true } : null });
-  Hub.action({ id: 'ride', label: () => Items.active('ride') ? 'Ride (R)'.slice(0, touch ? 4 : 8) : 'Rides', key: 'KeyR', use: ride });
+  Hub.button({ id: 'ride', label: () => Items.active('ride') ? 'Ride (R)'.slice(0, touch ? 4 : 8) : 'Rides', key: 'KeyR', press: ride });
 
   function pick() {
     Hub.sheet('Your rides', () => {

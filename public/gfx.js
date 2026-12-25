@@ -245,7 +245,11 @@ function drawChar(x, y, z, ang, ci, hat, tm, st = {}, sc = 1) {
   if (st.hand) { const q = -st.hand * 1.95; P('rbox', .4 - st.hand * .06, .66 + bob - .17 * Math.cos(q), -.17 * Math.sin(q), .17, .42, .2, 0, q, .35 - st.hand * .75, lt); }
   else P('rbox', .4 - jr * .1, .5 + bob + (up ? .16 : 0), jr * .42, .17, .42 + jr * .2, .2, 0, lerp(-sw, -1.5, jr), (.35 + up * .9) * (1 - jr), lt);
   const hy = 1.08 + bob * 1.6 - (st.sad ? .1 : 0), hx = st.sad ? .3 : -.04;
-  const Hd = Mat.mul(B, T(0, hy, 0, 1, 1, 1, 0, hx, 0)), Q = (m, a, b, c, d, e, f, ry, rx, rz, co, em) => D(m, Mat.mul(Hd, T(a, b, c, d, e, f, ry, rx, rz)), co, em);
+  drawHead(Mat.mul(B, T(0, hy, 0, 1, 1, 1, 0, hx, 0)), ci, hat, tm, st);
+}
+/* the head on its own, for bodies that are animated elsewhere (emotes.js). Hd: where it is, as a matrix */
+function drawHead(Hd, ci, hat, tm, st = {}) {
+  const col = COLORS[ci % COLORS.length][1], dk = shade(col, -.32), D = Gfx.draw, Q = (m, a, b, c, d, e, f, ry, rx, rz, co, em) => D(m, Mat.mul(Hd, T(a, b, c, d, e, f, ry, rx, rz)), co, em);
   Q('rbox', 0, 0, 0, 1.02, .84, .88, 0, 0, 0, col);
   Q('box', 0, .29, 0, 1.05, .1, .91, 0, 0, 0, dk); Q('box', 0, -.31, 0, 1.05, .1, .91, 0, 0, 0, dk);
   const bl = (tm * .7 + ci * .37) % 3 < .09 ? .1 : 1;
