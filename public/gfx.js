@@ -48,7 +48,7 @@ const Gfx = (() => {
 
   /* sh: shadow map size, taps: shadow samples, lamps: how many light the scene at once, fine: grain on the ground, bloom: bright things shine,
      px: most pixels per screen point, detail: how far away parts get simpler (smaller is nearer), crowd: how many people are drawn in full */
-  const LEVELS = { high: { sh: 2048, taps: 9, lamps: 6, fine: 1, bloom: 1, px: 2, detail: 16, crowd: 14 }, medium: { sh: 1536, taps: 4, lamps: 4, fine: 1, bloom: 0, px: 1.75, detail: 13, crowd: 9 }, low: { sh: 1024, taps: 4, lamps: 3, fine: 0, bloom: 0, px: 1.25, detail: 9, crowd: 6 } }, ORDER = ['low', 'medium', 'high'];
+  const LEVELS = { high: { sh: 2048, taps: 9, lamps: 6, fine: 1, bloom: 1, px: 2, detail: 16, crowd: 14 }, medium: { sh: 1536, taps: 4, lamps: 4, fine: 1, bloom: 0, px: 1.75, detail: 13, crowd: 9 }, low: { sh: 1536, taps: 4, lamps: 3, fine: 0, bloom: 0, px: 1.25, detail: 9, crowd: 6 } }, ORDER = ['low', 'medium', 'high'];
   let level = 'high', pick = 'auto', Q = LEVELS.high;
 
   const VS = `#version 300 es
@@ -325,7 +325,8 @@ void main(){ vec2 q=u*.5+.5; vec3 c=texture(im,q).rgb, b=texture(bl,q).rgb; c=1.
   function flush(t) {
     if (!ok) return; { const w = performance.now(), d = (w - lastT) / 1000; if (d > .001) { beat = clamp(d, .001, .1); lastT = w; } }
     const l = cam.sun || [.42, .8, .44], n = Math.hypot(...l), L = l.map(v => v / n), top = hexRGB(cam.top), bot = hexRGB(cam.bot), sky = cam.sky;
-    let fz = cam.sh ? cam.sh[1] : Math.abs(cam.at[2]) > 5 ? cam.at[2] : 0, fx = cam.sh ? cam.sh[0] : 0; const R = cam.sh ? 21 : 17; /* shadows follow a camera that travels, as in Breakthrough */
+    let R = cam.sh ? 21 : 17, fz = cam.sh ? cam.sh[1] : Math.abs(cam.at[2]) > 5 ? cam.at[2] : 0, fx = cam.sh ? cam.sh[0] : 0; /* shadows follow a camera that travels, as in Breakthrough */
+    { const d = Math.hypot(...cam.eye.map((v, i) => v - cam.at[i])); if (cam.sh && d < 5) { R = Math.max(6, d * 3.4); fx = cam.at[0]; fz = cam.at[2]; } } /* at a table: a smaller, sharper map */
     /* move the shadow map in whole texels, or its edges crawl while walking */
     { const q = Math.hypot(L[0], L[2]) || 1, a = [L[2] / q, -L[0] / q], b = [L[0] / q, L[2] / q], s = 2 * R / Q.sh, u = Math.round((fx * a[0] + fz * a[1]) / s) * s, v = Math.round((fx * b[0] + fz * b[1]) * L[1] / s) * s / (L[1] || 1); fx = a[0] * u + b[0] * v; fz = a[1] * u + b[1] * v; }
     const LVP = Mat.mul(Mat.ortho(R, 1, 78), Mat.look([L[0] * 39 + fx, L[1] * 39, L[2] * 39 + fz], [fx, 0, fz]));
