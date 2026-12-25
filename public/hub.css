@@ -13,3 +13,4 @@
 @media(max-width:820px){.showkeys{display:none}}
 .showtop .short{display:none}
 @media(max-width:640px){.showtop{max-width:calc(100% - 70px)}.showtop .long{display:none}.showtop .short{display:inline}}
+.racers{list-style:none;padding:0;margin:0 0 10px}.racers li{display:grid;grid-template-columns:52px 1fr auto;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line)}.racers .me{background:var(--raise2)}.racers em{font-style:normal;font-variant-numeric:tabular-nums}.racers small{color:var(--soft)}.hubhud button{margin-top:8px}
