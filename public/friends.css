@@ -18,3 +18,10 @@ body:not([data-ph=home]):not([data-ph=lobby]):not([data-ph=final]):not([data-ph=
 #friends{width:100%;max-width:none;height:100%;max-height:none;border:0;border-radius:0;padding:16px 14px}#partybar p{padding:4px 10px;font-size:15px}#partybar button{font-size:15px;padding:4px 10px}/* the hub's title row ends beside the round buttons, and its own buttons share the second row */
 .showtop{max-width:calc(100% - 24px)}.showtop p{margin-right:116px}
 #partybar{top:112px;flex-wrap:nowrap}#partybar p span{display:none}#partybar p,#partybar button{white-space:nowrap}#asks{top:auto;bottom:80px}}
+/* admin panel (admin.js) */
+#admin{width:min(480px,calc(100% - 24px));max-height:calc(100% - 24px);padding:20px 22px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text);overflow-y:auto}#admin::backdrop{background:#0009}#admin header{display:flex;justify-content:space-between;align-items:center}#admin h2{margin:0}
+#admin form{display:grid;grid-template-columns:minmax(0,1fr) auto}#admin form label{grid-column:1/-1;margin-bottom:-3px}#admin #ads,#admin #adfind{grid-column:1/-1}
+#admin select{width:100%;min-height:44px;padding:8px;font:600 16px var(--body);color:var(--text);background:var(--well);border:1px solid var(--line);border-radius:4px}#admin .big{min-height:44px;font-size:18px}
+.adacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}.adacts button{padding:4px 6px;font-size:16px}#adnote{margin:10px 0 0;font-weight:600;min-height:1.45em}.adlink{background:none;border:0;padding:0;font:500 13px var(--body);color:var(--soft);text-decoration:underline}
+/* on phones the panel opens from the friends list, to leave room in the top row */
+@media(max-aspect-ratio:95/100),(max-width:640px){#adbtn{display:none}}

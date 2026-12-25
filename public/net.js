@@ -17,11 +17,12 @@
       if (dead) return; const s = ws = new WebSocket(`${location.protocol === 'http:' ? 'ws' : 'wss'}://${location.host}/room/${name}?id=${me}&key=${key}`), slow = setTimeout(() => s.close(), 8000);
       s.onmessage = e => {
         if (s !== ws || dead) return; heard = performance.now(); if (e.data === 'pong') return; let m; try { m = JSON.parse(e.data); } catch { return; }
+        if (m.adm) dispatchEvent(new CustomEvent('crateadmin', { detail: { ...m.adm, room: name } })); /* an admin's order, see admin.js */
         if (m.all) { clearTimeout(slow); up = true; tries = 0; sent = null; dirty = true; others.clear(); for (const k in m.all) others.set(k, row(k, m.all[k], false)); fire(); ok(room); }
         if (m.again) { sent = null; dirty = true; }
         if (m.u) { for (const k in m.u) { const o = m.u[k], old = others.get(k); if (o.x) others.delete(k); else if (o.f) others.set(k, row(k, o.f, false)); else { const n = { ...(old && old.presence), ...o.p }; for (const q in o.p) if (o.p[q] === null) delete n[q]; others.set(k, row(k, n, false)); } } fire(); }
       };
-      s.onclose = e => { clearTimeout(slow); if (s !== ws || dead) return; up = false; if (e.code === 4001) return end('limit_reached'); if (++tries > 5 && !sent && !others.size && !room.was) return end('upstream_error'); retry = setTimeout(dial, Math.min(1500, 250 * 2 ** tries) + Math.random() * 300); };
+      s.onclose = e => { clearTimeout(slow); if (s !== ws || dead) return; up = false; if (e.code === 4001) return end('limit_reached'); if (e.code === 4005) return end('removed'); if (++tries > 5 && !sent && !others.size && !room.was) return end('upstream_error'); retry = setTimeout(dial, Math.min(1500, 250 * 2 ** tries) + Math.random() * 300); };
     };
     const send = setInterval(() => {
       if (!dirty || !up || ws.readyState !== 1 || ws.bufferedAmount > 65536) return; dirty = false; if (!sent) { sent = mine; room.was = 1; return ws.send(JSON.stringify({ f: mine })); }
