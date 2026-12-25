@@ -78,10 +78,19 @@ The hub is a large 3D world where up to ten people walk around, show off skins a
 | Game lounge | Beer pong, with skin bets if both players want, and chess |
 | Garage and ride park | Choose a ride and take it over the ramps |
 | Race track | West of the hub: 3 laps for up to 10 drivers. Bots fill the grid to 5, and people without a ride get a loaner. All rides are equally fast there. Winning pays no coins |
-| Mini Brooklyn | A road around the outside of the hub to drive, with the bridge and the skyline |
+| Mini Brooklyn | A road around the outside of the hub to drive: brownstones, shops under the elevated train, the bridge, a park with a pond, and a seaside with a wheel to ride. Cars and people go about on their own, and cars wait if you stand in front of them |
 | Garden | Pets and the Cloud Lounge |
 
 You can also trade skins (both sides must confirm), add friends and invite them, react to openings with emoji, dance, and dap up another player.
+
+The hub has its own day of 14 minutes, from noon through sunset to night, and everybody sees the same sky. At night the streetlights and windows come on. A coloured beam stands over the entrance of every section, lit boards carry the names, and signposts on the plaza point the way.
+
+### Menu and settings
+
+The **Menu** button is in the top row of every screen, and the O key opens it in the hub and the arena.
+
+- **Rides** lists every ride you own. Pick one to equip it. If you are already riding in the hub, you switch to it on the spot.
+- **Settings** has separate mouse and touch sensitivity for looking around, aiming, and aiming down sights, from 0.20x to 3.00x. You can also invert looking up and down, and turn the sound on or off.
 
 ### Hub controls
 
@@ -95,6 +104,7 @@ You can also trade skins (both sides must confirm), add friends and invite them,
 | F | Show off the skin in your hand |
 | M | Map |
 | R | Get on or off your ride |
+| O | Menu: rides and settings |
 | G | Emotes |
 | H | Dap up |
 | C | Smoke, or go down on a flying ride |
@@ -116,7 +126,7 @@ In a crowd, the nearest people are drawn in full and those further back in a sim
 
 ## What is saved, and where
 
-There are no accounts and no database. Your inventory, coins, challenges and friends list are saved in your own browser. They don't move to another device, and clearing the site's data deletes them. Rooms exist only in the server's memory.
+There are no accounts and no database. Your inventory, coins, challenges, friends list and settings are saved in your own browser. They don't move to another device, and clearing the site's data deletes them. Rooms exist only in the server's memory.
 
 ## Run it on your computer
 
@@ -158,7 +168,9 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `public/games.js`, `games2.js`, `games3.js`, `trivia.js` | The minigames |
 | `public/rules.js` | The text on each minigame's rules card |
 | `public/shop.js`, `inventory.js`, `items.js` | Coins and cases, saved skins, and items for the hub |
+| `public/menu.js` | The menu with its rides and settings tabs. The top of the file explains how to add a tab |
 | `public/hub.js`, `public/showroom.js` | The hub's map, and walking around in it |
+| `public/props.js`, `public/scenery.js` | Trees, flowers, streetlights, cars and signs; the hub's sky, birds and balloons |
 | `public/casino.js`, `poker.js`, `race.js`, `brooklyn.js`, `play.js`, `hoops.js`, `pong.js`, `chess.js`, `arena.js` | The places in the hub |
 
 The order of the script tags in `public/index.html` matters. To add something to the hub, read [HUB.md](HUB.md). Never rename a skin or item, because saved inventories find them by name.

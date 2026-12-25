@@ -72,7 +72,7 @@ Hub.release(m);
 vehicles, balls and bullets. `Hub.sheet(title, html, click)` opens a panel. `Hub.onLeave(f)` runs when the player leaves the hub.
 
 `Hub.button({ id, label, key: 'KeyG', press, show })` adds a button beside "My skins" for while people walk around. Taken keys:
-WASD and arrows, Shift, Space, E, F, M, Z, X, and from `emotes.js` G, H and the number keys. `Hub.mode` is set while the player is seated, riding or playing something.
+WASD and arrows, Shift, Space, E, F, M, O, Z, X, and from `emotes.js` G, H and the number keys. `Hub.mode` is set while the player is seated, riding or playing something.
 
 To animate a whole body yourself, return `{ hide: true }` from `pose` and draw your own in `draw` (see `Hub.wear` below).
 
@@ -114,6 +114,16 @@ Clocks differ between players, so send "started, 3 seconds long", not a time of 
 - `Gfx.sign(text, x, y, z, turn, height, colour, widest)` writes in the world, behind walls that are in front of it
 - `Gfx.ease(k)` is the share to move towards a goal this frame, the same speed at any frame rate. Use it instead of a fixed number in `lerp`
 
+## Scenery, surfaces and the time of day
+
+- `'box@brick'` is a box with a brick surface; `cyl@` works too. Surfaces: grass, tar, tile, brick, water, wood, leaf, glass (its glow counts only at night), sand, stone.
+- `Props` (props.js) draws ready-made things inside a `still`: `tree(x, z, size, kind)`, `bush`, `flower`, `tuft`, `lamp`, `car(frame, colour)`. These take world coordinates, so turn yours with `p.at(x, z)`.
+- `Props.board(text, x, y, z, turn, height, colour, widest, half thickness)` puts words on a board. Call it every frame. There is room for 64 different texts in the whole game.
+- `Props.squares(size)` keeps scattered scenery in squares and draws only those in view.
+- A glow below zero makes a part sway in the wind. Each new shape name costs a draw call, so change the colour rather than the shape.
+- `Hub.hour = 0..1` holds the time of day still (0 noon, .5 sunset, .72 midnight), and `null` lets it run. `Hub.quiet = true` takes the traffic off the avenue; tests use both.
+- Keep new solids out of `Hub.PATHS` and the gate roads. `Hub.lawn(x, z, pad)` is true on open grass.
+
 ## Rides, items and the button bar
 
 - `public/items.js` explains how to add cases with things that are not weapon skins, `public/riding.js` how to make something that can be ridden or flown
@@ -121,3 +131,4 @@ Clocks differ between players, so send "started, 3 seconds long", not a time of 
 - `Hub.button` adds a button beside My skins while walking. Its R key is taken by rides
 - `Hub.wear('ride', ...)` in `garage.js` draws whatever people ride. A person on a ride has `a.rd`, its key
 - `public/play.js` is the match hall. People who watch a match have `v` and no `j` in their presence; `G.watch` is set on their page and `G.S.me` is empty, so a minigame must draw without it. One that shows a single player's view uses `S.me || S.eye || S.A[0]` and goes in `FOLLOW` in `main.js`
+- `public/menu.js` is the menu with rides and settings. `Menu.tab` adds a tab. Anything that turns the view by mouse or finger multiplies by `Settings.look(byTouch)` or `Settings.aim(byTouch, zoom)`, and `Settings.up` for up and down
