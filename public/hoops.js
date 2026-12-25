@@ -127,7 +127,7 @@ const Hoops = window.Hoops = (() => {
   } }
   function player(a, tm) {
     const p = S.R[a.i], t = TEAM[a.team], has = S.b.st === H.HELD && S.b.h === a.i, sp = Math.hypot(a.vx, a.vz), down = a.stun > .25, up = !a.on || a.ch >= 0 || a.dk, win = S.ph === 'end' && (S.sc[0] > S.sc[1] ? 0 : 1) === a.team, x = a.x + O[0], z = a.z + O[1];
-    drawChar(x, a.y + (down ? .3 : 0), z, a.ang + (a.spin > 0 ? tm * 14 : 0), p.c, p.h, tm + a.i, { run: a.on && !down ? Math.min(1, sp / 5) : 0, air: up && !down, sad: down, tilt: down ? -1.1 : a.dk ? .35 : 0, cheer: win ? 1 : 0, hold: has ? 1 : 0, bib: down || win ? 0 : t[1] }, .92);
+    drawChar(x, a.y + (down ? .3 : 0), z, a.ang + (a.spin > 0 ? tm * 14 : 0), p.c, p.h, tm + a.i, { id: a, run: a.on && !down ? Math.min(1, sp / 5) : 0, air: up && !down, sad: down, tilt: down ? -1.1 : a.dk ? .35 : 0, cheer: win ? 1 : 0, hold: has ? 1 : 0, bib: down || win ? 0 : t[1] }, .92);
     D('ring', a.x, .13, a.z, a.i === seat && on ? 1.5 : 1.15, .25, a.i === seat && on ? 1.5 : 1.15, t[1], a.i === seat && on ? .9 : .35); if (H.fire(S, a.i)) for (let i = 0; i < 3; i++) Gfx.glow('ball', T(x - Math.sin(a.ang) * i * .3, a.y + .8 + Math.sin(tm * 9 + i) * .12, z - Math.cos(a.ang) * i * .3, 1.9 - i * .4), i ? '#ff7a30' : SUN, .3);
     if (has) { const s = Math.sin(a.ang), c = Math.cos(a.ang), hi = a.dk || a.ch >= 0; orb(a.x + s * (hi ? .25 : .55) - c * (hi ? 0 : .42), hi ? a.y + 2.1 : .28 + Math.abs(Math.cos(tm * (sp > 1 ? 9 : 6.5))) * .62, a.z + c * (hi ? .25 : .55) + s * (hi ? 0 : .42), tm * 6, S); }
   }
