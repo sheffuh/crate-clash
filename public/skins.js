@@ -2,13 +2,15 @@
 'use strict';
 /* rarity: name, colour. Index 4 is knives only */
 const RAR = [['Mil-spec', '#4b69ff'], ['Restricted', '#8847ff'], ['Classified', '#d32ce6'], ['Covert', '#eb4b4b'], ['Knife', '#ffcf40']], KNIFE = 4;
-/* odds of the four gun rarities once a drop is not a knife, and what each is worth before wear and crate */
-const ODDS = [.55, .275, .125, .05], BASE = [[8, 18], [20, 40], [45, 85], [90, 145], [205, 225]];
-const WEAR = [['Battle-worn', .75], ['Field-used', .9], ['Lightly worn', 1], ['Factory fresh', 1.2]], KNIFE_WEAR = [.94, .97, 1, 1.09];
+/* odds of the four gun rarities once a drop is not a knife, and what each is worth before wear and crate.
+   Prices follow rarity: wear and crate only move a skin inside its own band, so the cheapest skin of one rarity is always worth
+   more than the dearest of the rarity below. Keep it that way when changing BASE, WEAR, KNIFE_WEAR or the crate multipliers */
+const ODDS = [.55, .275, .125, .05], BASE = [[16, 24], [37, 46], [64, 78], [110, 125], [155, 175]];
+const WEAR = [['Battle-worn', .92], ['Field-used', .97], ['Lightly worn', 1], ['Factory fresh', 1.08]], KNIFE_WEAR = [.95, .98, 1, 1.08];
 /* name, price multiplier (guns only), shell colour, stencil colour, shell pattern, third colour. Cheapest first: "Rising" goes through them in order */
 const CRATES = [
-  ['Alley', .8, '#5d6844', '#e6dfcc', 0, '#000000'], ['Arcade', .85, '#34546f', '#f0a030', 10, '#16202a'], ['Canopy', .92, '#3f5a30', '#a3a066', 1, '#1f2a18'], ['Frost', 1, '#8fa9b8', '#e8f2f6', 1, '#4a6a80'],
-  ['Neon', 1.05, '#1a1838', '#e044c8', 8, '#48e6f0'], ['Inferno', 1.1, '#a8300f', '#f2a024', 7, '#ffd070'], ['Dragon', 1.18, '#0f4a38', '#d8a830', 9, '#ffe08a'], ['Vault', 1.25, '#74262a', '#e8c878', 6, '#3a1014']
+  ['Alley', .92, '#5d6844', '#e6dfcc', 0, '#000000'], ['Arcade', .94, '#34546f', '#f0a030', 10, '#16202a'], ['Canopy', .96, '#3f5a30', '#a3a066', 1, '#1f2a18'], ['Frost', .98, '#8fa9b8', '#e8f2f6', 1, '#4a6a80'],
+  ['Neon', 1, '#1a1838', '#e044c8', 8, '#48e6f0'], ['Inferno', 1.03, '#a8300f', '#f2a024', 7, '#ffd070'], ['Dragon', 1.05, '#0f4a38', '#d8a830', 9, '#ffe08a'], ['Vault', 1.08, '#74262a', '#e8c878', 6, '#3a1014']
 ];
 /* type, name, colour 1, colour 2, pattern (listed in armory.js), colour 3, rarity, crates it is in.
    Saved inventories find a skin by type and name, so never rename one; two skins may not share colours 1 and 2 */
@@ -38,7 +40,7 @@ const SKINS = [
 for (const s of SKINS) finish(s[2], s[3], s[4], s[5]);
 /* POOLS[crate][rarity] = the skins inside */
 const POOLS = CRATES.map((_, c) => RAR.map((_, k) => SKINS.map((_, i) => i).filter(i => SKINS[i][6] === k && SKINS[i][7].includes(c))));
-/* The comeback rule: a knife is worth about $215, more than any gun and roughly what a leader holds late in a match, so winning
+/* The comeback rule: a knife is worth about $165, more than any gun but less than a leader usually holds late in a match, so winning
    one brings a trailing player back into it without settling the match. The chance that a round has a knife in it grows from the
    first round to the last, and is the same for any number of players */
 const knifeChance = (rd, R, n) => 1 - Math.pow(1 - lerp(.1, .25, R > 1 ? Math.min(1, rd / (R - 1)) : 1), 1 / Math.max(1, n));
