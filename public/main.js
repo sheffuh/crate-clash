@@ -177,17 +177,22 @@ function hostTick() {
   }
   const T0 = phT(), n = g.P.length;
   if (g.ph === 'open' && T0 > landAt(n - 1) + 3) setPh('intro', { mi: g.q[g.rd] });
-  else if (g.ph === 'intro' && T0 > 7) setPh('play');
+  else if (g.ph === 'intro' && (T0 > READ || T0 > 1 && allReady())) setPh('play');
   else if (g.ph === 'play' && G.S) judge(T0 - 3);
   else if (g.ph === 'res' && T0 > 8) g.rd + 1 < g.cf.R ? setPh('open', { rd: g.rd + 1 }) : setPh('final');
   advertise(); pub();
 }
 const solo = () => !!G.g && !G.room;
-/* against bots there is nobody to wait for, so a press moves on from the reveal, the rules and the result */
+/* the rules stay up for READ seconds, or until every person in the match has pressed Ready */
+const READ = 18, roundKey = () => G.g.seed + '.' + G.g.rd;
+const readyList = () => { const k = roundKey(), ps = G.room ? G.room.peers() : []; return G.g.P.filter(p => !isBot(p)).map(p => p.id === G.id ? G.rdy === k : ps.some(q => q.peer === p.id && q.presence.r === k)); };
+const allReady = () => { const l = readyList(); return l.length > 0 && l.every(Boolean); };
+function ready() { if (!G.g || G.g.ph !== 'intro' || G.seat < 0 || phT() < .5) return; G.rdy = roundKey(); if (G.room) G.room.presence({ r: G.rdy }).catch(() => { }); ui(true); }
+/* against bots there is nobody to wait for, so a press moves on from the reveal and the result */
 function skip() {
-  const g = G.g; if (!solo()) return; const t = phT(), end = landAt(g.P.length - 1);
+  const g = G.g; if (g && g.ph === 'intro') return ready(); if (!solo()) return; const t = phT(), end = landAt(g.P.length - 1);
   if (g.ph === 'open') { if (t > .3 && t < end) { g.t0 = now() - end * 1000; } else if (t > end + .6) g.t0 -= 9e3; }
-  else if (g.ph === 'intro' && t > .5) g.t0 -= 9e3; else if (g.ph === 'res' && t > 1.8) g.t0 -= 9e3;
+  else if (g.ph === 'res' && t > 1.8) g.t0 -= 9e3;
 }
 function judge(t) {
   /* a player whose device has gone quiet is played by a bot for the rest of the round */
@@ -230,7 +235,7 @@ addEventListener('keydown', e => { Snd.wake(); if (!e.repeat && (e.code === 'Spa
 addEventListener('keyup', e => { K[e.code] = 0; if (e.code === 'Space' || e.code === 'Enter') In.a = 0; }); addEventListener('blur', clearInput);
 const pad = $('over');
 pad.addEventListener('pointerdown', e => {
-  Snd.wake(); if (!playing()) { skip(); return; } e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch { } const d = G.S.def; KeyNav = false;
+  Snd.wake(); if (!playing()) { if (G.g && G.g.ph !== 'intro') skip(); return; } e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch { } const d = G.S.def; KeyNav = false;
   if (d.kind === '2D') { In.p = 1; In.a = 1; In.tap = [e.clientX, e.clientY]; In.ptr.set(e.pointerId, 'a'); }
   else if (e.pointerType === 'mouse' || e.clientX > innerWidth * .6) { In.p = 1; In.ptr.set(e.pointerId, 'a'); } else if (!In.joy) { In.joy = [e.clientX, e.clientY]; In.ptr.set(e.pointerId, 'j'); }
 });
@@ -321,7 +326,8 @@ function drawPlay(tm) {
     const many = S.A.length > 6; for (const a of S.A) { if (a.y < -20) continue; const run = Math.min(1, Math.hypot(a.vx, a.vz) / 5); d.actor ? d.actor(a, tm, S) : drawChar(a.x, a.y, a.z, a.ang, a.c, a.h, tm + a.i, { run: a.on || Math.abs(a.y) < .05 ? run : 0, air: a.y > .15 || a.y < -.3, roll: a.stun > 0 ? a.stun * 5 : 0 }, .92); if (!a.done && !a.me && !(many && W < 560)) label(a, a.x, a.y + 2.35, a.z, 0, many ? 11 : 14); }
     if (S.me && !S.me.done) label(S.me, S.me.x, S.me.y + 2.35, S.me.z, 1); /* yours goes on top */
     if (d.over && t >= 0 && !intro) d.over(cx, tv, S, W, Hh);
-  } else d.draw2(cx, tv, S, W, Hh);
+  } else if (intro) fillBG(cx, W, Hh, '#0d1218', '#26384a'); /* the first question stays hidden while the rules are up */
+  else d.draw2(cx, tv, S, W, Hh);
   if (intro) return;
   if (t < 0) txt(cx, Math.ceil(-t), W / 2, Hh * .45, 130 * (1 + (Math.ceil(-t) + t) * -.25), SUN, INK); else if (t < .7) txt(cx, 'Go!', W / 2, Hh * .45, 120, SUN, INK);
   if (S.me && S.me.done && d.surv && G.g.ph === 'play') txt(cx, 'You are out', W / 2, Hh - 40, 28, CORAL, 1); if (!S.me) txt(cx, ['safe', 'odd', 'draw'].includes(d.id) ? 'Watching ' + S.A[0].n : 'Spectating', W / 2, d.id === 'quiz' ? S.top + 8 : Hh - 15, 16, INK, 1);
@@ -364,7 +370,11 @@ function lobbyHTML() {
 let poolOpen = false, howOpen = false;
 /* what winning this round would do for you */
 function chase() { const g = G.g, me = G.seat; if (me < 0) return ''; const best = Math.max(...g.P.map((_, i) => i === me ? 0 : cash(i))); return best > 0 && cash(me) <= best && cash(me) + potOf(g.rd) > best ? '<p class="fine">Win this one and you take the lead.</p>' : ''; }
-function introHTML() { const g = G.g, m = GAMES[g.mi], w = touch && m.kind === '3D' ? 'Left thumb moves, button to ' + m.act.toLowerCase() : m.kind === '3D' ? 'WASD or arrows, Space to ' + m.act.toLowerCase() : m.keys; return `<span class="kind">${m.kind} minigame</span><h2>${m.name}</h2><p>${m.how}</p><p class="keys">${w}</p><p class="pot">Winner takes <b>${usd(potOf(g.rd))}</b></p>${knivesIn(g.rd) ? `<p class="knife">${knivesIn(g.rd) > 1 ? 'There are ' + knivesIn(g.rd) + ' knives' : 'There is a knife'} in this pot.</p>` : ''}${chase()}<div class="bar"><i id="ibar"></i></div>${solo() ? `<p class="fine skip">${touch ? 'Tap outside this box' : 'Press Space'} to start now</p>` : ''}`; }
+function introHTML() {
+  const g = G.g, m = GAMES[g.mi], r = rulesOf(m), k = knivesIn(g.rd), done = G.rdy === roundKey();
+  return `<div><span class="kind">${m.kind} minigame</span><h2>${m.name}</h2><dl class="rules"><dt>What to do</dt><dd>${r.do}</dd>${r.win ? `<dt>How to win</dt><dd>${r.win}</dd>` : ''}<dt>Controls</dt><dd class="ctl">${r.keys}</dd></dl></div>
+  <div><p class="pot">Winner takes <b>${usd(potOf(g.rd))}</b></p>${k ? `<p class="knife">${k > 1 ? 'There are ' + k + ' knives' : 'There is a knife'} in this pot.</p>` : ''}${chase()}<div class="bar"><i id="ibar"></i></div>${G.seat < 0 ? '' : `<button class="big rdy" data-do="ready" ${done ? 'disabled' : ''}>${solo() ? 'Start' : done ? 'Waiting for others' : 'Ready'}</button>`}<p class="fine" id="rdn"></p></div>`;
+}
 function resHTML() {
   const g = G.g, w = g.W[g.rd], m = GAMES[g.mi], pot = potOf(g.rd), rk = ranks(g.sc, g.rd), tie = rk.length > 1 && g.sc[rk[0]] === g.sc[rk[1]], st = standings();
   return `<h2>${w === G.seat ? 'You take' : esc(g.P[w].n) + ' takes'} ${usd(pot)}</h2>${knivesIn(g.rd) ? `<p class="knife">${w === G.seat ? 'You' : esc(g.P[w].n)} won ${knivesIn(g.rd) > 1 ? knivesIn(g.rd) + ' knives' : 'the knife'}.</p>` : ''}${tie ? '<p class="tie">Tied, so the cheaper skin wins.</p>' : ''}<ol class="rank${rk.length > 6 ? ' many' : ''}">${rk.map(i => `<li class="${i === w ? 'w' : ''}">${face(g.P[i])}<b>${esc(g.P[i].n)}</b><span>${g.sc[i] === 999 ? 'Survived' : m.fmt(g.sc[i])}</span><strong>${usd(st.find(s => s.i === i).v)}</strong></li>`).join('')}</ol>`;
@@ -380,7 +390,7 @@ function ui(force) {
     uiSig = sig; document.body.dataset.ph = ph; const p = $('panel'), act = document.activeElement, id = act && p.contains(act) && (act.id || act.dataset.set && `[data-set="${act.dataset.set}"][data-v="${act.dataset.v}"]` || act.dataset.pool && `[data-pool="${act.dataset.pool}"]` || act.dataset.col && `[data-col="${act.dataset.col}"]` || act.dataset.hat && `[data-hat="${act.dataset.hat}"]`), code = $('code') && $('code').value, top = p.scrollTop, sel = act && act.id === 'nick' && act.selectionStart;
     p.hidden = ph === 'open' || ph === 'play'; p.innerHTML = { home: homeHTML, lobby: lobbyHTML, intro: introHTML, res: resHTML, final: finalHTML }[ph]?.() || ''; p.scrollTop = top; if (code && $('code')) $('code').value = code; if (id) { const e = id[0] === '[' ? p.querySelector(id) : $(id); if (e) { e.focus(); if (sel !== false && e.id === 'nick') e.setSelectionRange(sel, sel); } }
   }
-  if (ph === 'intro') $('ibar').style.width = clamp(100 - phT() / 7 * 100, 0, 100) + '%';
+  if (ph === 'intro') { $('ibar').style.width = clamp(100 - phT() / READ * 100, 0, 100) + '%'; const q = readyList(), l = solo() ? '' : q.filter(Boolean).length + ' of ' + q.length + ' ready'; if ($('rdn').textContent !== l) $('rdn').textContent = l; }
   const hud = g && ph !== 'lobby' && ph !== 'final'; $('hud').hidden = !hud; $('quit').hidden = !hud;
   if (hud) { const S = G.S, live = ph === 'play' && S, t = live ? phT() - 3 : 0; $('rnd').textContent = live ? `${S.def.name}, ${g.rd + 1} of ${g.cf.R}` : `Round ${g.rd + 1} of ${g.cf.R}`; $('clock').textContent = live ? (S.def.surv ? Math.max(0, t).toFixed(0) + 's' : Math.max(0, Math.ceil(S.def.dur - Math.max(0, t))) + 's') : '';
     const h = g.P.map((p, i) => { const a = live && S.A[i]; return `<li class="${a && a.done ? 'out' : ''} ${i === G.seat ? 'me' : ''}" style="--c:${COLORS[p.c][1]}">${face(p)}<b>${esc(p.n)}</b><span>${live ? (S.def.surv ? (a.done ? 'Out' : 'In') : S.def.fmt(a.score).replace(/ .*/, '')) : usd(ph === 'res' && phT() < 1.6 ? cash(i) - (g.W[g.rd] === i ? potOf(g.rd) : 0) : cash(i))}</span></li>`; }).join(''); $('chips').className = g.P.length > 6 ? 'many' : ''; if ($('chips').innerHTML !== h && $('chips').sig !== h) { $('chips').sig = h; $('chips').innerHTML = h; } topPx = $('hud').getBoundingClientRect().bottom + 8; document.body.style.setProperty('--top', topPx + 4 + 'px'); }
@@ -393,7 +403,7 @@ document.addEventListener('click', e => {
   else if (d.join) enter(d.join, false); else if (d.set && G.host) { G.g.cf[d.set] = +d.v; hostTick(); pub(true); ui(); }
   else if (d.pool && G.host) { const v = G.g.cf.pool ^ 1 << +d.pool; if (v) { G.g.cf.pool = v; pub(true); ui(true); } else toast('Keep at least one minigame on'); }
   else if (d.do === 'create') { let c = ''; while (c.length < 4) c += 'BCDFGHJKLMNPQRSTVWXZ'[Math.random() * 20 | 0]; b.disabled = true; enter(c, true).then(() => ui(true)); }
-  else if (d.do === 'solo') { G.pend = ''; if (G.room || G.joining) leave(); G.id = 'solo'; G.host = true; G.g = freshG(); hostTick(); } else if (d.do === 'copy') { const u = PAGE + '#room-' + G.code, no = () => { say('Copy this link: ' + u); }; try { navigator.clipboard.writeText('Join my Crate Clash room ' + G.code + ': ' + u).then(() => toast('Invite link copied'), no); } catch { no(); } } else if (d.do === 'start') startMatch(); else if (d.do === 'again') setPh('lobby', { W: [], rd: 0 }); else if (d.do === 'leave') leave();
+  else if (d.do === 'solo') { G.pend = ''; if (G.room || G.joining) leave(); G.id = 'solo'; G.host = true; G.g = freshG(); hostTick(); } else if (d.do === 'copy') { const u = PAGE + '#room-' + G.code, no = () => { say('Copy this link: ' + u); }; try { navigator.clipboard.writeText('Join my Crate Clash room ' + G.code + ': ' + u).then(() => toast('Invite link copied'), no); } catch { no(); } } else if (d.do === 'start') startMatch(); else if (d.do === 'ready') ready(); else if (d.do === 'again') setPh('lobby', { W: [], rd: 0 }); else if (d.do === 'leave') leave();
   else if (b.id === 'mute') muteUI(Snd.toggle()); else if (b.id === 'quit') { if (b.dataset.sure) { delete b.dataset.sure; b.textContent = 'Leave'; leave(); } else { b.dataset.sure = 1; b.textContent = 'Really leave?'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Leave'; }, 2500); } }
   if (b.id === 'quit' || b.id === 'mute') b.blur();
 });
