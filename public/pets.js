@@ -114,7 +114,7 @@ const Pets = (() => {
   }
 
   /* ---------- following. The owner leaves a trail and the pet walks along it, so it goes round walls and through doors as they did ---------- */
-  const mem = new WeakMap(), diff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)), GAP = 1.55, STEP = .35, LOST = 16;
+  const mem = new WeakMap(), diff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)), GAP = 1.55, STEP = .35, LOST = 18;
   /* a: anything with x, y, z, ang, and optionally fx (showing off). o.ground(x, z, y): floor height there. o.ride: the owner is on
      a vehicle, so a pet that cannot fly sits behind them. o.seat: how high that is */
   function step(a, id, dt, o = {}) {
@@ -129,7 +129,7 @@ const Pets = (() => {
     if (Math.hypot(a.x - end[0], a.z - end[1]) > STEP) { tr.push([a.x, a.z]); if (tr.length > 60) tr.shift(); }
     /* the spot on the trail that is GAP behind the owner; points nearer than that are for later */
     while (tr.length > 1 && (Math.hypot(tr[0][0] - s.x, tr[0][1] - s.z) < .5 || Math.hypot(tr[1][0] - s.x, tr[1][1] - s.z) < Math.hypot(tr[0][0] - s.x, tr[0][1] - s.z))) tr.shift();
-    const away = Math.hypot(a.x - s.x, a.z - s.z), go = away > GAP + (s.run > .15 ? 0 : .55), dx = tr[0][0] - s.x, dz = tr[0][1] - s.z, l = Math.hypot(dx, dz) || 1, v = go ? clamp((away - GAP) * 3.4 + 1.2, 0, 22) : 0;
+    const away = Math.hypot(a.x - s.x, a.z - s.z), go = away > GAP + (s.run > .15 ? 0 : .55), dx = tr[0][0] - s.x, dz = tr[0][1] - s.z, l = Math.hypot(dx, dz) || 1, v = go ? clamp((away - GAP) * 3.4 + 1.2, 0, 34) : 0;
     let tx = dx / l * v, tz = dz / l * v; if (away < .8 && away > .01) { tx = (s.x - a.x) / away * 1.6; tz = (s.z - a.z) / away * 1.6; } /* out from under their feet */
     const k = Math.min(1, dt * 9); s.vx += (tx - s.vx) * k; s.vz += (tz - s.vz) * k; s.x += s.vx * dt; s.z += s.vz * dt; const sp = Math.hypot(s.vx, s.vz); s.run += (clamp(sp / 4.5, 0, 1) - s.run) * Math.min(1, dt * 10); s.ph += dt * (4 + Math.min(sp, 9) * 2.1);
     if (sp > .4) { s.ang += diff(Math.atan2(s.vx, s.vz), s.ang) * Math.min(1, dt * 9); s.idle = 0; } else { s.idle += dt; const f = Math.atan2(a.x - s.x, a.z - s.z); if (Math.abs(diff(f, s.ang)) > 1.1 && s.idle > .5) s.ang += diff(f, s.ang) * Math.min(1, dt * 3); }
@@ -146,7 +146,7 @@ const Pets = (() => {
     s.far = d > FAR; const n = 1 - s.new * s.new, bob = s.fly ? Math.sin(tm * 2.6 + s.seed) * .07 : 0; const k = Math.max(.05, n); show(s.id, T(s.x, s.y + bob, s.z, k, k, k, s.ang), tm + s.seed, s);
   }
   Items.group({ id: 'pet', name: 'Pets', use: 'Take out', off: 'Send home' });
-  Items.type('pet', { group: 'pet', view: { r: .62, y: .46, turn: .25 }, draw: (P, it, tm, st, M) => show(it.key, M, tm, st) });
+  Items.type('pet', { group: 'pet', view: { r: .92, y: .48, turn: .1 }, draw: (P, it, tm, st, M) => show(it.key, M, tm, st) });
   for (const c of CASES) Items.addCase({ id: c.id, name: c.name, group: 'pet', mul: c.mul, look: c.look, blurb: c.blurb, items: c.pets.map(([name, k]) => ['pet', name, k]) });
   const key = () => { const it = Items.active('pet'); return it ? it.key : ''; };
   return { CASES, ALL, key, show, step, draw, get: id => ALL.get(id), at: a => mem.get(a), forget: a => mem.delete(a) };

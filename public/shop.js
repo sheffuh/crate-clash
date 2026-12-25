@@ -102,7 +102,8 @@ const Shop = (() => {
   }
   /* not a modal dialog, because those would cover the game's own notices */
   const behind = on => { for (const id of ['panel', 'tools', 'hud']) $(id).inert = on; };
-  function show() { if (G.g || box.open) return; photos(); tab = 'cases'; got = null; sure = ''; behind(true); box.show(); draw(); }
+  /* c: a case to open the shop at */
+  function show(c) { if (G.g || box.open) return; photos(); tab = c === undefined ? 'cases' : (sel = c, 'one'); got = null; sure = ''; behind(true); box.show(); draw(); }
   function close() { if (busy) finishSpin(); got = null; box.close(); }
 
   /* ---------- buying: the coins go and the skin is saved before the reel moves, so closing the page loses nothing ---------- */
@@ -143,5 +144,9 @@ const Shop = (() => {
   render = (f => ms => { if (!box.open) f(ms); })(render);
   document.addEventListener('click', e => { if (e.target.closest('[data-open=shop]')) show(); });
   load(); if (!G.g) ui(true);
-  return { show, get coins() { return load().coins; }, price, HARD, open1, take, title };
+  /* for the hub. earn(n) adds coins; spend(n) takes them and says whether there were enough; buyCase(c) pays for one case and
+     saves what was in it, returning { d: the skin, id: its place in the inventory }, or null */
+  const earn = n => { load(); S.coins += Math.max(0, Math.floor(n) || 0); save(); return S.coins; }, spend = n => { n = Math.ceil(n); load(); if (!(n >= 0) || S.coins < n) return false; S.coins -= n; save(); return true; };
+  function buyCase(c) { if (!CRATES[c] || !spend(price[c])) return null; const d = open1(c), s = SKINS[d.s], it = Inventory.add({ key: s[0] + '/' + s[1], k: d.k, w: d.w, v: d.v }, 'shop'); if (!it) { earn(price[c]); return null; } load(); S.n.open++; save(); return { d, id: it.id }; }
+  return { show, get coins() { return load().coins; }, price, HARD, open1, take, title, earn, spend, buyCase };
 })();
