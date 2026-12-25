@@ -46,7 +46,7 @@
       if (a.ch < 0) { if (a.cool > 0) { a.at = 0; return {}; } if (!a.at) a.at = t + .12 + (1 - a.sk) * .6 + a.r() * .35; if (t < a.at) return {}; a.at = 0; a.rel = Math.max(.2, S.sweet(a.th >> 1) + bell(a.r) * (.165 - a.sk * .1)); return { p: 1, a: 1 }; }
       return { a: a.ch < a.rel ? 1 : 0 };
     },
-    actor(a, tm, S) { const fire = a.run >= 3, up = a.ch >= 0 || a.y > .05; drawChar(a.x, a.y, a.z, a.ang, a.c, a.h, tm + a.i, { run: 0, air: up }, .92); Gfx.draw('ring', T(a.x, .13, a.z, a.me ? 1.5 : 1.15, .25, a.me ? 1.5 : 1.15), COLORS[a.c][1], a.me ? .9 : .35); if (fire) for (let i = 0; i < 3; i++) Gfx.glow('ball', T(a.x, a.y + .7 + i * .35 + Math.sin(tm * 9 + i) * .1, a.z, 1.7 - i * .35), i ? '#ff7a30' : SUN, .22); if (!mine(a) || a.cool <= .2) { const s = Math.sin(a.ang), c = Math.cos(a.ang); Hoops.orb(a.x + s * (up ? .25 : .5) - c * (up ? 0 : .4), up ? a.y + 2.1 : .95, a.z + c * (up ? .25 : .5) + s * (up ? 0 : .4), 0); } },
+    actor(a, tm, S) { const fire = a.run >= 3, up = a.ch >= 0 || a.y > .05; drawChar(a.x, a.y, a.z, a.ang, a.c, a.h, tm + a.i, { id: a, run: 0, air: up }, .92); Gfx.draw('ring', T(a.x, .13, a.z, a.me ? 1.5 : 1.15, .25, a.me ? 1.5 : 1.15), COLORS[a.c][1], a.me ? .9 : .35); if (fire) for (let i = 0; i < 3; i++) Gfx.glow('ball', T(a.x, a.y + .7 + i * .35 + Math.sin(tm * 9 + i) * .1, a.z, 1.7 - i * .35), i ? '#ff7a30' : SUN, .22); if (!mine(a) || a.cool <= .2) { const s = Math.sin(a.ang), c = Math.cos(a.ang); Hoops.orb(a.x + s * (up ? .25 : .5) - c * (up ? 0 : .4), up ? a.y + 2.1 : .95, a.z + c * (up ? .25 : .5) + s * (up ? 0 : .4), 0); } },
     draw(t, S) {
       S.scan(t); sky('#0d141f', '#35405c'); const f = S.me || S.eye || S.A[0], tall = Gfx.w < Gfx.h, l = Math.hypot(f.x, f.z), u = [f.x / l, f.z / l], b = tall ? 6 : 5.2;
       Object.assign(Gfx.cam, { eye: [f.x + u[0] * b - u[1] * .9, 3.7, f.z + u[1] * b + u[0] * .9], at: [u[0] * 2.6, 2, u[1] * 2.6], need: tall ? 2.7 : 4, base: .8, oy: Gfx.h < 480 ? -.16 : -.06 }); scenery(t, S.seed); Hoops.stage(t - (S.net ?? -9));
@@ -148,7 +148,7 @@
       if (o && a.cd <= 0 && Math.hypot(o.x - a.x, o.z - a.z) < 2.1 && a.r() < .012 + a.sk * .05) m.p = 1; return m;
     },
     actor(a, tm, S) {
-      const sp = Math.hypot(a.vx, a.vz), slide = a.sl > 0 || !mine(a) && sp > 8.5, down = a.stun > .12 && !slide; drawChar(a.x, a.y + (slide || down ? .28 : 0), a.z, a.ang, a.c, a.h, tm + a.i, { run: slide || down ? 0 : Math.min(1, sp / 5), tilt: slide || down ? -1.1 : 0, sad: down }, .92);
+      const sp = Math.hypot(a.vx, a.vz), slide = a.sl > 0 || !mine(a) && sp > 8.5, down = a.stun > .12 && !slide; drawChar(a.x, a.y + (slide || down ? .28 : 0), a.z, a.ang, a.c, a.h, tm + a.i, { id: a, run: slide || down ? 0 : Math.min(1, sp / 5), tilt: slide || down ? -1.1 : 0, sad: down }, .92);
       Gfx.draw('ring', T(a.x, .13, a.z, a.me ? 1.5 : 1.15, .25, a.me ? 1.5 : 1.15), COLORS[a.c][1], a.me ? .9 : .4);
     },
     draw(t, S) {
