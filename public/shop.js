@@ -114,7 +114,7 @@ const Shop = (() => {
   }
   function chalHTML() {
     const row = x => { const h = have(x), ok = done(x), paid = S.got.includes(x[0]), t = x[3] === 'cash' ? `$${h} of $${x[2]}` : `${h} of ${x[2]}`; return `<li class="${paid ? 'paid' : ''}"><span><b>${x[4]}</b><span class="bar"><i style="width:${h / x[2] * 100}%"></i></span><small>${t}</small></span>${paid ? '<em>Collected</em>' : ok ? `<button class="big" data-claim="${x[0]}">Collect ${num(x[1])}</button>` : amount(x[1])}</li>`; };
-    return `<h3>Today</h3><p class="lead">Three new challenges every day at midnight.</p><ul class="chal">${pickDay(S.day).map(row).join('')}</ul><h3>One time</h3><ul class="chal">${ONCE.map(row).join('')}</ul>`;
+    return `<h3>Today</h3><p class="lead">Three new challenges every day at midnight.</p><ul class="chal">${pickDay(S.day).map(row).join('')}</ul><h3>One time</h3><ul class="chal">${ONCE.map(row).join('')}</ul>${window.Eggs ? Eggs.html() : ''}`;
   }
   function draw(keep) {
     load(); const top = keep ? box.scrollTop : 0, act = box.contains(document.activeElement) && document.activeElement, ds = act && act.dataset, q = ds && ['tab', 'case', 'many', 'sell', 'claim', 'shop'].filter(k => ds[k]).map(k => `[data-${k}="${CSS.escape(ds[k])}"]`)[0], n = ready();
@@ -158,6 +158,9 @@ const Shop = (() => {
   /* coins from outside the shop, such as the daily trivia */
   function earn(n) { load(); S.coins += Math.max(0, Math.floor(n) || 0); save(); if (box.open && !busy) draw(true); return S.coins; }
 
+  /* something that pays a single time, such as an easter egg (eggs.js). True the first time, when the coins are added. Ids start with an o, which keeps them past the day */
+  const has = id => load().got.includes(id), once = (id, n) => { if (has(id)) return false; S.got.push(id); S.coins += n; save(); if (box.open && !busy) draw(true); return true; };
+
   let sureT = 0; const ask = k => { sure = k; clearTimeout(sureT); sureT = setTimeout(() => { if (sure === k) { sure = ''; if (box.open && !busy) draw(true); } }, 3000); draw(true); };
   box.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset, was = sure; if (d.shop !== 'low' && d.shop !== 'all' && !d.sell) sure = '';
@@ -182,5 +185,5 @@ const Shop = (() => {
       cases or the id of the Knife case or a hub case, and saves what was in them, returning { c, d: the item, id: its place in the inventory, all: every { d, id } }, or null */
   const spend = n => { n = Math.ceil(n); load(); if (!(n >= 0) || S.coins < n) return false; S.coins -= n; save(); return true; };
   const buyCase = take;
-  return { MOST, fastHTML, setFast, get fast() { return quick; }, show, pic: c => (photos(), pic(c)), get coins() { return load().coins; }, worth, price, HARD, open1, take, title, earn, spend, buyCase };
+  return { MOST, fastHTML, setFast, get fast() { return quick; }, show, pic: c => (photos(), pic(c)), get coins() { return load().coins; }, worth, price, HARD, open1, take, title, earn, spend, buyCase, has, once, amount };
 })();

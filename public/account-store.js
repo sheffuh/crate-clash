@@ -90,7 +90,8 @@ const Account = window.Account = (() => {
     set('ccInv', { ...A, l, d: [...(A.d || []), ...(B.d || [])].slice(-200), x: [...(A.x || []), ...(B.x || [])].slice(-100) });
     /* coins without the 400 everyone starts with. Counters add up, but not towards today's challenges, and what was collected stays collected */
     const S = of(o, 'ccShop'), T = of(my, 'ccShop'), n = { ...S.n }, base = { ...S.base }; for (const k in T.n || {}) { const v = Math.floor(+T.n[k]) || 0; n[k] = (+n[k] || 0) + v; base[k] = (+base[k] || 0) + v; }
-    set('ccShop', { ...S, coins: (Math.floor(+S.coins) || 0) + guest().coins, n, base, got: [...new Set([...(S.got || []), ...(T.got || []).filter(v => v[0] === 'o' || T.day === S.day)])], seen: [...(S.seen || []), ...(T.seen || [])].slice(-40) });
+    /* an easter egg found in both places pays once */ const twice = (T.got || []).reduce((t, id) => t + (window.Eggs && (S.got || []).includes(id) ? Eggs.coins(id) : 0), 0);
+    set('ccShop', { ...S, coins: (Math.floor(+S.coins) || 0) + Math.max(0, guest().coins - twice), n, base, got: [...new Set([...(S.got || []), ...(T.got || []).filter(v => v[0] === 'o' || T.day === S.day)])], seen: [...(S.seen || []), ...(T.seen || [])].slice(-40) });
     const D = of(o, 'ccDaily'), E = of(my, 'ccDaily'); if (Array.isArray(E.left) && (!(D.day >= E.day) || D.day === E.day && E.left.length < (D.left || []).length)) set('ccDaily', E);
     const F = of(o, 'ccFriends'), H = of(my, 'ccFriends'); if (F.s && Array.isArray(H.l)) { const ids = new Set((F.l || []).map(f => f.id)); set('ccFriends', { ...F, l: [...(F.l || []), ...H.l.filter(f => f && !ids.has(f.id) && f.id !== F.code).map(f => ({ ...f, ok: false }))].slice(0, 100) }); }
     return o;

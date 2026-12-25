@@ -111,6 +111,8 @@ Everyone on the website shares one public hub (`Show.open` is true there), so th
 
 ## Coins and skins
 
+`Shop.once(id, n)` pays something a single time, like an easter egg (`public/eggs.js`), and returns true that time. Its id starts with `o`, and `Shop.has(id)` tells whether it was paid.
+
 `Shop.coins`, `Shop.earn(n)`, `Shop.spend(n)` (false if there are not enough), `Shop.buyCase(crate)`, and `Inventory.all()`, `.add(...)`, `.remove(id)`.
 
 ## Keep it smooth on phones
