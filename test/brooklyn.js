@@ -2,7 +2,7 @@
 const { open, page } = require('./run.js'); let bad = 0; const ok = (c, l) => { console.log(c ? 'ok  ' : 'FAIL', l); if (!c) bad++; };
 (async () => {
   const { b, c } = await open({ w: 500, h: 320 }), A = await page(c, 'Ann'); await A.click('[data-show=go]'); await A.waitForFunction(() => Show.state.code);
-  await A.evaluate(() => { Hub.quiet = true; }); /* no traffic on the avenue */
+  await A.evaluate(() => { Hub.quiet = true; }); await A.waitForTimeout(400); /* no traffic on the avenue */
   /* drives through points at 20 metres a second in small steps, as a car would, and reports what it touched */
   await A.evaluate(() => { window.drive = (l, r = 1.4) => { const me = { x: l[0][0], y: 0, z: l[0][1] }; let hit = [], top = 0, drop = 0; for (const [x, z] of l.slice(1)) for (;;) { const dx = x - me.x, dz = z - me.z, d = Math.hypot(dx, dz); if (d < .5) break; const k = Math.min(.4, d) / d; me.x += dx * k; me.z += dz * k; const g = Hub.ground(me.x, me.z, me.y); drop = Math.max(drop, me.y - g); me.y = g; top = Math.max(top, g); if (Hub.collide(me, r)) { hit.push([Math.round(me.x), Math.round(me.z)]); if (hit.length > 3) return { hit, top, drop }; } } return { hit, top, drop }; }; });
   for (const [n, l] of Object.entries({ north: [[-40, -40], [-40, -150]], south: [[40, 40], [40, 150]], east: [[50, 39], [150, 39]], west: [[-50, -39], [-116, -39]] })) { const r = await A.evaluate(l => drive(l), l); ok(!r.hit.length, 'the ' + n + ' gate is open ' + r.hit.join(' ')); }

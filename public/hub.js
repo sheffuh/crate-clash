@@ -24,7 +24,7 @@ const Hub = window.Hub = (() => {
   const GATES = [[-40, -INNER, 0, -1], [40, INNER, 0, 1], [INNER, 39, 1, 0], [-INNER, -39, -1, 0]], GATE_W = 14, onGateRoad = (x, z, pad = 0) => GATES.some(([a, b, u, v]) => u ? x * u > 24 && Math.abs(z - b) < 6 + pad : z * v > 22 && Math.abs(x - a) < 6 + pad);
   /* more places the map can jump to: id -> [name, x, z, direction to look] */
   const spots = {}, worlds = [];
-  const sections = {}, things = [], solids = [], wears = {}, ears = {}, models = {}, live = { mode: null, thing: null, sheet: null, here: '', held: {} };
+  const sections = {}, things = [], solids = [], wears = {}, ears = {}, models = {}, live = { paved: [], mode: null, thing: null, sheet: null, here: '', held: {} };
   let who = null, seq = 0, bakedLand = null; /* who: showroom.js gives { me, people, push, redraw, view, input } */
   const mine = {}, gone = new Set(), post = [];
 
@@ -128,6 +128,8 @@ const Hub = window.Hub = (() => {
   const onPlot = (x, z, pad) => Object.values(plots).some(p => p.w > 10 && inPlot(p, x, z, pad)), avenue = (x, z, pad) => Math.min(Math.abs(x), Math.abs(z)) < 4.6 + pad;
   /* open grass inside the wall, at least pad from anything */
   const lawn = (x, z, pad = 0) => Math.hypot(x, z) > ROAD[1] + 1.8 + pad && Math.abs(x) < INNER - 1 - pad && Math.abs(z) < INNER - 1 - pad && !onGateRoad(x, z, pad + .3) && !avenue(x, z, pad) && pathGap(x, z) > pad + .3 && !onPlot(x, z, pad + .6);
+  /* true on a road or path, where nothing solid may stand */
+  const road = (x, z) => { const r = Math.hypot(x, z); return r > ROAD[0] - 1 && r < ROAD[1] + 1 || onGateRoad(x, z, 1.4) || avenue(x, z, .8) && r > 30 && !onPlot(x, z, -2) || pathGap(x, z) < .5; };
   /* streetlights: [x, z, which way the arm leans, whose colour it carries] */
   const LAMPS = [...Array(16)].map((_, i) => { const a = (i + .5) / 16 * TAU; return [Math.sin(a) * 49.3, Math.cos(a) * 49.3, -Math.sin(a), -Math.cos(a), null]; });
   for (let i = 0; i < 8; i++) { const a = (i >> 1) * Math.PI / 2 + (i % 2 ? .23 : -.23); LAMPS.push([Math.sin(a) * 22.6, Math.cos(a) * 22.6, -Math.sin(a), -Math.cos(a), null]); }
@@ -149,8 +151,8 @@ const Hub = window.Hub = (() => {
   for (const [x, z, a] of BEDS) blooms.put(x, z, () => { const c = Math.cos(a), s = Math.sin(a); for (let i = 0; i < 26; i++) { const u = (i / 25 - .5) * 3.7, v = ((i * 7 % 5) / 4 - .5) * .7, X = x + u * c + v * s, Z = z - u * s + v * c; Props.tuft(X, Z, .8, i, .55); Props.flower(X + .1, 1.02 + (i % 3) * .06, Z, 1.1, i * 5 + (x | 0)); } });
   for (const q of POSTS) yard.put(q.x, q.z, () => { const D = Gfx.draw; D('cyl', T(q.x, 2.3, q.z, .16, 4.6, .16), '#2b3238'); D('cyl', T(q.x, .1, q.z, .7, .2, .7), '#2b3238'); for (const m of q.arms) { D('box', T(m.x, m.y, m.z, 2.7, .5, .1, m.a), '#1b2126'); D('box', T(m.x + Math.cos(m.a) * 1.42, m.y, m.z - Math.sin(m.a) * 1.42, .16, .5, .12, m.a), plots[m.id].colour, .6); } });
   /* grass and flowers close by: along both sides of every path, and here and there on the lawn */
-  { const r = Props.rnd(4242); for (let x = -INNER; x < INNER; x += 1.45) for (let z = -INNER; z < INNER; z += 1.45) { const X = x + r() * 1.4, Z = z + r() * 1.4, i = r() * 60 | 0, k = .8 + r() * .7, f = r(); if (!lawn(X, Z, .1) || LAMPS.some(l => Math.abs(l[0] - X) < .5 && Math.abs(l[1] - Z) < .5)) continue; meadow.put(X, Z, () => { Props.tuft(X, Z, k, i, -.13); if (f < .1 || Math.sin(X * .21) * Math.sin(Z * .17) > .62 && f < .5) Props.flower(X + .3, .32, Z + .2, 1.3 + f, Math.sin(X * .1 + Z * .07) > 0 ? i : (X * .1 | 0) + 3); }); }
-    for (const p of PATHS) for (let t = .4; t < p.l - .5; t += .42) for (const s of [-1, 1]) { const o = p.w / 2 + .5 + r() * .5, X = p.x0 + p.u * t + p.v * o * s, Z = p.z0 + p.v * t - p.u * o * s, i = r() * 60 | 0; if (onGateRoad(X, Z, .2) || pathGap(X, Z) < .3 || onPlot(X, Z, .5) || Math.hypot(X, Z) < ROAD[1] + 1.6) continue; meadow.put(X, Z, () => { Props.tuft(X, Z, 1, i, -.12); if (i % 3) Props.flower(X, .32 + (i % 4) * .04, Z, 1.55, i % 2 ? i : (t / 6 | 0)); }); } }
+  { const r = Props.rnd(4242); for (let x = -INNER; x < INNER; x += 1.45) for (let z = -INNER; z < INNER; z += 1.45) { const X = x + r() * 1.4, Z = z + r() * 1.4, i = r() * 60 | 0, k = .8 + r() * .7, f = r(); if (!lawn(X, Z, .1) || LAMPS.some(l => Math.abs(l[0] - X) < .5 && Math.abs(l[1] - Z) < .5)) continue; meadow.put(X, Z, () => { if (live.paved.some(q => Math.abs(X - q[0]) < q[2] && Math.abs(Z - q[1]) < q[3])) return; Props.tuft(X, Z, k, i, -.13); if (f < .1 || Math.sin(X * .21) * Math.sin(Z * .17) > .62 && f < .5) Props.flower(X + .3, .32, Z + .2, 1.3 + f, Math.sin(X * .1 + Z * .07) > 0 ? i : (X * .1 | 0) + 3); }); }
+    for (const p of PATHS) for (let t = .4; t < p.l - .5; t += .42) for (const s of [-1, 1]) { const o = p.w / 2 + .5 + r() * .5, X = p.x0 + p.u * t + p.v * o * s, Z = p.z0 + p.v * t - p.u * o * s, i = r() * 60 | 0; if (onGateRoad(X, Z, .2) || pathGap(X, Z) < .3 || onPlot(X, Z, .5) || Math.hypot(X, Z) < ROAD[1] + 1.6) continue; meadow.put(X, Z, () => { if (live.paved.some(q => Math.abs(X - q[0]) < q[2] && Math.abs(Z - q[1]) < q[3])) return; Props.tuft(X, Z, 1, i, -.12); if (i % 3) Props.flower(X, .32 + (i % 4) * .04, Z, 1.55, i % 2 ? i : (t / 6 | 0)); }); } }
   function land() {
     const D = Gfx.draw, parts = []; const bake = (x, z, r, far, f) => parts.push({ x, z, r, far, b: Gfx.bake(f) });
     bake(0, 0, 999, 999, () => {
@@ -158,7 +160,7 @@ const Hub = window.Hub = (() => {
       for (const [w, y, c, e, m] of [[29, .05, '#59636d', 0, '@tile'], [30, .035, '#8b949c', 0, '@tile'], [34.2, .02, '#6c7680', 0, '@tile'], [34.7, 0, '#e8a03a', .9, ''], [ROAD[0] * 2 - 1.6, -.02, '#626c76', 0, '@tile'], [ROAD[0] * 2, -.04, '#9aa2a8', 0, '@tile'], [ROAD[1] * 2, -.06, '#3a3f45', 0, '@tar'], [ROAD[1] * 2 + 3, -.08, '#8f979d', 0, '@tile'], [640, -.13, '#437538', 0, '@grass']]) D('cyl' + m, T(0, y - .25, 0, w, .5, w), c, e);
       for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; D('box@tile', T(Math.sin(a) * 78, -.235, Math.cos(a) * 78, 9, .5, 62, a), '#8d8478'); }
       for (const p of PATHS) { const x = (p.x0 + p.x1) / 2, z = (p.z0 + p.z1) / 2; D('box@tile', T(x, -.325, z, p.w, .5, p.l + 2, p.a), '#a09684'); for (const s of [-1, 1]) D('box', T(x + p.v * s * (p.w / 2 + .1), -.312, z - p.u * s * (p.w / 2 + .1), .22, .5, p.l, p.a), plots[p.id].colour, .12); }
-      for (const p of Object.values(plots)) if (p.w > 10 && p.id !== 'stage') { p.draw('box', 0, -.23, 0, p.w + 1.4, .5, p.d + 1.4, p.colour, .3); p.draw('box@tile', 0, -.21, 0, p.w, .5, p.d, '#5d666f'); }
+      for (const p of Object.values(plots)) if (p.w > 10 && p.id !== 'stage') { p.draw('box', 0, -.23, 0, p.w + 1.4, .5, p.d + 1.4, p.colour, .3); const [m, c] = { casino: ['box', '#6a2a38'], poker: ['box', '#24523e'], lounge: ['box@wood', '#8a6448'], park: ['box@tar', '#5a626a'], play: ['box@wood', '#6a7280'] }[p.id] || ['box@tile', '#5d666f']; p.draw(m, 0, -.21, 0, p.w, .5, p.d, c); }
       /* paving rings and spokes, and a crossing where each path meets the road */
       for (let i = 0; i < 24; i++) { const a = (i + .5) / 24 * TAU; D('box', T(Math.sin(a) * 25.7, -.002, Math.cos(a) * 25.7, .12, .01, 16, a), i % 2 ? '#a0a8ae' : '#e8a03a', i % 2 ? 0 : .7); }
       for (let i = 0; i < 4; i++) for (let k = -4; k <= 4; k++) { const a = i * Math.PI / 2, s = Math.sin(a), c = Math.cos(a); D('box', T(41 * s + k * c, -.04, 41 * c - k * s, .5, .02, 9.5, a), '#e4e7e8', .06); }
@@ -176,7 +178,7 @@ const Hub = window.Hub = (() => {
 
   /* ---------- a lit board over each plot's entrance ---------- */
   function gate(p) {
-    const big = p.w > 10, z = p.d / 2 + (p.id === 'track' ? 1 : 0), w = big ? 12 : p.w, h = big ? 6.4 : 3.8, H = big ? 2.3 : .95; for (const s of [-1, 1]) { p.draw(big ? 'cyl' : 'box', s * w / 2, h / 2, z, big ? .56 : .2, h, big ? .56 : .2, '#39424b'); if (big) { p.draw('cyl', s * w / 2, .3, z, 1, .6, 1, '#59636d'); p.draw('box', s * w / 2, h / 2 + .2, z, .16, h - 1.4, .62, p.colour, .8); p.draw('crown', s * (w / 2 + 1.1), .5, z + .2, 1.3, 1.1, 1.2, '#4f9a4c', -.6); } }
+    const big = p.w > 10, z = p.d / 2 + (p.id === 'track' ? 1 : 0), w = big ? 12 : p.w, h = big ? 6.4 : 3.8, H = big ? 2.3 : .95; for (const s of [-1, 1]) { p.draw(big ? 'cyl' : 'box', s * w / 2, (h - H / 2) / 2, z, big ? .56 : .2, h - H / 2, big ? .56 : .2, '#39424b'); if (big) { p.draw('cyl', s * w / 2, .3, z, 1, .6, 1, '#59636d'); p.draw('box', s * w / 2, 2.95, z, .16, 4.2, .62, p.colour, .8); p.draw('crown', s * (w / 2 + 1.1), .5, z + .2, 1.3, 1.1, 1.2, '#4f9a4c', -.6); } }
     p.draw('box', 0, h, z, w + .7, H, .4, '#12171b'); p.draw('box', 0, h, z, w + .5, H - .2, .46, hexRGB(p.colour).map(v => v * .28)); for (const s of [-1, 1]) { p.draw('box', 0, h + s * H / 2, z, w + .8, .13, .56, p.colour, .95); p.draw('box', s * (w / 2 + .38), h, z, .13, H, .56, p.colour, .95); }
   }
   for (const p of Object.values(plots)) { p.booth = p.w < 10; if (p.id === 'stage') continue; const w = p.booth ? p.w : 12; for (const s of [-1, 1]) p.solid(s * w / 2, p.d / 2 + (p.id === 'track' ? 1 : 0), .6, .6, 5); }
@@ -197,7 +199,7 @@ const Hub = window.Hub = (() => {
   function signs(e) {
     const night = Gfx.cam.sky ? Gfx.cam.sky.night : 1; for (const id in plots) {
       const p = plots[id]; if (id === 'stage') continue; const z = p.d / 2 + (id === 'track' ? 1 : 0), f = p.at(0, z), d = Math.hypot(e[0] - f[0], e[2] - f[1]), big = !p.booth, h = big ? 6.4 : 3.8; if (d > (big ? 130 : 45) || !inView(f[0], f[1], 7, h)) continue;
-      Props.board(p.name, f[0], h, f[1], p.rot, big ? 2.7 : 1.15, '#ffffff', big ? 11.6 : p.w - .6, .23); if (big && d < 42) Props.board(p.ready ? p.about : 'Opening soon', f[0], h - 1.75, f[1], p.rot, 1.05, '#f2e8d0', 11, .1);
+      Props.board(p.name, f[0], h, f[1], p.rot, big ? 2.7 : 1.15, '#ffffff', big ? 8.3 : p.w - .6, .23); if (big && d < 42) Props.board(p.ready ? p.about : 'Opening soon', f[0], h - 1.75, f[1], p.rot, 1.05, '#f2e8d0', 11, .1);
       if (big && d > 9) Gfx.glow('beam', T(f[0], 21, f[1], 3.4, 27, 3.4), p.colour, clamp((d - 9) / 30, 0, 1) * (.07 + .13 * night));
     }
     for (const q of POSTS) if (Math.hypot(e[0] - q.x, e[2] - q.z) < 34 && inView(q.x, q.z, 3, 3)) for (const m of q.arms) Props.board(plots[m.id].name, m.x, m.y, m.z, m.a, .56, '#ffffff', 2.4, .05);
@@ -219,7 +221,7 @@ const Hub = window.Hub = (() => {
   const bind = o => { who = o; }, byes = [], quit = () => { release(); for (const f of byes) try { f(); } catch (e) { console.error(e); } if (live.sheet) sheet(null); for (const s of sections[live.here] || []) if (s.leave) s.leave(s.p); live.here = ''; live.thing = null; for (const k in mine) delete mine[k]; gone.clear(); post.length = 0; who = null; };
   return {
     /* onLeave(f): f runs whenever this player leaves the hub, for whatever reason, so an open bet can be settled */
-    onLeave: f => { byes.push(f); }, SIZE, INNER, GATES, spots, world, TOP, ROAD, LAMPS, TREES, PATHS, lawn, plots, RIMS, frame, section, things, ground, collide, sight, inView, near, say, share, peers, lead, emit, on, take, release, use, sheet, wear, model, item, button, action, go, text,
+    onLeave: f => { byes.push(f); }, SIZE, INNER, GATES, spots, world, TOP, ROAD, LAMPS, TREES, PATHS, lawn, road, paved: live.paved, plots, RIMS, frame, section, things, ground, collide, sight, inView, near, say, share, peers, lead, emit, on, take, release, use, sheet, wear, model, item, button, action, go, text,
     get me() { return who && who.me; }, get view() { return who && who.view; }, get input() { return who && who.input(); }, get mode() { return live.mode; }, get here() { return live.here; }, get held() { return live.held; }, get id() { return who ? who.id() : ''; }, get people() { return who ? [...who.people.values(), who.me] : []; }, get online() { return !!who && who.online(); },
     _: { live, buttons, press, draw, words, step, bind, quit, pack, unpack, worn, sent: () => gone.clear() }
   };
