@@ -341,7 +341,7 @@ void main(){ vec2 q=u*.5+.5; vec3 c=texture(im,q).rgb, b=texture(bl,q).rgb; c=1.
   function glows(u) { let mat = -1; for (const k in meshes) { const m = meshes[k]; if (!m.gc) continue; if (m.mat !== mat) gl.uniform1i(u.mat, mat = m.mat); gl.bindVertexArray(m.vao); gl.bindBuffer(gl.ARRAY_BUFFER, m.ib); gl.bufferData(gl.ARRAY_BUFFER, m.g.subarray(0, m.gc * FL), gl.DYNAMIC_DRAW); gl.drawArraysInstanced(gl.TRIANGLES, 0, m.n, m.gc); } }
   /* a step towards a goal that takes equally long at any frame rate. k is the share per frame at 60 a second */
   let beat = 1 / 60, lastT = 0; const ease = k => 1 - Math.pow(1 - k, beat * 60);
-  function flush(t) {
+  function flush(t, to = null) {
     if (!ok) return; { const w = performance.now(), d = (w - lastT) / 1000; if (d > .001) { beat = clamp(d, .001, .1); lastT = w; } }
     const l = cam.sun || [.42, .8, .44], n = Math.hypot(...l), L = l.map(v => v / n), top = hexRGB(cam.top), bot = hexRGB(cam.bot), sky = cam.sky;
     let R = cam.sh ? 21 : 17, fz = cam.sh ? cam.sh[1] : Math.abs(cam.at[2]) > 5 ? cam.at[2] : 0, fx = cam.sh ? cam.sh[0] : 0; /* shadows follow a camera that travels, as in Breakthrough */
@@ -352,14 +352,15 @@ void main(){ vec2 q=u*.5+.5; vec3 c=texture(im,q).rgb, b=texture(bl,q).rgb; c=1.
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); send();
     gl.bindFramebuffer(gl.FRAMEBUFFER, shFbo); gl.viewport(0, 0, Q.sh, Q.sh); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(progShadow.p); gl.uniformMatrix4fv(progShadow.u.VP, false, LVP); gl.uniform1f(progShadow.u.tm, t); shadows(); for (const l of layers) l.shadow(LVP);
-    const pw = canvas.width, ph = canvas.height, shiny = Q.bloom && pw > 1 && ph > 1; if (shiny && (!post || post.w !== pw || post.h !== ph)) makePost(pw, ph);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, shiny ? post.ms : null); gl.viewport(0, 0, pw, ph); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT);
+    const pw = to ? to.w : canvas.width, ph = to ? to.h : canvas.height, shiny = !to && Q.bloom && pw > 1 && ph > 1; if (shiny && (!post || post.w !== pw || post.h !== ph)) makePost(pw, ph);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, to ? to.f : shiny ? post.ms : null); gl.viewport(0, 0, pw, ph); if (to) { /* what is drawn leaves a hole in the alpha, which snap() turns round */ gl.clearColor(0, 0, 0, 1); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ZERO, gl.ZERO, gl.ZERO); } gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT);
     const paint = u => { gl.uniform3fv(u.top, top); gl.uniform3fv(u.bot, bot); gl.uniform3fv(u.L, L); gl.uniform1f(u.world, sky ? 1 : 0); gl.uniform1f(u.t, t); if (sky) for (const k of ['zen', 'hor', 'glow']) gl.uniform3fv(u[k], sky[k]); gl.uniform1f(u.dim, cam.dim); };
     gl.useProgram(progMain.p); let u = progMain.u; paint(u); shine(u);
     gl.uniformMatrix4fv(u.VP, false, vp); gl.uniformMatrix4fv(u.LVP, false, LVP); gl.uniform3fv(u.eye, cam.eye); gl.uniform1f(u.tm, t); gl.uniform3fv(u.Ln, L); gl.uniform1f(u.skin, 3.2 * R / Q.sh);
     gl.uniform3fv(u.sun, (sky ? sky.light : [.72, .676, .615]).map(v => v * v * 2.7)); gl.uniform1f(u.amb, sky ? sky.amb * sky.amb : 1); gl.uniform1f(u.night, sky ? sky.night : 1);
     gl.uniform2fv(u.fog, cam.fog || [34, 95]); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shTex); gl.uniform1i(u.sh, 0);
     pass(u); for (const l of layers) l.main({ vp, LVP, eye: cam.eye, L, dim: cam.dim, shTex });
+    if (to) { gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 0); wipe(); return; }
     gl.disable(gl.CULL_FACE); gl.depthFunc(gl.LEQUAL); gl.useProgram(progSky.p); u = progSky.u; paint(u);
     if (sky) { const V = Mat.look(cam.eye, cam.at), ty = Math.tan(fov / 2); gl.uniform3f(u.cr, V[0], V[4], V[8]); gl.uniform3f(u.cu, V[1], V[5], V[9]); gl.uniform3f(u.cf, -V[2], -V[6], -V[10]); gl.uniform2f(u.off, cam.ox, cam.oy); gl.uniform2f(u.tn, ty * W / H, ty); gl.uniform1f(u.stars, sky.stars || 0); }
     gl.uniform1f(u.asp, W / H); gl.uniform1f(u.rays, cam.rays);
@@ -367,9 +368,19 @@ void main(){ vec2 q=u*.5+.5; vec3 c=texture(im,q).rgb, b=texture(bl,q).rgb; c=1.
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.useProgram(progGlow.p); gl.uniformMatrix4fv(progGlow.u.VP, false, vp); gl.uniform3fv(progGlow.u.eye, cam.eye); gl.uniform1f(progGlow.u.tm, t); glows(progGlow.u);
     for (const l of layers) if (l.after) l.after({ vp, eye: cam.eye, dim: cam.dim, fog: cam.fog || [34, 95] }); /* see-through things, such as smoke */
     gl.depthMask(true); gl.disable(gl.BLEND); if (shiny) bloom();
-    for (const k in meshes) meshes[k].c = meshes[k].gc = meshes[k].fc = 0; for (const l of layers) l.clear();
+    wipe();
   }
-  return { layer(l) { layers.push(l); if (ok) l.setup(gl, prog); }, mesh, loft, get ok() { return ok; }, init, resize, draw, glow, bake, fuse, plain, batch, get far() { return far; }, set far(v) { far = v; }, flush, setCam, project, light, ease, setQuality, shift, get crowd() { return Q.crowd; }, get coarse() { return coarse; }, set coarse(v) { coarse = v; }, get quality() { return level; }, get qualityPick() { return pick; }, cam, get w() { return W; }, get h() { return H; } };
+  function wipe() { for (const k in meshes) meshes[k].c = meshes[k].gc = meshes[k].fc = 0; for (const l of layers) l.clear(); }
+  /* a picture of what f draws, w by h, with nothing behind it, on a canvas. Never call it while a frame is being drawn: use a timeout. view: { eye, at, base (how wide) } */
+  function snap(w, h, view, f) {
+    if (!ok || gl.isContextLost()) return null; const old = { ...cam }, W0 = W, H0 = H, K = 2, pw = w * K, ph = h * K, fb = gl.createFramebuffer(), rb = [gl.RGBA8, gl.DEPTH_COMPONENT24].map((k, i) => { const r = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorage(gl.RENDERBUFFER, k, pw, ph); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, i ? gl.DEPTH_ATTACHMENT : gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, r); return r; }), px = new Uint8ClampedArray(pw * ph * 4);
+    try {
+      lamps = []; W = w; H = h; Object.assign(cam, { need: 0, base: .5, ox: 0, oy: 0, top: '#c8d4e0', bot: '#6a7078', rays: 0, dim: 1, sky: null, sun: [.5, .8, .6], sh: null, fog: [900, 999], ...view }); setCam(); f(); flush(0, { f: fb, w: pw, h: ph }); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.readPixels(0, 0, pw, ph, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(px.buffer));
+    } finally { gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindVertexArray(null); gl.deleteFramebuffer(fb); for (const r of rb) gl.deleteRenderbuffer(r); wipe(); W = W0; H = H0; for (const k in cam) if (!(k in old)) delete cam[k]; Object.assign(cam, old); setCam(); }
+    for (let i = 3; i < px.length; i += 4) px[i] = 255 - px[i];
+    const big = document.createElement('canvas'); big.width = pw; big.height = ph; big.getContext('2d').putImageData(new ImageData(px, pw, ph), 0, 0); const o = document.createElement('canvas'); o.width = w; o.height = h; const x = o.getContext('2d'); x.imageSmoothingQuality = 'high'; x.translate(0, h); x.scale(1, -1); x.drawImage(big, 0, 0, w, h); return o;
+  }
+  return { layer(l) { layers.push(l); if (ok) l.setup(gl, prog); }, mesh, loft, get ok() { return ok; }, init, resize, draw, glow, bake, fuse, plain, batch, snap, get far() { return far; }, set far(v) { far = v; }, flush, setCam, project, light, ease, setQuality, shift, get crowd() { return Q.crowd; }, get coarse() { return coarse; }, set coarse(v) { coarse = v; }, get quality() { return level; }, get qualityPick() { return pick; }, cam, get w() { return W; }, get h() { return H; } };
 })();
 const T = Mat.trs;
 
