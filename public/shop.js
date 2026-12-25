@@ -143,5 +143,9 @@ const Shop = (() => {
   render = (f => ms => { if (!box.open) f(ms); })(render);
   document.addEventListener('click', e => { if (e.target.closest('[data-open=shop]')) show(); });
   load(); if (!G.g) ui(true);
-  return { show, get coins() { return load().coins; }, price, HARD, open1, take, title };
+  /* for the hub. earn(n) adds coins; spend(n) takes them and says whether there were enough; buyCase(c) pays for one case, a number for weapon
+      cases or the id of a hub case, and saves what was in it, returning { c, d: the item, id: its place in the inventory }, or null */
+  const earn = n => { load(); S.coins += Math.max(0, Math.floor(n) || 0); save(); return S.coins; }, spend = n => { n = Math.ceil(n); load(); if (!(n >= 0) || S.coins < n) return false; S.coins -= n; save(); return true; };
+  const buyCase = take;
+  return { show, get coins() { return load().coins; }, price, HARD, open1, take, title, earn, spend, buyCase };
 })();

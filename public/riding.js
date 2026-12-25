@@ -2,7 +2,7 @@
    A person `a` is { x, y, z, ang, vx, vy, vz, on, c, h } as in showroom.js, plus rd: the key of the ride they are on, or ''.
      Riding.mount(me)            gets on the ride picked in the inventory, or off again. Returns the key, '' when off, null when they own none in use
      Riding.step(me, dt, inp, w) moves it instead of walking. inp: { x, z } like DIR in main.js (z -1 is forward), yaw of the camera, jump and down (held), boost.
-                                 w: { ground(x, z) => floor height, wall(me, r) keeps me inside and out of solid things, top: highest flight }
+                                 w: { ground(x, z, y) => floor height, wall(me, r) keeps me out of solid things and says if it touched one, top: highest flight }
      Riding.paint(a, tm, dt)     draws the ride and its rider. Call it in place of drawChar while a.rd is set
      Riding.cam(a)               { dist, up, r }: extra camera distance and height, and the size of the ride for collisions
    Send only a.rd to others (with position, angle and speed as now) and run Riding.clean on what comes in. The wheels, legs and lean are worked out on each screen.
@@ -19,16 +19,18 @@ const Riding = (() => {
     let want = 0; if (l > .1) { const e = diff(Math.atan2(dx, dz), me.ang), rate = s.turn * (.45 + .55 * Math.min(1, Math.abs(fwd) / 3)); me.ang += clamp(e, -rate * dt, rate * dt); want = Math.min(1, l) * s.speed * (inp.boost ? 1.45 : 1) * Math.max(.18, Math.cos(e * .6)); }
     me.brake = l < .1 && fwd > .5 || want < fwd - 2 ? 1 : 0; me.boost = inp.boost && fwd > s.speed * .7 ? 1 : 0;
     const v = fwd + (want - fwd) * Math.min(1, dt * (l > .1 ? s.accel : 2.2)), n = Math.sin(me.ang), c = Math.cos(me.ang), side = me.vx * c - me.vz * n, hold = Math.exp(-dt * s.grip * (inp.jump && !s.hop && !s.fly ? .18 : 1)); me.vx = n * v + c * side * hold; me.vz = c * v - n * side * hold; if (Math.abs(v) < .04 && l < .1) me.vx = me.vz = 0;
-    me.x += me.vx * dt; me.z += me.vz * dt; if (w.wall) w.wall(me, s.r);
-    const g = w.ground(me.x, me.z);
+    const ox = me.x, oz = me.z; me.x += me.vx * dt; me.z += me.vz * dt; if (w.wall && w.wall(me, s.r)) { me.vx = (me.x - ox) / dt; me.vz = (me.z - oz) / dt; }
+    const g = w.ground(me.x, me.z, Math.max(me.y, 0));
     if (s.fly) { const up = inp.jump ? 1 : inp.down ? -1 : 0; me.vy += (up * s.fly - me.vy) * Math.min(1, dt * 3); me.y = clamp(me.y + me.vy * dt, g, Math.max(g, w.top || 14)); if (me.y <= g + .02) { me.y = g; me.vy = Math.max(0, me.vy); me.on = true; } else me.on = false; }
-    else { if (s.hop && inp.jump && me.on) { me.vy = s.hop; me.on = false; } me.vy -= 24 * dt; me.y += me.vy * dt; if (me.y <= g || me.on && me.y < g + .45) { me.y = g; me.vy = 0; me.on = true; } else me.on = false; }
+    else { if (s.hop && inp.jump && me.on) { me.vy = s.hop; me.on = false; } /* going up a ramp stores its rise, and running off the end of it is a jump */
+      const rise = me.rise || 0; if (me.on && g < me.y - .12 && rise > 2) { me.vy = Math.min(11, rise * 1.15); me.on = false; } me.vy -= 24 * dt; const y0 = me.y; me.y += me.vy * dt;
+      if (me.y <= g || me.on && me.y < g + .45) { me.y = g; me.vy = 0; me.rise = me.on ? lerp(rise, (g - y0) / dt, .4) : 0; me.on = true; } else { me.on = false; me.rise = 0; } }
     return true;
   }
   function paint(a, tm, dt) {
     const s = spec(a); if (!s) return false; let q = state.get(a); if (!q) state.set(a, q = { st: { v: 0, dist: 0, steer: 0, climb: 0 }, ang: a.ang, y: a.y, lean: 0, pitch: 0 }); const st = q.st, d = Math.max(dt, 1e-3), f = Math.min(1, dt * 9);
-    st.v = (a.vx || 0) * Math.sin(a.ang) + (a.vz || 0) * Math.cos(a.ang); st.dist += st.v * dt; st.steer += (clamp(diff(a.ang, q.ang) / d / s.turn, -1, 1) - st.steer) * f; st.climb += (clamp((a.y - q.y) / d / 6, -1, 1) - st.climb) * f; st.air = !a.on; st.boost = a.boost || Math.abs(st.v) > s.speed * 1.15 ? 1 : 0; st.brake = a.brake || 0; q.ang = a.ang; q.y = a.y;
-    q.lean += (-st.steer * s.lean * Math.min(1, Math.abs(st.v) / 5) - q.lean) * f; q.pitch += ((st.air ? -st.climb * .4 : 0) - q.pitch) * f;
+    st.v = (a.vx || 0) * Math.sin(a.ang) + (a.vz || 0) * Math.cos(a.ang); st.dist += st.v * dt; st.steer += (clamp(diff(a.ang, q.ang) / d / s.turn, -1, 1) - st.steer) * f; const vy = (a.y - q.y) / d; st.climb += (clamp(vy / 6, -1, 1) - st.climb) * f; st.air = !a.on; st.boost = a.boost || Math.abs(st.v) > s.speed * 1.15 ? 1 : 0; st.brake = a.brake || 0; q.ang = a.ang; q.y = a.y;
+    q.lean += (-st.steer * s.lean * Math.min(1, Math.abs(st.v) / 5) - q.lean) * f; q.pitch += (clamp(-Math.atan2(vy, Math.max(4, Math.abs(st.v))) * (st.air ? .6 : 1), -.6, .6) - q.pitch) * f;
     const B = T(a.x, a.y, a.z, 1, 1, 1, a.ang, q.pitch, q.lean); Items.paint(a.rd, B, tm, st);
     if (s.seat) { const [x, y, z, size, turn, tilt] = s.seat, up = st.lift || 0, p = [0, 1, 2].map(i => B[i] * x + B[4 + i] * (y + up) + B[8 + i] * z + B[12 + i]); drawChar(...p, a.ang + turn, a.c, a.h, tm, { run: 0, air: false, tilt: turn ? 0 : q.pitch + tilt, roll: turn ? 0 : q.lean }, size); }
     return true;

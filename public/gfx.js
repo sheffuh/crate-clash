@@ -51,7 +51,7 @@ void main(){ vec4 w = mat4(m0,m1,m2,m3)*vec4(p,1.); wp=w.xyz;
   const FS = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
 in vec3 wp, wn; in vec4 vc, lp; out vec4 o;
-uniform sampler2DShadow sh; uniform vec3 eye, L, top, bot; uniform float dim;
+uniform sampler2DShadow sh; uniform vec3 eye, L, top, bot; uniform float dim; uniform vec2 fog;
 void main(){ vec3 n=normalize(wn), v=normalize(eye-wp); float nl=max(dot(n,L),0.);
  vec3 s=lp.xyz*.5+.5; float lit=0.;
  if(s.x>0.&&s.x<1.&&s.y>0.&&s.y<1.&&s.z<1.){ float b=.0012+.003*(1.-nl);
@@ -62,7 +62,7 @@ void main(){ vec3 n=normalize(wn), v=normalize(eye-wp); float nl=max(dot(n,L),0.
  float rim=pow(1.-max(dot(n,v),0.),3.)*.22*dim;
  c+=sp+rim*mix(top,vec3(1.),.5);
  c=mix(c,vc.rgb*1.12,vc.a);
- float f=smoothstep(34.,95.,distance(eye,wp)); o=vec4(mix(c,bot*dim,f*.85),1.); }`;
+ float f=smoothstep(fog.x,fog.y,distance(eye,wp)); o=vec4(mix(c,bot*dim,f*.85),1.); }`;
   const FG = `#version 300 es
 precision highp float; in vec3 wp, wn; in vec4 vc, lp; uniform vec3 eye; out vec4 o;
 void main(){ float f=pow(abs(dot(normalize(wn),normalize(eye-wp))),1.6); o=vec4(vc.rgb*vc.a*f,0.); }`;
@@ -94,7 +94,7 @@ void main(){ float k=smoothstep(-.7,1.,u.y); vec3 c=mix(bot,top,k); vec2 q=vec2(
     gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
     const ib = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ib);
     for (let i = 0; i < 5; i++) { gl.enableVertexAttribArray(2 + i); gl.vertexAttribPointer(2 + i, 4, gl.FLOAT, false, FL * 4, i * 16); gl.vertexAttribDivisor(2 + i, 1); }
-    meshes[name] = { vao, ib, n: v.length / 6, d: new Float32Array(FL * 32), c: 0, g: new Float32Array(FL * 16), gc: 0 };
+    meshes[name] = { vao, ib, n: v.length / 6, d: new Float32Array(FL * 32), c: 0, g: new Float32Array(FL * 16), gc: 0, f: new Float32Array(FL * 8), fc: 0 };
   }
   /* parametric surface -> triangles with normals from fn(u,v) => [pos, nor] */
   function surf(nu, nv, fn, out) {
@@ -164,13 +164,19 @@ void main(){ float k=smoothstep(-.7,1.,u.y); vec3 c=mix(bot,top,k); vec2 q=vec2(
     if (i + FL > d.length) { const n = new Float32Array(d.length * 2); n.set(d); d = m[key] = n; }
     d.set(mat, i); d[i + 16] = r; d[i + 17] = g; d[i + 18] = b; d[i + 19] = a; m[cnt]++;
   }
-  function draw(name, mat, col, emis = 0) { if (!ok) return; const c = typeof col === 'string' ? hexRGB(col) : col; put(meshes[name], 'd', 'c', mat, c[0], c[1], c[2], emis); }
-  function glow(name, mat, col, a = .5) { if (!ok) return; const c = typeof col === 'string' ? hexRGB(col) : col; put(meshes[name], 'g', 'gc', mat, c[0], c[1], c[2], a); }
+  /* bake(f) keeps everything f draws, so that batch() can add it to later frames without working it out again.
+     far: things too far away to need a shadow */
+  let rec = null, far = false; const into = (name, w) => { if (!rec) return meshes[name]; let m = rec[name]; if (!m) m = rec[name] = { d: new Float32Array(FL * 8), c: 0, g: new Float32Array(FL * 4), gc: 0 }; return m; };
+  function bake(f) { rec = {}; try { f(); } finally { const r = rec; rec = null; for (const k in r) { r[k].d = r[k].d.slice(0, r[k].c * FL); r[k].g = r[k].g.slice(0, r[k].gc * FL); } return r; } }
+  function add(m, key, cnt, src, n) { if (!n) return; const i = m[cnt] * FL; let d = m[key]; if (i + n * FL > d.length) { const q = new Float32Array(Math.max(d.length * 2, i + n * FL)); q.set(d); d = m[key] = q; } d.set(src, i); m[cnt] += n; }
+  function batch(b, away = far) { if (!ok || !b) return; for (const k in b) { add(meshes[k], away ? 'f' : 'd', away ? 'fc' : 'c', b[k].d, b[k].c); add(meshes[k], 'g', 'gc', b[k].g, b[k].gc); } }
+  function draw(name, mat, col, emis = 0) { if (!ok) return; const c = typeof col === 'string' ? hexRGB(col) : col, off = far && !rec; put(into(name), off ? 'f' : 'd', off ? 'fc' : 'c', mat, c[0], c[1], c[2], emis); }
+  function glow(name, mat, col, a = .5) { if (!ok) return; const c = typeof col === 'string' ? hexRGB(col) : col; put(into(name), 'g', 'gc', mat, c[0], c[1], c[2], a); }
   function setCam() {
     const D = Math.hypot(cam.eye[0] - cam.at[0], cam.eye[1] - cam.at[1], cam.eye[2] - cam.at[2]), asp = W / H;
     const free = 1 - Math.abs(cam.ox);
     const f = Math.min(1.9, Math.max(cam.base, 2 * Math.atan(cam.need / D / asp / free)));
-    vp = Mat.mul(Mat.persp(f, asp, .3, 160, cam.ox, cam.oy), Mat.look(cam.eye, cam.at));
+    cam.tan = Math.tan(f / 2) * asp * free; vp = Mat.mul(Mat.persp(f, asp, .3, cam.range || 160, cam.ox, cam.oy), Mat.look(cam.eye, cam.at));
   }
   function project(x, y, z) {
     if (!vp) return [0, 0, 1];
@@ -187,24 +193,24 @@ void main(){ float k=smoothstep(-.7,1.,u.y); vec3 c=mix(bot,top,k); vec2 q=vec2(
   function flush(t) {
     if (!ok) return;
     const l = cam.sun || [.42, .8, .44], n = Math.hypot(...l), L = l.map(v => v / n), top = hexRGB(cam.top), bot = hexRGB(cam.bot);
-    const fz = Math.abs(cam.at[2]) > 5 ? cam.at[2] : 0; /* shadows follow a camera that travels, as in Breakthrough */
-    const LVP = Mat.mul(Mat.ortho(17, 1, 70), Mat.look([L[0] * 35, L[1] * 35, L[2] * 35 + fz], [0, 0, fz]));
+    const fz = cam.sh ? cam.sh[1] : Math.abs(cam.at[2]) > 5 ? cam.at[2] : 0, fx = cam.sh ? cam.sh[0] : 0; /* shadows follow a camera that travels, as in Breakthrough */
+    const LVP = Mat.mul(Mat.ortho(17, 1, 70), Mat.look([L[0] * 35 + fx, L[1] * 35, L[2] * 35 + fz], [fx, 0, fz]));
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
     gl.bindFramebuffer(gl.FRAMEBUFFER, shFbo); gl.viewport(0, 0, SH, SH); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(progShadow.p); gl.uniformMatrix4fv(progShadow.u.VP, false, LVP); pass('c', 'd'); for (const l of layers) l.shadow(LVP);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT);
     gl.useProgram(progMain.p); let u = progMain.u;
     gl.uniformMatrix4fv(u.VP, false, vp); gl.uniformMatrix4fv(u.LVP, false, LVP); gl.uniform3fv(u.eye, cam.eye); gl.uniform3fv(u.L, L);
-    gl.uniform3fv(u.top, top); gl.uniform3fv(u.bot, bot); gl.uniform1f(u.dim, cam.dim); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shTex); gl.uniform1i(u.sh, 0);
-    pass('c', 'd'); for (const l of layers) l.main({ vp, LVP, eye: cam.eye, L, dim: cam.dim, shTex });
+    gl.uniform3fv(u.top, top); gl.uniform3fv(u.bot, bot); gl.uniform1f(u.dim, cam.dim); gl.uniform2fv(u.fog, cam.fog || [34, 95]); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shTex); gl.uniform1i(u.sh, 0);
+    pass('c', 'd'); pass('fc', 'f'); for (const l of layers) l.main({ vp, LVP, eye: cam.eye, L, dim: cam.dim, shTex });
     gl.disable(gl.CULL_FACE); gl.depthFunc(gl.LEQUAL); gl.useProgram(progSky.p); u = progSky.u;
     gl.uniform3fv(u.top, top); gl.uniform3fv(u.bot, bot); gl.uniform1f(u.t, t); gl.uniform1f(u.asp, W / H); gl.uniform1f(u.rays, cam.rays); gl.uniform1f(u.dim, cam.dim);
     gl.bindVertexArray(meshes.box.vao); gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.useProgram(progGlow.p); gl.uniformMatrix4fv(progGlow.u.VP, false, vp); gl.uniform3fv(progGlow.u.eye, cam.eye); pass('gc', 'g');
     gl.depthMask(true); gl.disable(gl.BLEND);
-    for (const k in meshes) meshes[k].c = meshes[k].gc = 0; for (const l of layers) l.clear();
+    for (const k in meshes) meshes[k].c = meshes[k].gc = meshes[k].fc = 0; for (const l of layers) l.clear();
   }
-  return { layer: l => layers.push(l), mesh, loft, get ok() { return ok; }, init, resize, draw, glow, flush, setCam, project, cam, get w() { return W; }, get h() { return H; } };
+  return { layer: l => layers.push(l), mesh, loft, get ok() { return ok; }, init, resize, draw, glow, bake, batch, get far() { return far; }, set far(v) { far = v; }, flush, setCam, project, cam, get w() { return W; }, get h() { return H; } };
 })();
 const T = Mat.trs;
 
