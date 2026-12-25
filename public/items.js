@@ -30,11 +30,13 @@ const Items = (() => {
     const d = of(key); if (!d) return;
     types[d.type].draw((m, x, y, z, sx, sy, sz, ry, rx, rz, col, em) => Gfx.draw(m, Mat.mul(B, T(x, y, z, sx, sy, sz, ry, rx, rz)), col, em), d, tm, st, B);
   }
+  /* the same thing as a rough, still model, for the back of a crowd */
+  const rough = new Map(); function plain(key, B) { let l = rough.get(key); if (!l) { if (!Gfx.ok || !of(key)) return; rough.set(key, l = Gfx.plain(() => paint(key, T(0, 0, 0), .6, { v: 4, dist: 1 }))); } for (const q of l) Gfx.draw(q.m, B, q.c, q.e); }
   /* a photo taken with the game's own renderer. Call it from an event, not in the middle of drawing a frame */
   function photo(key, r, y, fn) {
     if (shots.has(key)) return shots.get(key); if (!Gfx.ok || !Armory.ready) return ''; const c = Gfx.cam, old = { ...c, eye: [...c.eye], at: [...c.at] }, gl = $('gl'); let url = '';
     try {
-      Object.assign(c, { eye: [r * 3, y + r * 1.5, r * 3.6], at: [0, y, 0], need: 0, base: gl.width > gl.height ? .42 : 2 * Math.atan(Math.tan(.21) * gl.height / gl.width), top: '#4a555d', bot: '#2b3236', rays: 0, ox: 0, oy: 0, dim: 1, sun: null, sh: null }); Gfx.setCam(); fn(); Gfx.flush(0);
+      Object.assign(c, { eye: [r * 3, y + r * 1.5, r * 3.6], at: [0, y, 0], need: 0, base: gl.width > gl.height ? .42 : 2 * Math.atan(Math.tan(.21) * gl.height / gl.width), top: '#4a555d', bot: '#2b3236', rays: 0, ox: 0, oy: 0, dim: 1, sun: null, sh: null, sky: null }); Gfx.setCam(); fn(); Gfx.flush(0);
       const o = document.createElement('canvas'); o.width = 360; o.height = 240; const s = Math.min(gl.width, gl.height), h = s * 2 / 3; o.getContext('2d').drawImage(gl, (gl.width - s) / 2, (gl.height - h) / 2, s, h, 0, 0, 360, 240); url = o.toDataURL('image/jpeg', .88); shots.set(key, url);
     } catch (e) { console.error(e); } Object.assign(c, old); return url;
   }
@@ -46,7 +48,7 @@ const Items = (() => {
   }
   function look(q) {
     const d = of(q.key); if (d) return { name: d.name, img: icon(d.key), rare: RARE[d.k], colour: RAR[d.k][1], wear: '' };
-    const s = SKINS.findIndex(x => x[0] + '/' + x[1] === q.key), r = RAR[q.k] || RAR[0], w = WEAR[q.w]; return { name: q.key.slice(q.key.indexOf('/') + 1), img: s < 0 ? '' : iconURL(s), rare: r[0], colour: r[1], wear: w ? w[0] : '' };
+    const s = SKINS.findIndex(x => x[0] + '/' + x[1] === q.key), r = RAR[q.k] || RAR[0], w = WEAR[q.w]; return { name: q.key.slice(q.key.indexOf('/') + 1), img: s < 0 ? '' : iconURL(s), rare: s >= 0 && isRuby(SKINS[s]) ? 'Ruby knife' : r[0], colour: r[1], wear: w ? w[0] : '' };
   }
 
   /* ---------- what is in use, kept in this browser as { group: saved id } ---------- */
@@ -55,5 +57,5 @@ const Items = (() => {
   function use(g, id) { mem = { ...load(), [g]: id || undefined }; try { localStorage.ccUse = JSON.stringify(mem); } catch { } for (const f of [...fns]) f(g); }
   addEventListener('storage', e => { if (e.key === 'ccUse') { mem = null; for (const f of [...fns]) f(''); } });
   const mine = g => Inventory.all().filter(q => { const d = of(q.key); return d && (!g || d.group === g); });
-  return { RARE, groups, cases, types, group, type, addCase, caseOf, of, roll, paint, icon, caseIcon, look, active, use, mine, on: f => { fns.add(f); return () => fns.delete(f); } };
+  return { RARE, groups, cases, types, photo, group, type, addCase, caseOf, of, roll, paint, plain, icon, caseIcon, look, active, use, mine, on: f => { fns.add(f); return () => fns.delete(f); } };
 })();

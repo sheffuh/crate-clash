@@ -62,7 +62,7 @@ const Arena = window.Arena = (() => {
     duel: { x0: -10, x1: 10, z0: -14, z1: 14, boxes: both([[0, 0, 4.6, 2.7, 1.7, '#3f5a72'], [-6, 3.6, 1.62, 1.02, 1.1, '#5d6844', 1], [-7.7, 3.6, 1.62, 1.02, 1.1, '#74262a', 1], [4.6, 5.2, 3.6, 1.1, .5, '#5a616a'], [8.4, 1.6, 1.4, 2.7, 3, '#8a4a34'], [-2.8, 8.2, 1.2, 2.7, 2.4, '#4a5058'], [2.6, 10.6, 3.2, 1.1, .5, '#5a616a'], [-8.2, 9.6, 1.62, 1.02, 1.1, '#34546f', 1]]) }
   };
   for (const k in MAPS) MAPS[k].boxes = MAPS[k].boxes.map(([x, z, w, h, d, c, crate]) => ({ x, z, w, h, d, c, crate, x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 }));
-  const R = .45, TALL = 1.85, EYE = 1.42, SC = 1.25, WALL = 5;
+  const R = .45, TALL = 1.85, EYE = 1.42, SC = 1.02, WALL = 5;
 
   /* move a body through a map: slides along walls, lands on boxes */
   function walk(b, map, wx, wz, jump, dt) {
@@ -78,10 +78,10 @@ const Arena = window.Arena = (() => {
     let t = max; for (const q of map.boxes) t = Math.min(t, slab(o, d, q.x0, 0, q.z0, q.x1, q.h, q.z1));
     for (const [i, lo, hi] of [[0, map.x0, map.x1], [1, 0, WALL], [2, map.z0, map.z1]]) if (d[i]) t = Math.min(t, ((d[i] > 0 ? hi : lo) - o[i]) / d[i]); return Math.max(0, t);
   }
-  /* people and dummies share one shape: a big crate head on a small body */
+  /* where a shot meets a person or a dummy: the crate head, or the body below it */
   function bodyAt(a, o, d) {
     const s = Math.sin(a.yaw), c = Math.cos(a.yaw), x = o[0] - a.x, z = o[2] - a.z, O = [x * c - z * s, o[1] - a.y, x * s + z * c], D = [d[0] * c - d[2] * s, d[1], d[0] * s + d[2] * c];
-    const h = slab(O, D, -.64, .84, -.55, .64, 1.88, .57), b = slab(O, D, -.55, 0, -.32, .55, .84, .32); return h <= b ? [h, 1] : [b, 0];
+    const [h, b] = 'lie' in a ? [slab(O, D, -.64, .84, -.55, .64, 1.88, .57), slab(O, D, -.55, 0, -.32, .55, .84, .32)] : [slab(O, D, -.46, 1.2, -.42, .46, 1.96, .42), slab(O, D, -.42, 0, -.28, .42, 1.2, .28)]; return h <= b ? [h, 1] : [b, 0];
   }
   const dirOf = (yaw, pitch) => [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)], diff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)), sees = (map, a, b) => { const d = [b.x - a.x, b.y - a.y, b.z - a.z], l = Math.hypot(...d); return wallAt(map, [a.x, a.y + EYE, a.z], d.map(v => v / l)) > l - .1; };
 
@@ -210,16 +210,19 @@ const Arena = window.Arena = (() => {
   })();
 
   /* ---------- the room ---------- */
+  /* a room holds 14 people, so the public hub has several, filled one after another */
+  const roomsOf = c => c === window.OPEN_HUB ? [...Array(12)].map((_, i) => 'duel-open' + (i || '')) : ['duel-' + c.toLowerCase()];
+  async function into(c) { let e; for (const n of roomsOf(c)) try { return await Lobby.join(n); } catch (x) { e = x; if (!x || x.code !== 'limit_reached') break; } throw e; }
   async function join(c) {
-    const tk = token = {}; try { const r = await Lobby.join('duel-' + c.toLowerCase()); if (token !== tk || !on) { r.leave().catch(() => { }); return; } attach(r); } catch { if (token === tk && on) { toast('Could not reach the others. You can still use the range and fight bots.'); draw(true); } }
+    const tk = token = {}; try { const r = await into(c); if (token !== tk || !on) { r.leave().catch(() => { }); return; } attach(r); } catch { if (token === tk && on) { toast('Could not reach the others. You can still use the range and fight bots.'); draw(true); } }
   }
   function attach(r) { room = r; sent = ''; r.onPeers(() => { if (room === r) peers(); }, () => { if (room === r) lost(r); }); peers(); push(true); draw(true); }
-  async function lost(r) { for (const ms of [500, 1500, 4000, 8000]) { await new Promise(f => setTimeout(f, ms)); if (room !== r || !on) return; try { const q = await Lobby.join('duel-' + code.toLowerCase()); if (room !== r || !on) { q.leave().catch(() => { }); return; } attach(q); return; } catch { } } room = null; people.clear(); if (md === 'wait') md = 'range'; toast('The connection ended. Only you are here.'); draw(true); }
+  async function lost(r) { for (const ms of [500, 1500, 4000, 8000]) { await new Promise(f => setTimeout(f, ms)); if (room !== r || !on) return; try { const q = await into(code); if (room !== r || !on) { q.leave().catch(() => { }); return; } attach(q); return; } catch { } } room = null; people.clear(); if (md === 'wait') md = 'range'; toast('The connection ended. Only you are here.'); draw(true); }
   function peers() {
     const here = new Set(), num = v => Number.isFinite(+v) ? +v : 0;
     for (const p of room.peers()) {
       if (p.sameTab) { myPeer = p.peer; continue; } const q = p.presence; if (!q.a) continue; here.add(p.peer); let a = people.get(p.peer); const isNew = !a; if (isNew) people.set(p.peer, a = D && !D.bot && D.foe.peer === p.peer ? D.foe : { peer: p.peer, x: 0, y: 0, z: 5, yaw: 0, pitch: 0, vx: 0, vz: 0, on: true, sh: num(q.sh) });
-      a.n = String(q.n || 'Player').slice(0, 14); a.c = colour(q.c); a.h = clamp(q.h | 0, 0, 6); const was = a.md; a.md = ['wait', 'duel'].includes(q.md) ? q.md : 'range'; a.o = typeof q.o === 'string' ? q.o : ''; a.dm = Array.isArray(q.dm) ? q.dm : null; a.rf = q.rf; if (q.g !== a.g) { a.g = q.g; a.item = item(q.g) || loans[0]; }
+      a.n = String(q.n || 'Player').slice(0, 14); a.c = colour(q.c); a.h = cleanLook(q.h); const was = a.md; a.md = ['wait', 'duel'].includes(q.md) ? q.md : 'range'; a.o = typeof q.o === 'string' ? q.o : ''; a.dm = Array.isArray(q.dm) ? q.dm : null; a.rf = q.rf; if (q.g !== a.g) { a.g = q.g; a.item = item(q.g) || loans[0]; }
       if (Array.isArray(q.m) && q.m !== a.raw) { a.raw = q.m; const v = q.m.slice(0, 8).map(num); while (v.length < 8) v.push(0); v[0] = clamp(v[0], -12, 12); v[1] = clamp(v[1], 0, 5); v[2] = clamp(v[2], -32, 16); v[4] = clamp(v[4], -1.5, 1.5); a.net = v; a.t = performance.now(); if (isNew || Math.hypot(v[0] - a.x, v[2] - a.z) > 4) [a.x, a.y, a.z, a.yaw] = v; }
       a.want = num(q.sh); if (isNew) a.sh = a.want; if (a.md === 'wait' && was !== 'wait' && md === 'range' && !D) { toast(a.n + ' wants a 1v1'); Snd.coin(1); }
     }
@@ -251,8 +254,8 @@ const Arena = window.Arena = (() => {
     P('rbox', 0, 1.36, 0, 1.24, 1, 1.06, '#b89a68'); for (const y of [1, 1.72]) P('box', 0, y, 0, 1.27, .1, 1.09, '#5c4a30'); for (const [r, c, z] of [[.74, '#eef1f0', .535], [.5, '#d83c34', .55], [.24, '#eef1f0', .565]]) P('cyl', 0, 1.36, z, r, .02, r, c, hot ? .8 : .15, Math.PI / 2);
   }
   function person(a, tm) {
-    const down = D && a === D.foe && !hpFoe(), run = Math.min(1, Math.hypot(a.vx || 0, a.vz || 0) / 5), it = a.item || loans[0]; drawChar(a.x, a.y, a.z, a.yaw, a.c, a.h, tm + a.c, { run: a.on ? run : 0, tilt: down ? -1.45 : 0, sad: down }, SC); if (down) return;
-    const s = Math.sin(a.yaw), c = Math.cos(a.yaw), g = isGun(it.type), k = g ? .5 : .5, x = a.x - c * .62 + s * .62, z = a.z + s * .62 + c * .62, y = a.y + .92; gunAt(it, T(x, y, z, k, k, k, a.yaw - Math.PI / 2, 0, a.pitch + (g ? 0 : .5)), .06);
+    const down = D && a === D.foe && !hpFoe(), run = Math.min(1, Math.hypot(a.vx || 0, a.vz || 0) / 5), it = a.item || loans[0]; drawChar(a.x, a.y, a.z, a.yaw, a.c, a.h, tm + a.c, { run: a.on ? run : 0, tilt: down ? -1.45 : 0, sad: down, hold: isGun(it.type) ? 2 : 1 }, SC); if (down) return;
+    const s = Math.sin(a.yaw), c = Math.cos(a.yaw), g = isGun(it.type), k = g ? .5 : .5, x = a.x - c * (g ? .22 : .34) + s * .64, z = a.z + s * (g ? .22 : .34) + c * .64, y = a.y + (g ? 1.18 : .95); gunAt(it, T(x, y, z, k, k, k, a.yaw - Math.PI / 2, 0, a.pitch + (g ? 0 : .5)), .06);
     while (a.sh < (a.want == null ? a.sh0 || 0 : a.want) || a.peer === 'bot' && a.sh > (a.sh0 || 0)) { if (a.peer === 'bot') a.sh0 = (a.sh0 || 0) + 1; else a.sh++; const d = dirOf(a.yaw, a.pitch), o = [a.x, a.y + EYE, a.z]; Bang.shot(it.type, Math.hypot(a.x - me.x, a.z - me.z)); if (g) lines.push({ a: [x + d[0] * .9, y + .15 + d[1] * .9, z + d[2] * .9], b: o.map((v, i) => v + d[i] * wallAt(map(), o, d)), t: 0 }); }
   }
   function inHand(tm) {
@@ -299,11 +302,11 @@ const Arena = window.Arena = (() => {
   }
 
   /* ---------- controls ---------- */
-  const inp = { x: 0, z: 0, fire: 0, fresh: 0, heavy: 0, aim: 0, jump: 0 }, keysDown = {}, WASD = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] }, ptr = new Map(), AIM = [.6, 1, 1.6]; let stick = null, noLock = false, byTouch = false;
+  const inp = { x: 0, z: 0, fire: 0, fresh: 0, heavy: 0, aim: 0, jump: 0 }, keysDown = {}, WASD = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] }, ptr = new Map(); let stick = null, noLock = false, byTouch = false;
   const locked = () => document.pointerLockElement === root, free = () => { calmDown(); if (locked()) document.exitPointerLock(); };
   function calmDown() { for (const k in keysDown) keysDown[k] = 0; Object.assign(inp, { x: 0, z: 0, fire: 0, fresh: 0, heavy: 0, aim: 0, jump: 0 }); ptr.clear(); stick = null; }
   function lock() { if (locked() || noLock || !root.requestPointerLock) { noLock = noLock || !root.requestPointerLock; return; } try { const p = root.requestPointerLock(); if (p && p.catch) p.catch(e => { if (e && e.name !== 'SecurityError' && e.name !== 'InvalidStateError') { noLock = true; draw(true); } }); } catch { noLock = true; } }
-  function turnBy(x, y, k = .0022) { const s = k * AIM[Number.isInteger(keepSake.aim) ? clamp(keepSake.aim, 0, 2) : 1] * lerp(1, GUN[W.gun.type].zoom, W.zoom); me.yaw -= x * s; me.yaw = diff(me.yaw, 0); me.pitch = clamp(me.pitch - y * s, -1.4, 1.4); }
+  function turnBy(x, y, k = .0022) { const s = k * Settings.aim(byTouch, W.zoom) * lerp(1, GUN[W.gun.type].zoom, W.zoom); me.yaw -= x * s; me.yaw = diff(me.yaw, 0); me.pitch = clamp(me.pitch - y * s * Settings.up, -1.4, 1.4); }
   const pulling = b => { if (b === 2) { if (W.slot === 'gun') inp.aim = 1; else inp.heavy = 1; } else { inp.fire = 1; inp.fresh = 1; } }, closed = () => !panel && !(D && D.p === 'over');
 
   const root = document.createElement('div'); root.id = 'arena'; root.hidden = true; document.body.insertBefore(root, $('tools'));
@@ -319,7 +322,7 @@ const Arena = window.Arena = (() => {
     if (!on || e.pointerType === 'mouse') return; const q = ptr.get(e.pointerId); if (!q) return; if (q.stick) { let x = (e.clientX - stick[0]) / 48, y = (e.clientY - stick[1]) / 48; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } inp.x = x; inp.z = y; return; } turnBy(e.clientX - q.x, e.clientY - q.y, .0058); q.x = e.clientX; q.y = e.clientY;
   });
   for (const n of ['pointerup', 'pointercancel']) root.addEventListener(n, e => { const q = ptr.get(e.pointerId); ptr.delete(e.pointerId); if (!q) return; if (q.stick) { stick = null; inp.x = inp.z = 0; } if (q.fire) inp.fire = 0; });
-  document.addEventListener('mousemove', e => { if (on && !byTouch && closed() && (locked() || noLock)) turnBy(clamp(e.movementX, -400, 400), clamp(e.movementY, -400, 400)); });
+  document.addEventListener('mousemove', e => { if (on && !byTouch && closed() && !Menu.open && (locked() || noLock)) turnBy(clamp(e.movementX, -400, 400), clamp(e.movementY, -400, 400)); });
   /* the second mouse button gives no pointerdown while the first is held */
   document.addEventListener('mousedown', e => { if (on && !byTouch && (locked() || noLock) && closed() && e.button === 2) pulling(2); });
   document.addEventListener('mouseup', e => { if (!on) return; if (e.button === 2) inp.aim = inp.heavy = 0; else inp.fire = 0; });
@@ -339,7 +342,7 @@ const Arena = window.Arena = (() => {
   function bagHTML() {
     const guns = tab === 'gun', l = [...bag, ...loans].filter(q => isGun(q.type) === guns), cur = W[tab]; return `<section class="arbag" aria-label="Weapons"><h2>Weapons</h2><div class="seg" role="group" aria-label="Kind"><button data-ar="tab" data-v="gun" aria-pressed="${guns}">Guns</button><button data-ar="tab" data-v="blade" aria-pressed="${!guns}">Knives</button></div>
     <p class="fine">${bag.some(q => isGun(q.type) === guns) ? 'Skins change the look only, never the damage.' : guns ? 'You own no gun skins yet. Win or open some, or use a loaner.' : 'You own no knives yet, so here is a loaner.'}</p>
-    <ul>${l.slice(0, 200).map(q => `<li style="--c:${q.k < 0 ? '#6b737d' : RAR[q.k][1]}"><button data-ar="pick" data-id="${esc(q.id)}" aria-pressed="${q.id === cur.id}"><img alt="" src="${pic(q)}"><b>${esc(q.name)}</b><span>${q.k < 0 ? 'Loaner' : (GUN[q.type] || {}).nm || BLADE[q.type]}</span></button></li>`).join('')}</ul><span class="lb">Aim speed</span>${seg('aim', ['Slow', 'Normal', 'Fast'], Number.isInteger(keepSake.aim) ? keepSake.aim : 1)}<button class="big" data-ar="shut">Done</button></section>`;
+    <ul>${l.slice(0, 200).map(q => `<li style="--c:${q.k < 0 ? '#6b737d' : RAR[q.k][1]}"><button data-ar="pick" data-id="${esc(q.id)}" aria-pressed="${q.id === cur.id}"><img alt="" src="${pic(q)}"><b>${esc(q.name)}</b><span>${q.k < 0 ? 'Loaner' : (GUN[q.type] || {}).nm || BLADE[q.type]}</span></button></li>`).join('')}</ul><button data-ar="aim">Sensitivity</button><button class="big" data-ar="shut">Done</button></section>`;
   }
   function duelHTML() {
     const n = others().length; return `<section class="arduel" aria-label="1v1"><h2>1v1</h2><p class="lead">First to ${WINS} rounds, with your own skins.</p><button class="big" data-ar="wait" ${room ? '' : 'disabled'}>Find an opponent</button><p class="fine">${!room ? 'You are alone here, so only bots can fight you.' : n ? n + (n === 1 ? ' other person is' : ' other people are') + ' here.' : 'Nobody else is here yet. You can use the range while you wait.'}</p>
@@ -358,7 +361,7 @@ const Arena = window.Arena = (() => {
   }
   root.addEventListener('click', e => {
     const b = e.target.closest('[data-ar]'); if (!b) return; const { ar, v, id } = b.dataset;
-    if (ar === 'leave') return close(); if (ar === 'bag' || ar === 'duel') show(ar); else if (ar === 'shut') { panel = ''; draw(true); if (!byTouch) lock(); } else if (ar === 'tab') { tab = v; draw(true); } else if (ar === 'level') { level = +v; draw(true); } else if (ar === 'aim') { keep({ aim: +v }); draw(true); }
+    if (ar === 'leave') return close(); if (ar === 'bag' || ar === 'duel') show(ar); else if (ar === 'shut') { panel = ''; draw(true); if (!byTouch) lock(); } else if (ar === 'tab') { tab = v; draw(true); } else if (ar === 'level') { level = +v; draw(true); } else if (ar === 'aim') Menu.show('settings');
     else if (ar === 'pick') { const q = [...bag, ...loans].find(q => q.id === id); if (!q) return; W[tab] = q; keep({ [tab]: id }); W.slot = tab; W.load = 0; W.draw = .3; push(true); draw(true); }
     else if (ar === 'drill') { if (drill) { drill = null; for (const d of DUMMY) { d.down = 0; d.hp = 100; } draw(true); } else startDrill(); b.blur(); if (!byTouch) lock(); }
     else if (ar === 'wait') { if (!room) return; md = 'wait'; panel = ''; tell('duel', 1); push(true); draw(true); look(); if (!byTouch) lock(); } else if (ar === 'stop') { md = 'range'; pair = null; push(true); draw(true); } else if (ar === 'bot') { begin(Bot.make(), true); if (!byTouch) lock(); }
@@ -367,7 +370,7 @@ const Arena = window.Arena = (() => {
 
   /* ---------- coming and going ---------- */
   function open(o = {}) {
-    if (on) close(); on = true; onLeave = o.onLeave || null; before = { fog: Gfx.cam.fog, range: Gfx.cam.range, sh: Gfx.cam.sh }; code = String(o.code || '').toUpperCase(); D = pair = drill = null; md = 'range'; panel = ''; sig = sent = ''; people.clear(); myPeer = ''; calmDown(); last = performance.now(); readBag(); W.slot = 'gun'; for (const k in stats) stats[k] = 0; hits = []; lines = []; marks = []; note = null; byTouch = touch; Bits.l = []; toRange();
+    if (on) close(); on = true; onLeave = o.onLeave || null; before = { fog: Gfx.cam.fog, range: Gfx.cam.range, sh: Gfx.cam.sh, sky: Gfx.cam.sky }; Gfx.cam.sky = null; code = String(o.code || '').toUpperCase(); D = pair = drill = null; md = 'range'; panel = ''; sig = sent = ''; people.clear(); myPeer = ''; calmDown(); last = performance.now(); readBag(); W.slot = 'gun'; for (const k in stats) stats[k] = 0; hits = []; lines = []; marks = []; note = null; byTouch = touch; Bits.l = []; toRange();
     if (/^[A-Z]{4}$/.test(code) && Lobby) join(code); if (o.mode === 'queue' && code && Lobby) md = 'wait'; else if (o.mode) panel = o.mode === 'range' ? '' : 'duel'; draw(true);
   }
   function close() {

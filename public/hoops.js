@@ -7,7 +7,7 @@
 const Hoops = window.Hoops = (() => {
   const H = HoopSim, TEAM = [['Orange', '#ff8a3d', '#8a4526'], ['Blue', '#4aa8ff', '#25517c']], LEVEL = ['Easy', 'Normal', 'Hard'], NAMES = ['Dunkirk', 'Bounce', 'Swish', 'Rebound', 'Buckets', 'Hops', 'Glass', 'Dribbles', 'Downtown', 'Airball'];
   const OFF_Z = -4; /* the court sits towards the back of its plot */
-  let on = false, mode = null, plot = null, shut = null, S = null, chief = false, seat = -1, wish = 0, O = [0, 0], last = 0, clock = 0, seen = 0, deeds = [], dn = 0, sig = '', pops = [], cam = 0, pend = 0, cheerT = -9;
+  let on = false, mode = null, plot = null, shut = null, S = null, chief = false, seat = -1, wish = 0, O = [0, 0], last = 0, clock = 0, seen = 0, deeds = [], dn = 0, sig = '', pops = [], cam = 0, pend = 0, cheerT = -9, cameAt = 0; /* cameAt: in a crowd it takes a moment to hear who else is playing */
   let joy = null, jx = 0, jz = 0, far = false; const keys = {}, btn = { s: 0, p: 0, t: 0 }, owner = new Map();
 
   /* ---------- people ---------- */
@@ -16,10 +16,11 @@ const Hoops = window.Hoops = (() => {
   const here = () => Hub.peers('bb').filter(p => !p.me && Array.isArray(p.v)).map(p => ({ id: p.id, a: p.a, q: p.a.sh, gid: p.v[0], team: p.v[1] ? 1 : 0, deeds: p.v[2], away: !!p.v[3] }));
   const good = g => !!g && typeof g === 'object' && typeof g.g === 'string' && Number.isInteger(g.e) && ['set', 'live', 'end'].includes(g.ph) && g.n >= 1 && g.n <= 5 && Array.isArray(g.R) && g.R.length === g.n * 2;
   const bot = i => ({ id: '', n: NAMES[i % NAMES.length], c: i * 3 % COLORS.length, h: i % 7 });
-  const human = (id, q) => ({ id, n: String(q.n || 'Player').slice(0, 14), c: colour(q.c), h: H.num(q.h, 0, 6) | 0 }), mine = () => human(myId(), { n: myName(), c: Me.c, h: Me.h });
+  const human = (id, q) => ({ id, n: String(q.n || 'Player').slice(0, 14), c: colour(q.c), h: cleanLook(q.h) }), mine = () => human(myId(), { n: myName(), c: Me.c, h: Me.h });
 
   /* the state of the court as other pages describe it. Newest wins, then the lowest id */
-  function best(all = here()) { let b = null; for (const p of all) { const g = p.q.bg; if (good(g) && (!b || g.e > b.g.e || g.e === b.g.e && p.id < b.id)) b = { id: p.id, g, s: p.q.bs, away: p.away }; } return b; }
+  const rank = (e, ph) => e + (ph === 'set' ? 0 : .5); /* somebody new who had not seen the others yet must not end their game */
+  function best(all = here()) { let b = null; for (const p of all) { const g = p.q.bg; if (good(g) && (!b || rank(g.e, g.ph) > rank(b.g.e, b.g.ph) || rank(g.e, g.ph) === rank(b.g.e, b.g.ph) && p.id < b.id)) b = { id: p.id, g, s: p.q.bs, away: p.away }; } return b; }
   function read(b) {
     const g = b.g, n = g.n | 0, same = S && S.gid === g.g; if (!same) { S = H.game({ gid: g.g, n }); seen = -1; pops = []; }
     if (S.n !== n || S.k !== g.k || !S.A.length) { S.n = n; S.k = g.k | 0; S.ph = g.ph; H.line(S); pend = 0; }
@@ -51,8 +52,8 @@ const Hoops = window.Hoops = (() => {
   const store1 = () => { let o = {}; try { o = JSON.parse(localStorage.ccHoops || '{}') || {}; } catch { } return { n: H.num(o.n || 1, 1, 5) | 0, m: [2, 3, 5].includes(o.m) ? o.m : 2, lv: Number.isInteger(o.lv) ? H.num(o.lv, 0, 2) : 0 }; };
   function sync() {
     if (!linked()) return; const all = here(), b = best(all), id = myId();
-    if (b && (!chief || !on || b.g.e > S.ep || b.g.e === S.ep && b.id < id)) { chief = false; read(b); if (on && b.away && !document.hidden && takeover(all, id)) lead(all); }
-    else if (!on) { S = null; chief = false; } else if (!S) { if (!all.some(p => p.id < id)) make(); } else if (!chief && !b && takeover(all, id)) lead(all);
+    if (b && (!chief || !on || rank(b.g.e, b.g.ph) > rank(S.ep, S.ph) || rank(b.g.e, b.g.ph) === rank(S.ep, S.ph) && b.id < id)) { chief = false; read(b); if (on && b.away && !document.hidden && takeover(all, id)) lead(all); }
+    else if (!on) { S = null; chief = false; } else if (!S) { if (performance.now() - cameAt > (Show.open ? 1500 : 0) && !all.some(p => p.id < id)) make(); } else if (!chief && !b && takeover(all, id)) lead(all);
     if (on && S && !chief) seat = S.R.findIndex(q => q.id === id);
     if (S && S.ph === 'live') for (const p of all) net2(S.A[S.R.findIndex(q => q.id === p.id)], p);
     if (chief) { seats(all); if (S.ph === 'live') for (const p of all) { const i = S.R.findIndex(q => q.id === p.id); if (i < 0 || !Array.isArray(p.deeds)) continue; for (const e of p.deeds) if (Array.isArray(e) && e[0] > (S.done[p.id] ?? -1)) { S.done[p.id] = e[0]; H.deed(S, i, e.slice(1)); } } }
@@ -126,8 +127,7 @@ const Hoops = window.Hoops = (() => {
   } }
   function player(a, tm) {
     const p = S.R[a.i], t = TEAM[a.team], has = S.b.st === H.HELD && S.b.h === a.i, sp = Math.hypot(a.vx, a.vz), down = a.stun > .25, up = !a.on || a.ch >= 0 || a.dk, win = S.ph === 'end' && (S.sc[0] > S.sc[1] ? 0 : 1) === a.team, x = a.x + O[0], z = a.z + O[1];
-    drawChar(x, a.y + (down ? .3 : 0), z, a.ang + (a.spin > 0 ? tm * 14 : 0), p.c, p.h, tm + a.i, { run: a.on && !down ? Math.min(1, sp / 5) : 0, air: up && !down, sad: down, tilt: down ? -1.1 : a.dk ? .35 : 0, cheer: win ? 1 : 0 }, .92);
-    if (!down && !win) { const j = Mat.mul(T(x, a.y, z, .92, .92, .92, a.ang + (a.spin > 0 ? tm * 14 : 0), a.dk ? .35 : 0), T(0, .45, 0, .67, .44, .51)); Gfx.draw('rbox', j, t[1], .15); }
+    drawChar(x, a.y + (down ? .3 : 0), z, a.ang + (a.spin > 0 ? tm * 14 : 0), p.c, p.h, tm + a.i, { run: a.on && !down ? Math.min(1, sp / 5) : 0, air: up && !down, sad: down, tilt: down ? -1.1 : a.dk ? .35 : 0, cheer: win ? 1 : 0, hold: has ? 1 : 0, bib: down || win ? 0 : t[1] }, .92);
     D('ring', a.x, .13, a.z, a.i === seat && on ? 1.5 : 1.15, .25, a.i === seat && on ? 1.5 : 1.15, t[1], a.i === seat && on ? .9 : .35); if (H.fire(S, a.i)) for (let i = 0; i < 3; i++) Gfx.glow('ball', T(x - Math.sin(a.ang) * i * .3, a.y + .8 + Math.sin(tm * 9 + i) * .12, z - Math.cos(a.ang) * i * .3, 1.9 - i * .4), i ? '#ff7a30' : SUN, .3);
     if (has) { const s = Math.sin(a.ang), c = Math.cos(a.ang), hi = a.dk || a.ch >= 0; orb(a.x + s * (hi ? .25 : .55) - c * (hi ? 0 : .42), hi ? a.y + 2.1 : .28 + Math.abs(Math.cos(tm * (sp > 1 ? 9 : 6.5))) * .62, a.z + c * (hi ? .25 : .55) + s * (hi ? 0 : .42), tm * 6, S); }
   }
@@ -146,7 +146,7 @@ const Hoops = window.Hoops = (() => {
       const q = spot(me.x, 0, me.z); if (me.tb < .98) { cx.fillStyle = UI.dark; cx.fillRect(q[0] - 27, q[1] + 15, 54, 9); cx.fillStyle = me.tb < .15 ? UI.out : SUN; cx.fillRect(q[0] - 25, q[1] + 17, 50 * me.tb, 5); }
     }
     if (S.ph === 'live') {
-      const w = small ? 216 : 320, h = small ? 46 : 58, x = small ? Math.max(104, W / 2 - w / 2) : W / 2 - w / 2, mid = x + w / 2, y = small ? 66 : 14, z = small ? 28 : 38; card(cx, x, y, w, h, '#1c2124'); TEAM.forEach((t, i) => { const X = i ? x + w - w * .3 : x; cx.fillStyle = t[2]; cx.fillRect(X, y, w * .3, h); txt(cx, String(S.sc[i]), X + w * .15, y + h / 2 + 1, z, '#fff'); if (seat >= 0 && H.teamOf(S, seat) === i) { cx.fillStyle = UI.go; cx.fillRect(X, y + h - 4, w * .3, 4); } });
+      const w = small ? 216 : 320, h = small ? 46 : 58, x = small ? Math.max(104, W / 2 - w / 2) : W / 2 - w / 2, mid = x + w / 2, y = W < 1130 ? 66 : 14, z = small ? 28 : 38; card(cx, x, y, w, h, '#1c2124'); TEAM.forEach((t, i) => { const X = i ? x + w - w * .3 : x; cx.fillStyle = t[2]; cx.fillRect(X, y, w * .3, h); txt(cx, String(S.sc[i]), X + w * .15, y + h / 2 + 1, z, '#fff'); if (seat >= 0 && H.teamOf(S, seat) === i) { cx.fillStyle = UI.go; cx.fillRect(X, y + h - 4, w * .3, 4); } });
       txt(cx, S.ot ? 'Overtime' : mmss(S.ck), mid, y + h * .36, S.ot ? z * .55 : z * .72, S.ck < 10 && !S.ot ? UI.out : UI.text); txt(cx, 'Shot ' + Math.ceil(S.sk), mid, y + h * .77, small ? 13 : 15, S.sk < 5 ? UI.out : UI.soft);
       if (S.cd > 0) txt(cx, String(Math.ceil(S.cd)), W / 2, Gfx.h * .38, 110, '#fff', 1); pops.forEach((p, i) => { const k = pops.length - 1 - i, a = Math.min(1, (1.9 - (clock - p.t)) * 3); cx.globalAlpha = Math.max(0, a * (k ? .75 : 1)); fitTxt(cx, p.s, W / 2, y + h + 32 + k * 30, k ? 22 : small ? 28 : 36, W - 40, p.c, 1); cx.globalAlpha = 1; });
       if (seat < 0 && on) txt(cx, 'The court is full. You are watching until a place opens.', W / 2, Gfx.h - 90, 17, UI.text, 1);
@@ -196,7 +196,7 @@ const Hoops = window.Hoops = (() => {
 
   /* ---------- coming and going ---------- */
   function enter() {
-    if (on) return; on = true; chief = false; seat = -1; deeds = []; pend = 0; sig = ''; pops = []; last = performance.now(); wish = 0; drop0();
+    if (on) return; on = true; cameAt = performance.now(); chief = false; seat = -1; deeds = []; pend = 0; sig = ''; pops = []; last = performance.now(); wish = 0; drop0();
     const b = best(); if (b) { read(b); seen = S.es; const c = [0, 1].map(t => S.R.filter((q, i) => q.id && H.teamOf(S, i) === t).length); wish = c[1] < c[0] ? 1 : 0; } else S = null;
     mode = Hub.take({ id: 'hoops', move() { }, aim() { aim(Math.min(.05, Math.max(0, (performance.now() - seenAt) / 1000))); seenAt = performance.now(); }, words() { if (S && S.A.length) words(); draw(); }, pointer: () => true, hideMe: true, bare: true, noStick: true, noExit: true, leave }); run(); draw(true);
   } let seenAt = 0;

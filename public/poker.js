@@ -148,7 +148,7 @@ const Poker = window.Poker = (() => {
     words(p) { tables.forEach((q, i) => { const t = T[i]; if (!t || !Hub.near(q.x, q.z, 24)) return; const n = t.seats.filter(Boolean).length; q.say(t.ph === 'play' ? `${forWhat(t)}, pot ${num(t.pot)}` : t.ph === 'over' ? (t.champ ? t.champ + ' wins' : 'Game over') : n ? `${n} at the table` : 'Free table', 0, 2.9, 0, 15, t.ph === 'play' ? GOLD : INK); }); },
     enter() { near = true; tick(); }, leave() { near = false; }
   });
-  Hub.wear('pk', { pose: () => ({ lift: .42, run: 0, empty: true }) });
+  Hub.wear('pk', { pose: () => ({ lift: .42, sit: 1, empty: true }) });
   Hub.onLeave(() => { near = false; });
   return { open, get tables() { return T; }, get at() { return cur; }, get up() { return up; }, _: { cut() { if (ws) ws.close(); } } };
 })();

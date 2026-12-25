@@ -56,6 +56,7 @@ if (Hub.plots.track) {
     st = { s: 'w', ok: 0, go: null, since: performance.now(), note: 0 }; tab = null; Hub.sheet(null); mode.buttons = []; const me = Hub.me, i = Math.max(0, field().filter(q => q.v.s === 'w' && !q.me).length);
     [me.x, me.z] = P.at(-26 + (i % 5) * 5, 31); me.y = 0; me.on = true; me.vx = me.vz = me.vy = 0; me.boost = me.brake = 0; me.ang = P.rot + Math.PI; Hub.view.yaw = me.ang; Hub.view.pitch = .4; tell();
   }
+  Items.on(() => { if (st && st.s === 'w' && Items.active('ride')) pickRide(); }); /* another ride picked in the menu while waiting for the start */
   function leave() { const me = Hub.me; mode = st = tab = null; me.rd = ''; me.boost = me.brake = 0; Hub.share(MY, null); Hub.share('ride', null); [me.x, me.z] = P.at(0, 32); me.y = 0; me.vx = me.vy = me.vz = 0; me.on = true; }
   const waiting = () => field().filter(q => q.v.s === 'w'), running = () => field().some(q => q.v.s === 'r');
   function panel() {
@@ -119,7 +120,7 @@ if (Hub.plots.track) {
   }
   function aim(me, v) {
     const s = st, far = tallView() ? 8.6 : 7.6; if (!s || s.s === 'w') { const c = Math.cos(v.pitch), a = Math.sin(v.yaw), b = Math.cos(v.yaw); Object.assign(Gfx.cam, { eye: [me.x - a * c * 9, me.y + 2 + Math.sin(v.pitch) * 9, me.z - b * c * 9], at: [me.x + a * 2, me.y + 1, me.z + b * 2] }); return; }
-    s.cam += diff(me.ang, s.cam) * .09; v.yaw = s.cam; const a = Math.sin(s.cam), b = Math.cos(s.cam), d = far + (me.boost ? 1 : 0); s.dist = lerp(s.dist || d, d, .06); Object.assign(Gfx.cam, { eye: [me.x - a * s.dist, me.y + 3.5, me.z - b * s.dist], at: [me.x + a * 5, me.y + .9, me.z + b * 5], base: me.boost ? 1.06 : .95 });
+    s.cam += diff(me.ang, s.cam) * Gfx.ease(.09); v.yaw = s.cam; const a = Math.sin(s.cam), b = Math.cos(s.cam), d = far + (me.boost ? 1 : 0); s.dist = lerp(s.dist || d, d, Gfx.ease(.06)); Object.assign(Gfx.cam, { eye: [me.x - a * s.dist, me.y + 3.5, me.z - b * s.dist], at: [me.x + a * 5, me.y + .9, me.z + b * 5], base: me.boost ? 1.06 : .95 });
   }
   function words() {
     const s = st, W = Gfx.w, H = Gfx.h, small = W < 700; if (!s || s.s === 'w') return; const l = table(s.id, s.sd, s.n, s.b, clock(s)), i = l.findIndex(r => r.me), now = performance.now(), y = small ? 118 : 72;

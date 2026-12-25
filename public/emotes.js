@@ -13,28 +13,19 @@
      lx ly lz, rx ry rz: hands, measured from the hips, so they follow the upper body.
      ax ay az af, bx by bz bf: left and right foot on the ground, and how far the toes point down.
      spin py: the whole body turned head over heels, and raised. face: 1 is a cheering mouth */
-  const REST = { x: 0, y: 0, z: 0, turn: 0, lean: 0, roll: 0, ht: 0, hx: -.04, hr: 0, lx: .5, ly: -.1, lz: .06, rx: -.5, ry: -.1, rz: .06, ax: .17, ay: 0, az: 0, af: 0, bx: -.17, by: 0, bz: 0, bf: 0, spin: 0, py: 0, face: 0 };
-  const HIP = .62, SH = [.33, .36], ARM = .34, LEG = .28, KEYS = Object.keys(REST);
-  /* two bones from a to b. Returns the joint between them, pushed towards p. Bones stretch a little when b is too far */
-  function joint(a, b, len, p) {
-    const d = b.map((v, i) => v - a[i]), l = hypot(...d) || .001, u = d.map(v => v / l), k = p[0] * u[0] + p[1] * u[1] + p[2] * u[2], q = p.map((v, i) => v - k * u[i]), n = hypot(...q) || 1, h = sqrt(max(0, len * len - l * l / 4));
-    return a.map((v, i) => v + d[i] / 2 + q[i] / n * h);
-  }
+  const REST = { x: 0, y: 0, z: 0, turn: 0, lean: 0, roll: 0, ht: 0, hx: -.04, hr: 0, lx: .37, ly: -.15, lz: .06, rx: -.37, ry: -.15, rz: .06, ax: .17, ay: 0, az: 0, af: 0, bx: -.17, by: 0, bz: 0, bf: 0, spin: 0, py: 0, face: 0 };
+  const { HIP } = Body, KEYS = Object.keys(REST);
   const mix = (p, k) => { const o = {}; for (const n of KEYS) o[n] = lerp(REST[n], n in p ? p[n] : REST[n], k); return o; };
-  /* k: 0 stands like the normal body, 1 is the pose with legs long enough to dance on */
-  function rig(p, k = 1) {
-    const hip = lerp(.33, HIP, k) + p.y, Up = T(p.x, hip, p.z, 1, 1, 1, p.turn, p.lean, p.roll), arm = (s, x, y, z) => { const a = [s * SH[0], SH[1], 0], b = [x, y, z]; return [a, joint(a, b, ARM, [s * .7, -.6, -.5]), b]; }, leg = (s, x, y, z, f) => { const a = [p.x + s * .15, hip + .03, p.z], b = [x, y + .16, z]; return [a, joint(a, b, LEG, [s * .25, 0, 1]), b, f]; };
-    return { hip, Up, arms: [arm(1, p.lx, p.ly, p.lz), arm(-1, p.rx, p.ry, p.rz)], legs: [leg(1, p.ax, p.ay, p.az, p.af), leg(-1, p.bx, p.by, p.bz, p.bf)] };
+  /* k: 0 stands still, 1 is the pose */
+  function rig(p) {
+    const hip = HIP + p.y;
+    return { hip, Up: T(p.x, hip, p.z, 1, 1, 1, p.turn, p.lean, p.roll), arms: [Body.arm(1, p.lx, p.ly, p.lz), Body.arm(-1, p.rx, p.ry, p.rz)], legs: [Body.leg(1, p.x, hip, p.z, p.ax, p.ay, p.az, p.af), Body.leg(-1, p.x, hip, p.z, p.bx, p.by, p.bz, p.bf)] };
   }
-  const bone = (M, a, b, w, col) => { const x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], l = hypot(x, y, z) || .001; Gfx.draw('rbox', Mat.mul(M, T((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, w, l + w * .7, w, atan2(x, z), acos(clamp(y / l, -1, 1)))), col); };
   function body(x, y, z, ang, c, hat, tm, pose, k = 1) {
-    const p = mix(pose, k), r = rig(p, k), col = COLORS[c % COLORS.length][1], dk = shade(col, -.32), lt = shade(col, .35), boot = '#3a2145', S = .92;
-    let B = T(x, y + p.py * S, z, S, S, S, ang); if (p.spin) B = Mat.mul(Mat.mul(B, T(0, .75, 0, 1, 1, 1, 0, p.spin)), T(0, -.75, 0)); const U = Mat.mul(B, r.Up);
-    for (const [a, j, b, f] of r.legs) { bone(B, a, j, .19, dk); bone(B, j, b, .18, boot); Gfx.draw('rbox', Mat.mul(B, T(b[0], b[1] - .04, b[2] + .04, .24, .24, .34, 0, f)), boot); }
-    Gfx.draw('rbox', Mat.mul(U, T(0, .2, 0, .62, .48, .46)), dk);
-    for (const [a, j, b] of r.arms) { bone(U, a, j, .17, lt); bone(U, j, b, .16, lt); Gfx.draw('rbox', Mat.mul(U, T(b[0], b[1], b[2], .21, .21, .21)), lt); }
-    drawHead(Mat.mul(U, T(0, .77, 0, 1, 1, 1, p.ht, p.hx, p.hr)), c, hat, tm, { cheer: p.face > .5 });
-    return Mat.mul(U, T(...r.arms[1][2]));
+    const p = mix(pose, k), r = rig(p), S = .92;
+    let B = T(x, y + p.py * S, z, S, S, S, ang); if (p.spin) B = Mat.mul(Mat.mul(B, T(0, .75, 0, 1, 1, 1, 0, p.spin)), T(0, -.75, 0));
+    if (!Hub.near(x, z, 40)) return drawChar(x, y, z, ang, c, hat, tm, { far: true, cheer: p.ry > .5 }, S);
+    r.wind = .2; const U = Body.draw(B, r, c, hat, tm); drawHead(Mat.mul(U, T(0, Body.HEAD, 0, 1, 1, 1, p.ht, p.hx, p.hr)), c, hat, tm, { cheer: p.face > .5 });
   }
 
   /* ---------- the emotes: at(t in seconds) gives a pose. len: how long a move lasts, dances go on until you stop. go: walking speed while dancing ---------- */
@@ -55,13 +46,13 @@
     { id: 'disco', name: 'Disco', pic: .1, at(t) { const b = t / .5, s = cos(b * PI), k = s * .5 + .5; return { x: -.08 * s, y: .04 * abs(s), roll: .12 * s, turn: -.25 * s, ht: .3 * s, rx: lerp(.28, -.74, k), ry: lerp(-.02, 1.02, k), rz: lerp(.4, .16, k), lx: .42, ly: .06, lz: .1, ax: .24, bx: -.24, bf: .5 * (1 - k), by: .03 * (1 - k), face: k }; } },
     { id: 'guitar', name: 'Air guitar', pic: .1, at(t) { const s = sin(t * 13), n = sin(t * 6.5), h = abs(n); return { lean: -.12 + .16 * h, y: -.02 - .05 * h, turn: -.3, hx: .35 * h, hr: .08 * n, lx: .66, ly: .34 + .06 * sin(t * 3.2), lz: .32, rx: -.16, ry: .06 + .12 * s, rz: .42, ax: .28, az: .14, bx: -.26, bz: -.12, face: 1 }; } },
     { id: 'worm', name: 'The worm', pic: 0, at(t) { const w = t * 6.5; return { spin: 1.5 + .3 * sin(w), py: -.3 + .13 * (1 + sin(w + .9)), z: .1 * sin(w + 2), lean: -.3 * sin(w + 1.4), hx: -.75 + .25 * sin(w + 1), lx: .56, ly: .42, lz: .4 + .12 * sin(w), rx: -.56, ry: .42, rz: .4 + .12 * sin(w), az: -.12 - .22 * sin(w - 1), bz: -.12 - .22 * sin(w - 1), af: .9, bf: .9 }; } },
-    { id: 'dab', name: 'Dab', len: 1.7, pic: .8, at(t) { const k = ease(.1, .3, t) * (1 - ease(1.3, 1.6, t)); return { x: .05 * k, y: -.05 * k, roll: .16 * k, turn: .1 * k, hx: .5 * k, ht: -.35 * k, lx: lerp(.5, .86, k), ly: lerp(-.1, .86, k), lz: lerp(.06, .1, k), rx: lerp(-.5, .1, k), ry: lerp(-.1, .72, k), rz: lerp(.06, .6, k), ax: .17 + .1 * k, bx: -.17 - .08 * k }; } },
-    { id: 'wave', name: 'Wave', len: 2.4, pic: .75, at(t) { const k = ease(0, .3, t) * (1 - ease(2, 2.3, t)), s = sin(t * 11); return { roll: .07 * k, hr: .1 * k, rx: lerp(-.5, -.74 + .16 * s, k), ry: lerp(-.1, .92, k), rz: .1, face: k }; } },
-    { id: 'clap', name: 'Clap', len: 2.6, pic: .1, at(t) { const k = ease(0, .2, t) * (1 - ease(2.3, 2.6, t)), g = .09 + .22 * abs(sin(t * 10)); return { ...both(lerp(.5, g, k), lerp(-.1, .3, k), lerp(.06, .56, k)), y: .02 * abs(sin(t * 10)) * k, hx: .06 * k, face: k }; } },
+    { id: 'dab', name: 'Dab', len: 1.7, pic: .8, at(t) { const k = ease(.1, .3, t) * (1 - ease(1.3, 1.6, t)); return { x: .05 * k, y: -.05 * k, roll: .16 * k, turn: .1 * k, hx: .5 * k, ht: -.35 * k, lx: lerp(.37, .86, k), ly: lerp(-.15, .86, k), lz: lerp(.06, .1, k), rx: lerp(-.37, .1, k), ry: lerp(-.15, .72, k), rz: lerp(.06, .6, k), ax: .17 + .1 * k, bx: -.17 - .08 * k }; } },
+    { id: 'wave', name: 'Wave', len: 2.4, pic: .75, at(t) { const k = ease(0, .3, t) * (1 - ease(2, 2.3, t)), s = sin(t * 11); return { roll: .07 * k, hr: .1 * k, rx: lerp(-.37, -.74 + .16 * s, k), ry: lerp(-.15, .92, k), rz: .1, face: k }; } },
+    { id: 'clap', name: 'Clap', len: 2.6, pic: .1, at(t) { const k = ease(0, .2, t) * (1 - ease(2.3, 2.6, t)), g = .09 + .22 * abs(sin(t * 10)); return { ...both(lerp(.37, g, k), lerp(-.15, .3, k), lerp(.06, .56, k)), y: .02 * abs(sin(t * 10)) * k, hx: .06 * k, face: k }; } },
     { id: 'flip', name: 'Backflip', len: 1.5, pic: .55, at(t) { const c = bump(0, .34, t) + bump(1.02, 1.4, t) * .8, a = clamp((t - .32) / .7, 0, 1), u = bump(0, 1, a); return { y: -.17 * c, lean: .2 * c, spin: -TAU * (a * a * (3 - 2 * a)), py: 1.55 * u, ...both(lerp(.5, .56, u), lerp(-.1 - .1 * c, .55, ease(.25, .4, t) * (1 - ease(.8, 1.1, t))), lerp(.06, .25, u) - .25 * c), ay: .2 * u, by: .2 * u, az: .12 * u, bz: .12 * u, face: ease(1, 1.1, t) }; } },
-    { id: 'laugh', name: 'Laugh', len: 2.6, pic: 1, at(t) { const k = ease(0, .3, t) * (1 - ease(2.2, 2.5, t)), s = abs(sin(t * 12)); return { lean: k * (.3 + .06 * s), hx: -.3 * k + .1 * s * k, y: -.05 * k + .02 * s * k, rx: lerp(-.5, -.12, k), ry: lerp(-.1, .1, k), rz: lerp(.06, .4, k), lx: lerp(.5, .72, k), ly: lerp(-.1, .1, k), lz: lerp(.06, .5, k), face: k }; } },
-    { id: 'salute', name: 'Salute', len: 2, pic: 1, at(t) { const k = ease(.1, .3, t) * (1 - ease(1.6, 1.85, t)); return { lean: -.04 * k, hx: -.06, lx: lerp(.5, .42, k), ly: -.12, lz: 0, rx: lerp(-.5, -.56, k), ry: lerp(-.1, .9, k), rz: lerp(.06, .46, k), ax: .17 - .05 * k, bx: -.17 + .05 * k }; } },
-    { id: 'bow', name: 'Bow', len: 2.2, pic: 1, at(t) { const k = ease(.1, .6, t) * (1 - ease(1.4, 2, t)); return { lean: .75 * k, z: -.1 * k, hx: .25 * k, rx: lerp(-.5, .12, k), ry: lerp(-.1, .12, k), rz: lerp(.06, .4, k), lx: lerp(.5, .82, k), ly: lerp(-.1, .3, k), lz: lerp(.06, -.2, k), bz: -.2 * k }; } }
+    { id: 'laugh', name: 'Laugh', len: 2.6, pic: 1, at(t) { const k = ease(0, .3, t) * (1 - ease(2.2, 2.5, t)), s = abs(sin(t * 12)); return { lean: k * (.3 + .06 * s), hx: -.3 * k + .1 * s * k, y: -.05 * k + .02 * s * k, rx: lerp(-.37, -.12, k), ry: lerp(-.15, .1, k), rz: lerp(.06, .4, k), lx: lerp(.37, .72, k), ly: lerp(-.15, .1, k), lz: lerp(.06, .5, k), face: k }; } },
+    { id: 'salute', name: 'Salute', len: 2, pic: 1, at(t) { const k = ease(.1, .3, t) * (1 - ease(1.6, 1.85, t)); return { lean: -.04 * k, hx: -.06, lx: lerp(.37, .42, k), ly: -.12, lz: 0, rx: lerp(-.37, -.56, k), ry: lerp(-.15, .9, k), rz: lerp(.06, .46, k), ax: .17 - .05 * k, bx: -.17 + .05 * k }; } },
+    { id: 'bow', name: 'Bow', len: 2.2, pic: 1, at(t) { const k = ease(.1, .6, t) * (1 - ease(1.4, 2, t)); return { lean: .75 * k, z: -.1 * k, hx: .25 * k, rx: lerp(-.37, .12, k), ry: lerp(-.15, .12, k), rz: lerp(.06, .4, k), lx: lerp(.37, .82, k), ly: lerp(-.15, .3, k), lz: lerp(.06, -.2, k), bz: -.2 * k }; } }
   ];
   const BY = new Map(EMOTES.map(e => [e.id, e])), sec = () => performance.now() / 1000;
   const valid = v => Array.isArray(v) && typeof v[0] === 'string' ? BY.get(v[0]) : null;
@@ -99,7 +90,7 @@
   /* a small figure in the emote's own pose, seen from the front and a little to the side */
   function icon(e) {
     const p = mix(e.at(e.pic), 1), r = rig(p); let M = T(0, p.py > .5 ? 0 : p.py, 0, 1, 1, 1, -.5); if (p.spin) M = Mat.mul(Mat.mul(M, T(0, .75, 0, 1, 1, 1, 0, p.spin)), T(0, -.75, 0)); const U = Mat.mul(M, r.Up);
-    const at = (m, q) => [32 + 27 * (m[0] * q[0] + m[4] * q[1] + m[8] * q[2] + m[12]), 64 - 27 * (m[1] * q[0] + m[5] * q[1] + m[9] * q[2] + m[13])], line = (m, l) => 'M' + l.map(q => at(m, q).map(v => v.toFixed(1)).join(' ')).join('L'), h = at(U, [0, .77, 0]), tilt = atan2(U[1], U[0]) * -57.3;
+    const at = (m, q) => [32 + 27 * (m[0] * q[0] + m[4] * q[1] + m[8] * q[2] + m[12]), 64 - 27 * (m[1] * q[0] + m[5] * q[1] + m[9] * q[2] + m[13])], line = (m, l) => 'M' + l.map(q => at(m, q).map(v => v.toFixed(1)).join(' ')).join('L'), h = at(U, [0, Body.HEAD, 0]), tilt = atan2(U[1], U[0]) * -57.3;
     return `<svg viewBox="8 8 50 58" aria-hidden="true"><path d="${r.arms.map(a => line(U, a)).join('')}${r.legs.map(a => line(M, a.slice(0, 3))).join('')}${line(U, [[0, 0, 0], [0, .36, 0]])}"/><rect x="-11" y="-10" width="22" height="20" rx="4" transform="translate(${h[0].toFixed(1)} ${h[1].toFixed(1)}) rotate(${tilt.toFixed(0)})"/></svg>`;
   }
   const icons = {}, list = l => `<div class="emotes">${l.map(e => { const i = EMOTES.indexOf(e); return `<button data-hub="${e.id}">${icons[e.id] || (icons[e.id] = icon(e))}<span>${touch || i > 9 ? '' : `<i>${(i + 1) % 10}</i> `}${e.name}</span></button>`; }).join('')}</div>`;
@@ -129,7 +120,7 @@
     const up = ease(.35, .7, t) * (1 - ease(.78, HIT, t)), on = ease(.78, HIT, t), hug = ease(1.25, 1.5, t) * (1 - ease(2.05, 2.3, t)), off = ease(2.75, 3.05, t), shake = bump(HIT, 1.25, t) * .1, pat = hug * .09 * sin(t * 22), last = fist ? bump(2.3, 2.8, t) : 0, pull = fist ? bump(2.2, 2.45, t) * .3 : 0;
     /* the right hand winds up beside the head, meets theirs in the middle, stays there through the hug, and lets go */
     const mid = GAP / .92, hz = mid - .3 * hug - (fist ? 0 : bump(2.35, 2.75, t) * .35), o = { z: .3 * hug, turn: -.3 * up + .14 * on * (1 - off) + .2 * hug, lean: .1 * on * (1 - off), roll: -.12 * hug, hx: -.05 + .12 * shake * 10 * .3, hr: .1 * hug, face: on, bz: .1 * on * (1 - off), az: -.08 * on * (1 - off) };
-    o.hand = on * (1 - off); o.hz = hz - pull; o.hy = 1 + shake - .1 * hug + .02 * last; o.rx = lerp(-.5, -.8, up); o.ry = lerp(-.1, .72, up); o.rz = lerp(.06, -.05, up);
+    o.hand = on * (1 - off); o.hz = hz - pull; o.hy = 1 + shake - .1 * hug + .02 * last; o.rx = lerp(-.37, -.7, up); o.ry = lerp(-.15, .72, up); o.rz = lerp(.06, -.05, up);
     o.lx = lerp(.5, .5, hug); o.ly = lerp(-.1, .3 + pat, hug); o.lz = lerp(.06, .92, hug); return o;
   }
   /* put the right hand on a point in the space of the feet, so that both hands truly meet whatever the shoulders do */
@@ -165,7 +156,7 @@
     m = Hub.take({
       id: 'dap', noExit: true, noStick: true, hud: () => 'Dap up with ' + esc(nick(a)),
       move(q, input, dt) { t += dt; const f = min(1, dt * 9), d = p[2] - q.ang; q.x += (p[0] - q.x) * f; q.z += (p[1] - q.z) * f; q.ang += atan2(sin(d), cos(d)) * f; q.vx = q.vz = 0; stand(q, dt); const s = pairs.get(v[2]); if (s ? sec() - s.t > LEN : t > 4) { if (!s) toast(nick(a) + ' walked off'); Hub.release(m); } },
-      aim() { const k = calm.matches ? 1 : ease(0, .6, t); Gfx.cam.eye = from.map((b, i) => lerp(b, eye[i], k)); Gfx.cam.at = look.map((b, i) => lerp(b, [X, y + .95, Z][i], k)); },
+      aim() { const k = calm.matches ? 1 : ease(0, .6, t); Gfx.cam.eye = from.map((b, i) => lerp(b, eye[i], k)); Gfx.cam.at = look.map((b, i) => lerp(b, [X, y + 1.1, Z][i], k)); },
       leave() { joined = null; Hub.share('dap', null); }
     });
     joined = { m, v }; Hub.share('dap', v); redraw();

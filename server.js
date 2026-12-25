@@ -24,7 +24,7 @@ const rooms = new Map(), sockets = new WebSocketServer({ noServer: true, maxPayl
 const send = (ws, o) => { if (ws.readyState === 1) ws.send(typeof o === 'string' ? o : JSON.stringify(o)); };
 
 /* who is online, for the friends list (friends-server.js) */
-const roomOf = code => rooms.get('clash-' + code.toLowerCase()), sizeOf = code => { const r = roomOf(code); return r ? [...r.people.values()].filter(p => !watches(p)).length : 0; };
+const roomOf = code => rooms.get('clash-' + code.toLowerCase()), sizeOf = code => { const r = roomOf(code); return r && r.open ? r.people.size : r ? [...r.people.values()].filter(p => !watches(p)).length : 0; };
 const friends = require('./friends-server.js')(sizeOf, code => live(roomOf(code)), (ws, q, m) => admin.order(ws, adminServer.ipOf(q), m));
 const adminServer = require('./admin-server.js'), admin = adminServer(rooms, code => friends.socketOf(code));
 
@@ -33,8 +33,8 @@ const adminServer = require('./admin-server.js'), admin = adminServer(rooms, cod
 function watches(p) { return p.state ? !!p.state.v && !p.state.j : p.watch; }
 /* what the hub shows about a match: whether it is running, the round, the minigame, and who plays */
 function live(r) {
-  if (!r) return 0; const people = [...r.people.values()], h = people.find(p => p.state && obj(p.state.g)); if (!h) return 0; const g = h.state.g, int = (v, b) => Number.isInteger(v) && v >= 0 && v <= b ? v : 0;
-  return { ph: String(g.ph).slice(0, 6), rd: int(g.rd, 20), R: int(obj(g.cf) && g.cf.R, 20), mi: int(g.mi, 200), w: people.filter(watches).length, max: MAX_WATCH, P: (Array.isArray(g.P) ? g.P : []).slice(0, 10).filter(obj).map(p => [String(p.n).slice(0, 14), int(p.c, 30), int(p.h, 30), String(p.id).startsWith('bot:') ? 1 : 0]) };
+  if (!r || r.open) return 0; const people = [...r.people.values()], h = people.find(p => p.state && obj(p.state.g)); if (!h) return 0; const g = h.state.g, int = (v, b) => Number.isInteger(v) && v >= 0 && v <= b ? v : 0;
+  return { ph: String(g.ph).slice(0, 6), rd: int(g.rd, 20), R: int(obj(g.cf) && g.cf.R, 20), mi: int(g.mi, 200), w: people.filter(watches).length, max: MAX_WATCH, P: (Array.isArray(g.P) ? g.P : []).slice(0, 10).filter(obj).map(p => [String(p.n).slice(0, 14), int(p.c, 30), int(p.h, 2 ** 45 - 1), String(p.id).startsWith('bot:') ? 1 : 0]) };
 }
 
 server.on('upgrade', (q, sock, head) => {
@@ -49,8 +49,11 @@ server.on('upgrade', (q, sock, head) => {
   sockets.handleUpgrade(q, sock, head, ws => enter(ws, name, id, key, adminServer.ipOf(q), u.searchParams.get('watch') === '1'));
 });
 
+/* the public hub: always there, and never full */
+const hub = require('./open-hub.js')('clash-open', send); rooms.set(hub.name, hub);
+
 function enter(ws, name, id, key, ip, watch) {
-  ws.on('error', () => { }); if (admin.banned(name, id, ip)) return ws.close(4005, 'removed'); let r = rooms.get(name); const old = r && r.people.get(id);
+  ws.on('error', () => { }); if (admin.banned(name, id, ip)) return ws.close(4005, 'removed'); if (name === hub.name) return hub.enter(ws, id, key, ip); let r = rooms.get(name); const old = r && r.people.get(id);
   if (old && old.key !== key) return ws.close(4003, 'taken'); if (r ? !old && [...r.people.values()].filter(p => watches(p) === watch).length >= (watch ? MAX_WATCH : MAX_PEOPLE) : rooms.size >= MAX_ROOMS) return ws.close(4001, 'full');
   if (!r) rooms.set(name, r = { name, people: new Map(), out: new Map(), timer: null, late: new Map(), lateT: null });
   if (old) old.ws.terminate(); flush(r); const me = { ws, key, ip, watch, state: old ? old.state : null, heard: Date.now(), n: 0 }; r.people.set(id, me);
@@ -82,7 +85,7 @@ function pass(r, out, watching) {
   for (const [id, p] of r.people) { if (watches(p) !== watching) continue; if (p.ws.bufferedAmount > 1e6) { p.ws.terminate(); continue; } const them = rows.filter(q => q[0] !== id); if (them.length) send(p.ws, '{"u":{' + them.map(q => q[1]).join() + '}}'); }
 }
 /* a phone that lost its signal never says goodbye */
-setInterval(() => { const t = Date.now(); for (const r of [...rooms.values()]) for (const [id, p] of [...r.people]) { p.n = 0; if (t - p.heard > QUIET) { p.ws.terminate(); if (r.people.get(id) === p) leave(r, id); } } }, 5000).unref();
+setInterval(() => { const t = Date.now(); for (const r of [...rooms.values()]) for (const [id, p] of [...r.people]) { p.n = 0; if (t - p.heard > QUIET) { p.ws.terminate(); if (r.people.get(id) === p) r.open ? r.leave(id) : leave(r, id); } } }, 5000).unref();
 
 server.listen(PORT, '0.0.0.0', () => console.log('Crate Clash is running on port ' + PORT));
 process.on('SIGTERM', () => { swap.close(); poker.close(); for (const ws of sockets.clients) ws.close(1012, 'restarting'); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref(); });

@@ -84,9 +84,10 @@ void main(){ float l=dot(u,u); if(l>1.) discard; float a=s; vec2 q=mat2(cos(a),s
   const of = a => { let s = mem.get(a); if (!s) mem.set(a, s = { t: 9, id: '', out: 0, seen: null }); return s; };
   const ready = a => of(a).t >= WAIT;
   const near = a => clamp(1 - Math.hypot(a.x - Gfx.cam.eye[0], a.y - Gfx.cam.eye[1], a.z - Gfx.cam.eye[2]) / 22, 0, 1);
-  const mouth = (a, f = .5, y = .8) => { const s = Math.sin(a.ang), c = Math.cos(a.ang); return [a.x + s * f * SC, a.y + y * SC, a.z + c * f * SC, s, c]; };
+  /* up is above 0 for someone sitting */
+  const face = up => up ? -.12 : .46, mouth = (a, f = .5, y = .8, up = 0) => { const s = Math.sin(a.ang), c = Math.cos(a.ang); return [a.x + s * f * SC, a.y + up + (y + face(up)) * SC, a.z + c * f * SC, s, c]; };
   function breathe(a, p, s, up = 0) {
-    const L = p, few = calm.matches ? .4 : small ? .6 : 1, big = p.type === 'bong' ? 1.35 : 1, [x, y0, z, S, C] = mouth(a, .56), y = y0 + up, vx = a.vx || 0, vz = a.vz || 0, col = i => hexRGB(L.smoke[i % L.smoke.length]), u = clamp((s.t - DOWN) / (OUT - DOWN), 0, 1), want = Math.floor(u * 20 * few);
+    const L = p, few = calm.matches ? .4 : small ? .6 : 1, big = p.type === 'bong' ? 1.35 : 1, [x, y, z, S, C] = mouth(a, .48, .8, up), vx = a.vx || 0, vz = a.vz || 0, col = i => hexRGB(L.smoke[i % L.smoke.length]), u = clamp((s.t - DOWN) / (OUT - DOWN), 0, 1), want = Math.floor(u * 20 * few);
     if (L.trick === 'rings') { const rings = Math.floor(u * 3.01); while (s.out < rings) { const k = s.out++, c = col(k), n = few < 1 ? 9 : 14; for (let i = 0; i < n; i++) { const q = i / n * TAU, cx = Math.cos(q), cy = Math.sin(q), v = 2.3 - k * .3, g = .3; add({ x: x + C * cx * .1, y: y + cy * .1, z: z - S * cx * .1, vx: S * v + C * cx * g + vx * .6, vy: .25 + cy * g, vz: C * v - S * cx * g + vz * .6, life: 2.6, s0: .07, s1: .2, a: .62, c, drag: .75, up: .05 }); } } return; }
     while (s.out < want) {
       const i = s.out++, c = L.trick === 'rainbow' ? col(Math.floor(i / 20 / few * L.smoke.length)) : col(Math.random() * L.smoke.length | 0);
@@ -105,8 +106,8 @@ void main(){ float l=dot(u,u); if(l>1.) discard; float a=s; vec2 q=mat2(cos(a),s
   /* the item in the person's hand, at rest or at the mouth. up: how far they are lifted, such as on a sofa */
   function draw(a, key, tm, up = 0) {
     const p = get(key); if (!p || !Hub.near(a.x, a.z, FAR)) return; const h = lift(a), hot = h >= 1 ? 1 : 0, bg = p.type === 'bong', S = Math.sin(a.ang), C = Math.cos(a.ang);
-    const at = bg ? [lerp(.6, .06, h), lerp(.88, .9, h), lerp(.34, .6, h)] : [lerp(.6, .05, h), lerp(.6, .9, h), lerp(.22, .56, h)], x = at[0] * SC, z = at[2] * SC, k = SC * (bg ? .95 : 1.15);
-    model(p, T(a.x + x * C + z * S, a.y + up + at[1] * SC, a.z - x * S + z * C, k, k, k, a.ang, bg ? lerp(0, -.28, h) : lerp(.1, -1.15, h), 0), hot, tm); if (hot && !bg) { const [X, Y, Z] = mouth(a, .8, .75); Gfx.glow('ball', T(X, Y + up, Z, .35, .35, .35), p.led, .35); }
+    const m = .9 + face(up), at = bg ? [lerp(up ? .24 : .38, .06, h), lerp(up ? .55 : .86, m, h), lerp(up ? .42 : .2, .5, h)] : [lerp(up ? .22 : .38, .05, h), lerp(up ? .24 : .62, m, h), lerp(up ? .42 : .16, .47, h)], x = at[0] * SC, z = at[2] * SC, k = SC * (bg ? .95 : 1.15);
+    model(p, T(a.x + x * C + z * S, a.y + up + at[1] * SC, a.z - x * S + z * C, k, k, k, a.ang, bg ? lerp(0, -.28, h) : lerp(.1, -1.15, h), 0), hot, tm); if (hot && !bg) { const [X, Y, Z] = mouth(a, .7, .75, up); Gfx.glow('ball', T(X, Y, Z, .35, .35, .35), p.led, .35); }
   }
   /* once a frame, before Gfx.flush. Smoke shows only in frames that ask for it, so never in item pictures */
   function air(dt) { small = touch || innerWidth < 700; move(dt); drawing = true; }

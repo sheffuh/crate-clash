@@ -10,7 +10,7 @@
   function ride() {
     if (mode) return Hub.release(mode); const me = Hub.me, key = Riding.mount(me); if (key === null) return pick(); const s = Riding.spec(me), extra = Riding.cam(me); me.y = Math.max(me.y, 0); me.rise = 0; yaw = Hub.view.yaw; Hub.share('ride', key); Snd.jump(); let dist = 6; const t0 = performance.now();
     mode = Hub.take({
-      id: 'ride', exit: 'Get off', pitch: s.fly ? [-.5, 1.2] : [.05, 1.1],
+      id: 'ride', exit: 'Get off', nav: true, pitch: s.fly ? [-.5, 1.2] : [.05, 1.1],
       buttons: [...s.fly ? [{ id: 'down', label: 'Down', key: 'KeyC', big: false }, { id: 'up', label: 'Up', key: 'Space' }] : [{ id: 'up', label: s.hop ? 'Jump' : 'Drift', key: 'Space' }], { id: 'boost', label: 'Boost', key: 'ShiftLeft' }],
       hud: () => { const n = Items.of(key).name; return performance.now() - t0 > 8000 ? '' : touch ? esc(n) : esc(n) + '. WASD to ride, ' + (s.fly ? 'Space to climb, C to go down' : s.hop ? 'Space to jump' : 'Space to drift') + ', Shift to boost, R to get off'; },
       key(code, down) { if (code === 'KeyR' && down) { Hub.release(mode); return true; } return false; },
@@ -21,11 +21,14 @@
       },
       aim(me, v) {
         const a = Math.sin(v.yaw), b = Math.cos(v.yaw), c = Math.cos(v.pitch), u = Math.sin(v.pitch), far = (tallView() ? 7.4 : 6.6) + extra.dist + Math.min(2.5, Math.hypot(me.vx, me.vz) * .08), top = me.y + 1.7 + extra.up, eye = d => [me.x - a * c * d, Math.max(.4, top + u * d), me.z - b * c * d], k = Math.max(2.5, Hub.sight([me.x, top, me.z], eye(far)) * far);
-        dist = k < dist ? k : lerp(dist, k, .08); Object.assign(Gfx.cam, { eye: eye(dist), at: [me.x + a * 1.5, top, me.z + b * 1.5] });
+        dist = k < dist ? k : lerp(dist, k, Gfx.ease(.08)); Object.assign(Gfx.cam, { eye: eye(dist), at: [me.x + a * 1.5, top, me.z + b * 1.5] });
       },
       leave() { mode = null; me.rd = ''; me.rise = me.boost = me.brake = 0; Hub.share('ride', null); me.x += Math.cos(me.ang) * (extra.r + .4); me.z -= Math.sin(me.ang) * (extra.r + .4); me.vx = me.vz = 0; me.on = false; Hub.collide(me); }
     });
   }
+  /* the menu (menu.js) can start a ride, and picking another one while riding swaps it on the spot */
+  Riding.hub = { on: () => !!mode, toggle: ride };
+  Items.on(() => { if (!mode) return; const it = Items.active('ride'), me = Hub.me; if (it && it.key === me.rd) return; const { x, y, z, ang } = me, { yaw: a, pitch } = Hub.view; Hub.release(mode); if (!it) return; Object.assign(me, { x, y, z, ang }); Object.assign(Hub.view, { yaw: a, pitch }); ride(); Hub.collide(me); });
   /* what others share is checked before it is drawn */
   Hub.wear('ride', { step(a, v, dt) { a.rd = Riding.clean(v); a.rdt = dt; }, draw(a, v, tm) { if (a.rd) Riding.paint(a, tm, a.rdt || .016); }, pose: a => a.rd ? { hide: true } : null });
   Hub.button({ id: 'ride', label: () => Items.active('ride') ? 'Ride (R)'.slice(0, touch ? 4 : 8) : 'Rides', key: 'KeyR', press: ride });
@@ -50,7 +53,14 @@
       for (let i = 0; i < 9; i++) for (let j = 0; j < 8; j++) if ((i + j) % 2) p.draw('box', -22 + i * 5.5, .046, -19 + j * 5.5, 5.5, .02, 5.5, '#434b55');
       p.draw('rbox', 0, .55, 1, 4.4, 1.1, 1.2, '#22272c'); p.draw('box', 0, 1.13, 1, 4.6, .08, 1.4, '#7d8fd0', .5);
       for (const s of [-1, 1]) { p.draw('box', s * 8, .5, -21.4, 5, 1, 1.2, '#8c2a24'); for (let i = 0; i < 3; i++) p.draw('box', s * 8, .25 + i * .3, -20.78, 4.6, .03, .04, '#c9ced3'); for (let i = 0; i < 4; i++) p.draw('ring', s * 23.6, .2 + i * .26, -19, 1, 1.9, 1, '#17181b'); }
-      shown.forEach((q, i) => { const [x, z] = SPOT[i], t = Items.types[q.d.type], s = Math.min(1.7, 2.6 / t.view.r), [X, Z] = p.at(x, z); p.draw('cyl', x, .15, z, 6.4, .3, 6.4, '#1f242a'); p.draw('ring', x, .3, z, 6.5, 1.2, 6.5, RAR[q.d.k][1], .8); Items.paint(q.d.key, T(X, .3, Z, s, s, s, p.rot + (x ? -Math.sign(x) * .7 : .5) + (t.view.turn || 0) * .3), .6, { photo: 1 }); });
+    },
+    /* each ride is kept on its own: only those in view are drawn, and only those close by cast a shadow, because a ride is many shapes */
+    draw(p) {
+      const me = Hub.me; if (Gfx.ok) shown.forEach((q, i) => {
+        const [x, z] = SPOT[i], [X, Z] = p.at(x, z); if (!Hub.inView(X, Z, 5, 2)) return;
+        if (!q.kept) q.kept = Gfx.bake(() => { const t = Items.types[q.d.type], s = Math.min(1.7, 2.6 / t.view.r); p.draw('cyl', x, .15, z, 6.4, .3, 6.4, '#1f242a'); p.draw('ring', x, .3, z, 6.5, 1.2, 6.5, RAR[q.d.k][1], .8); Items.paint(q.d.key, T(X, .3, Z, s, s, s, p.rot + (x ? -Math.sign(x) * .7 : .5) + (t.view.turn || 0) * .3), .6, { photo: 1 }); });
+        Gfx.batch(q.kept, Gfx.far || Math.hypot(me.x - X, me.z - Z) > 11);
+      });
     },
     words(p) { shown.forEach((q, i) => { const [x, z] = SPOT[i], [X, Z] = p.at(x, z); if (Hub.near(X, Z, 24)) { p.say(q.d.name, x, 4.1, z, 17, '#fff'); p.say(q.c.name + ' case', x, 3.65, z, 13, UI.soft); } }); if (Hub.near(p.x, p.z, 26)) p.say('Choose a ride', 0, 1.75, 1, 15, UI.go); }
   });

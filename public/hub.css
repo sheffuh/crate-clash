@@ -1,9 +1,6 @@
 /* the central hub (hub.js) */
 .hubsheet{position:fixed;left:50%;top:64px;transform:translateX(-50%);width:min(560px,calc(100% - 24px));max-height:calc(100% - 150px);overflow-y:auto;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:6px;z-index:2;scrollbar-width:thin}
 .hubsheet header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.hubsheet h2{margin:0}.hubsheet h3{margin:14px 0 6px}
-.hubmap{position:relative;aspect-ratio:1;max-height:max(300px,calc(100vh - 300px));max-width:100%;margin:10px auto;background:#24332b;border-radius:6px;overflow:hidden}.hubmap .road{position:absolute;inset:30%;border:14px solid #1a1d21;border-radius:50%;background:#353c44}
-.hubmap button{position:absolute;transform:translate(-50%,-50%);width:22%;min-height:44px;padding:4px;font-size:14px;line-height:1.1;border-top:3px solid var(--c,var(--go))}
-.hubmap b{position:absolute;width:12px;height:12px;margin:-6px;border-radius:50%;border:2px solid #111416;pointer-events:none}.hubmap .you{background:var(--go);width:16px;height:16px;margin:-8px}
 .hubjump{display:flex;flex-wrap:wrap;gap:6px}
 .hubhud{position:fixed;left:50%;top:116px;transform:translateX(-50%);padding:8px 14px;background:#111416e0;border-radius:4px;text-align:center;max-width:calc(100% - 24px)}.hubhud:empty{display:none}
 #show [data-hold]{touch-action:none;user-select:none;-webkit-user-select:none}
@@ -24,6 +21,6 @@
 .petlist [aria-pressed=true] { outline: 2px solid var(--c); }
 .showkeys{pointer-events:none}
 /* on phones the title sits beside the round buttons, and its own buttons go in the row below */
-@media(max-width:960px){.showtop{max-width:calc(100% - 20px);pointer-events:none}.showtop button{pointer-events:auto}.showtop p{font-size:0;gap:8px}.showtop p .code{font-size:17px}.showtop p>span:last-child{font-size:13px;white-space:nowrap}.showtop::before{content:"";order:1;flex-basis:100%;height:0}.showtop button{order:2}}
+@media(max-width:960px){.showtop{max-width:calc(100% - 20px);pointer-events:none}.showtop button{pointer-events:auto}.showtop p{font-size:0;gap:8px}.showtop p .code,.showtop p .open{font-size:17px}.showtop p>span:last-child{font-size:13px;white-space:nowrap}.showtop::before{content:"";order:1;flex-basis:100%;height:0}.showtop button{order:2}}
 @media(min-width:961px){.showtop{max-width:calc(100% - 370px);pointer-events:none}.showtop p,.showtop button{pointer-events:auto}}
 @media(max-width:960px){body #partybar{top:112px}.hubsheet{top:112px}}

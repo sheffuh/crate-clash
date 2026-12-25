@@ -21,7 +21,7 @@ Hub.section('stage', {
   },
   still(p) { for (let i = 0; i < 4; i++) { const q = p['bench' + i]; q.draw('box', 0, .45, 0, 3, .12, .8, '#8a6440'); q.draw('box', 0, .85, -.36, 3, .5, .1, '#8a6440', 0, 0, -.15); for (const s of [-1, 1]) q.draw('box', s * 1.2, .2, 0, .14, .4, .7, '#22262b'); } }
 });
-Hub.wear('sit', { pose: () => ({ lift: .42, run: 0 }) });
+Hub.wear('sit', { pose: () => ({ lift: .42, sit: 1 }) });
 
 /* ---------- landmarks: a giant crate turning over the plaza, rings in the sky to fly through, and launch pads ---------- */
 {

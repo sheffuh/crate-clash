@@ -14,6 +14,7 @@ Code at the top of your file runs when the page loads. `Hub.me`, `Hub.view` and 
 | `casino` | north | 52 x 46 | crash, roulette, blackjack, wheel |
 | `poker` | beside the casino | 24 x 30 | poker |
 | `court` | north east | 46 x 46 | basketball |
+| `soccer` | south west, between the 1v1 arena and the lounge | 21 x 33 | street soccer. Keep it open to the sky: its camera looks in from above the south side |
 | `range` | east | 46 x 52 | practice range |
 | `park` | south east | 50 x 50 | ramps, open ground to ride on |
 | `garage` | south | 52 x 46 | boards, cars, bikes, mounts, dragons |
@@ -50,7 +51,8 @@ Hub.section('lounge', {
 - `p.say(text, x, y, z, size, colour)`, `p.sub(x, z, turn)` for a smaller space such as one table, `p.at(x, z)` to world, `p.local(X, Z)` back
 
 `Hub.world({ draw, step, words, floor(x, z, y) })` is for scenery that belongs to no plot, in world coordinates, and
-`Hub.spots.id = [name, x, z, direction]` adds a place to the map.
+`Hub.spots.id = [name, x, z, direction]` adds a place to the map. Every plot is on the map and the compass by itself, with the picture `ART[id]` from
+`public/decor.js`. `Nav.to(id)` leads the player there, and a mode that leaves them walking or riding about sets `nav: true`.
 
 ## Taking over the camera and controls
 
@@ -72,7 +74,7 @@ Hub.release(m);
 vehicles, balls and bullets. `Hub.sheet(title, html, click)` opens a panel. `Hub.onLeave(f)` runs when the player leaves the hub.
 
 `Hub.button({ id, label, key: 'KeyG', press, show })` adds a button beside "My skins" for while people walk around. Taken keys:
-WASD and arrows, Shift, Space, E, F, M, Z, X, and from `emotes.js` G, H and the number keys. `Hub.mode` is set while the player is seated, riding or playing something.
+WASD and arrows, Shift, Space, E, F, M, O, Z, X, and from `emotes.js` G, H and the number keys. `Hub.mode` is set while the player is seated, riding or playing something.
 
 To animate a whole body yourself, return `{ hide: true }` from `pose` and draw your own in `draw` (see `Hub.wear` below).
 
@@ -90,8 +92,19 @@ There is no host and the server keeps nothing. Each person's page shares its own
 Clocks differ between players, so send "started, 3 seconds long", not a time of day. **Check everything that others share**: it can be anything.
 
 - `Hub.wear('ride', { draw(a, value, tm) { }, pose(a, value) { return { lift: .5, run: 0 }; } })` draws something with each person who shares
-  that key. An optional `step(a, value, dt)` runs every frame for each of them, after they moved, for things that follow. `pose` can return `hide`, `lift`, `run`, `air`, `cheer`, `tilt`, `roll`, `empty` (no skin in hand)
+  that key. An optional `step(a, value, dt)` runs every frame for each of them, after they moved, for things that follow. `pose` can return `hide`, `lift`, `run`, `air`, `cheer`, `tilt`, `roll`, `empty` (no skin in hand),
+  `sit` (1 on a chair, 2 astride, 3 driving) and `board` (standing sideways)
 - `Hub.model('skateboard', (row, x, y, z, size, turn, glow) => { })` draws SKINS of a type that is not a gun, on stands, in hands and in openings
+
+### The public hub
+
+Everyone on the website shares one public hub (`Show.open` is true there), so think of a crowd of strangers:
+
+- `Hub.people` and `Hub.peers` hold only the 24 closest people. What you share reaches people further away less often, up to 1.5 seconds late
+- People who play something together must always see each other. Add your key, with an `x` in front, to `TOGETHER` in `open-hub.js`
+- Only ten people have a stand. `a.s` is -1 there
+- `a.hid` is set on people the player has hidden: do not draw them or show their name
+- Do not interrupt everyone with a question or a message. Ask only people close by, and not often
 
 ## Coins and skins
 
@@ -102,6 +115,29 @@ Clocks differ between players, so send "started, 3 seconds long", not a time of 
 - Use `still` for what does not move, and few `ball`, `cyl` and `rbox`; `box` is by far the cheapest
 - Guns and crates are costly: at most about ten in sight. Check `Hub.near(x, z, 25)` and `Hub.inView(x, z, radius)` for small things
 - Heights up to 45 are allowed for flying
+- Everything together should stay under 400,000 triangles and 250 draw calls with ten people. `node test/speed.js crowd` counts it. Each shape name in sight is one draw call, colours are free
+- Bodies, pets and rides get simpler with distance and in crowds: `a.lod` is 0 near, 1 for simpler shapes and 2 for a plain body. `Gfx.crowd` people are drawn in full. `Gfx.plain(f)` makes the rough model that rides get at the back (`Items.plain`)
+
+## Light and looks
+
+- `Gfx.light(x, y, z, colour, reach, strength)` is a lamp that lights the ground, walls and people. Inside `still` it stays on. Only the nearest few count at a time
+- `Gfx.cam.sky = { zen, hor, glow, light, amb, stars, night }` sets the sky and the light of an open place, `Gfx.cam.sun` where the sun is. Set `sky` to null for rooms
+- `'box@brick'` and `'cyl@grass'` are shapes with a surface. The surfaces are in `MATS` in `public/gfx.js`
+- A glow below zero, about -1, makes leaves and grass move in the wind. A glow above .15 shines softly around itself on the High level
+- `Gfx.sign(text, x, y, z, turn, height, colour, widest)` writes in the world, behind walls that are in front of it
+- `Gfx.ease(k)` is the share to move towards a goal this frame, the same speed at any frame rate. Use it instead of a fixed number in `lerp`
+
+## Scenery, surfaces and the time of day
+
+- `'box@brick'` is a box with a brick surface; `cyl@` works too. Surfaces: grass, tar, tile, brick, water, wood, leaf, glass (its glow counts only at night), sand, stone.
+- `Props` (props.js) draws ready-made things inside a `still`: `tree(x, z, size, kind)`, `bush`, `flower`, `tuft`, `lamp`, `car(frame, colour)`. These take world coordinates, so turn yours with `p.at(x, z)`.
+- `Props.board(text, x, y, z, turn, height, colour, widest, half thickness)` puts words on a board. Call it every frame. There is room for 64 different texts in the whole game.
+- `Props.squares(size)` keeps scattered scenery in squares and draws only those in view.
+- A glow below zero makes a part sway in the wind. Each new shape name costs a draw call, so change the colour rather than the shape.
+- `Hub.hour = 0..1` holds the time of day still (0 noon, .5 sunset, .72 midnight), and `null` lets it run. `Hub.quiet = true` takes the traffic off the avenue; tests use both.
+- `Decor` (decor.js) builds walls and decorations: `wall`, `half` (a half wall with plants), `hedge`, `column`, `bench`, `planter`, `cabinet`, and `frame(F, picture, x, y, z, width)` for a framed picture on the +z side. Each leaves itself out when it would touch a wall, a road or a thing people use; `Decor.skipped` lists those. There is room for 64 pictures and they cost one draw together. Its place is after all sections, so it sees what they built.
+- After adding anything solid, run `node test/decor.js`. It walks and drives to every section.
+- Keep new solids out of `Hub.PATHS` and the gate roads. `Hub.lawn(x, z, pad)` is true on open grass.
 
 ## Rides, items and the button bar
 
@@ -110,3 +146,18 @@ Clocks differ between players, so send "started, 3 seconds long", not a time of 
 - `Hub.button` adds a button beside My skins while walking. Its R key is taken by rides
 - `Hub.wear('ride', ...)` in `garage.js` draws whatever people ride. A person on a ride has `a.rd`, its key
 - `public/play.js` is the match hall. People who watch a match have `v` and no `j` in their presence; `G.watch` is set on their page and `G.S.me` is empty, so a minigame must draw without it. One that shows a single player's view uses `S.me || S.eye || S.A[0]` and goes in `FOLLOW` in `main.js`
+- `public/menu.js` is the menu with rides and settings. `Menu.tab` adds a tab. Anything that turns the view by mouse or finger multiplies by `Settings.look(byTouch)` or `Settings.aim(byTouch, zoom)`, and `Settings.up` for up and down
+
+## Characters
+
+- `drawChar(x, y, z, turn, colour, look, tm, state, scale)` in `public/body.js` draws a person. `state` takes the poses above, plus `show`, `hold` (1 a gun in one hand, 2 in both), `punch`, `both`, `bib` (a team colour) and `far: true`, which draws only six boxes for people in the distance
+- `look` is one whole number, shared as `h`: hat, hair, clothes, accessory, glasses, cape, sneakers and backpack. It is larger than 32 bits, so read it with `Body.read` and make it with `Body.pack`, not with `>>`. Put a number from another player through `cleanLook` before drawing it
+- To add something to wear, add it to the **end** of `HAIR`, `FITS`, `EXTRAS`, `EYES`, `CAPES`, `KICKS` or `BAGS` (up to 63 each), then to a case in `public/wardrobe.js`. Looks are shared by their place in those lists, so never reorder them
+- Every different shape costs draw calls. Nine people who each wear seven different things add about 150 in a frame, so reuse the shapes that are there
+
+## Buildings (public/buildings.js)
+
+- `house(id, F, w, d, o)` puts a building on a frame `F` with its doorway at +z: walls, roof, windows, ceiling and lamps. With the id of a plot it uses the plot's own entrance sign
+- What stands inside goes into the building with `Decor` (it notices by itself) or `stand(h, ...)`. What hangs from the ceiling goes into `o.inside`, which never casts shadows
+- An inside is only drawn when it can be seen (`h.open`). `still`, `draw` and `words` of a section on that plot follow by themselves. A section on an open plot names its building: `house: 'cloud'`. Check your own `Hub.world` drawing with `Hub.unseen(x, y, z)`, and skip it when `Hub.indoors && Hub.indoors.shut`
+- Ceilings are 6.6 to 10 high. Keep doorways clear: `node test/decor.js` checks them, the camera indoors and the roofs

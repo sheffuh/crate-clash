@@ -9,7 +9,7 @@ const Friends = window.Friends = (() => {
   const LET = 'BCDFGHJKLMNPQRSTVWXZ', CODE = /^[B-DF-HJ-NP-TV-XZ2-9]{10}$/, ROOM = /^[A-Z]{4}$/, MAX = 100, ASK_MS = 90000, COUNT = 5000;
   const pair = c => [...c].map(q => LET[(LET.indexOf(q) + 10) % 20] || q).join(''); /* works both ways */
   const newRoom = () => [0, 0, 0, 0].map(() => LET[Math.random() * 20 | 0]).join(''), nice = c => c.slice(0, 5) + ' ' + c.slice(5), clean = s => String(s).toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const name = v => String(v || 'Player').slice(0, 14), who = q => ({ n: name(q.n), c: colour(q.c), h: clamp(q.h | 0, 0, 6) });
+  const name = v => String(v || 'Player').slice(0, 14), who = q => ({ n: name(q.n), c: colour(q.c), h: cleanLook(q.h) });
 
   /* ---------- what this browser keeps ---------- */
   let my = null;
@@ -36,11 +36,11 @@ const Friends = window.Friends = (() => {
     if (m.u) for (const id in m.u) {
       const v = m.u[id]; online.delete(id); if (!v || !v.ask) asks.delete(id); if (!v) continue;
       if (v.on) { online.set(id, v); const f = friend(id); if (f) { if (!f.ok) toast(name(v.n) + ' is now your friend'); Object.assign(f, who(v), { ok: true }); keep(); } }
-      else { if (!asks.has(id) && !playing()) toast(name(v.n) + ' wants to be friends'); asks.set(id, who(v)); }
+      else { if (!asks.has(id) && !playing() && !Show.hides(id)) toast(name(v.n) + ' wants to be friends'); asks.set(id, who(v)); }
     }
     if (m.size) Object.assign(size, m.size); if (m.live) for (const c in m.live) lives.set(c, m.live[c]);
     if ('sent' in m) { const f = friend(m.to); toast(m.sent ? 'Invite sent to ' + (f ? f.n : 'your friend') : m.wait ? 'You just invited them. Give them a moment.' : 'They are not online any more'); }
-    if (m.inv && friend(m.inv.from) && ROOM.test(m.inv.code)) question('inv' + m.inv.from, { text: `${name(m.inv.n)} invites you to ${m.inv.k === 'hub' ? 'the hub' : 'their match room'}`, yes: 'Join', no: 'Not now', run: () => visit(m.inv.k, m.inv.code) });
+    if (m.inv && friend(m.inv.from) && ROOM.test(m.inv.code)) question('inv' + m.inv.from, { text: `${name(m.inv.n)} invites you to ${m.inv.k === 'hub' ? 'the hub' : 'their match room'}`, yes: 'Join', no: 'Not now', run: () => visit(m.inv.k, m.inv.code, m.inv.from) });
     draw();
   }
   function add(id, w) {
@@ -55,18 +55,21 @@ const Friends = window.Friends = (() => {
   const askHTML = () => [...qs].map(([id, q]) => `<div class="ask"><p>${esc(q.text)}</p><button class="big" data-fr="yes" data-id="${esc(id)}">${q.yes}</button><button data-fr="no" data-id="${esc(id)}">${q.no}</button></div>`).join('');
 
   /* ---------- going places ---------- */
-  const inMatch = () => !!G.g && !['lobby', 'final'].includes(G.g.ph), partyHub = () => G.room && G.g && ROOM.test(G.code) ? pair(G.code) : '';
+  const OPEN = window.OPEN_HUB || '-', openHub = () => Show.on && Show.state.code === OPEN;
+  /* the hub that goes with my match room: the private one with its paired code if I am in that, and otherwise the public one */
+  const inMatch = () => !!G.g && !['lobby', 'final'].includes(G.g.ph), partyHub = () => G.room && G.g && ROOM.test(G.code) ? Show.on && Show.state.code === pair(G.code) || !SITE ? pair(G.code) : OPEN : '';
   const leaveHub = () => { if (Show.on) Show.leave(); };
   const closeAll = () => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); };
-  async function visit(kind, code) {
+  async function visit(kind, code, fc) {
     if (netState !== 'on') return toast('Not connected to other players right now'); closeAll();
-    if (kind === 'watch') return Play.watch(code); if (kind === 'hub') { if (Show.on && Show.state.code === code) return; leaveHub(); return Show.go(code, partyHub() === code); }
+    if (kind === 'watch') return Play.watch(code); if (kind === 'hub') { if (Show.on && Show.state.code === code) return fc && Show.find(fc); const kept = partyHub() === code || !!G.room && !!G.g && pair(G.code) === code; leaveHub(); return Show.go(code, kept, fc); }
     if (G.room && G.code === code) return leaveHub(); if (Show.on && Show.state.code !== pair(code)) leaveHub();
     if (G.g || G.room || G.joining) leave(); await enter(code, false); if (!G.g && Show.on && msg) toast(msg);
   }
   /* open the match room that belongs to this hub, or join it when a friend already has */
-  async function hubMatch() {
-    const code = pair(Show.state.code); if (!Lobby || G.room || G.joining || !ROOM.test(code)) return;
+  async function hubMatch(join) { /* join: a room someone in the public hub opened */
+    const wide = openHub(), code = wide ? join || newRoom() : pair(Show.state.code); if (!Lobby || G.room || G.joining || !ROOM.test(code)) return;
+    if (wide) { await enter(code, !join); if (!G.g && msg) toast(msg); return draw(); }
     try { const r = await Lobby.join('clash-' + code.toLowerCase()); if (G.room || G.joining) return; await enter(code, !r.peers().some(p => !p.sameTab && (p.presence.j || p.presence.g))); } catch { return toast('Could not open the match room. Try again in a moment.'); }
     if (!G.g && msg) toast(msg); draw();
   }
@@ -91,7 +94,7 @@ const Friends = window.Friends = (() => {
   function countdown() { if (!G.room || !G.g || G.g.ph !== 'lobby') return 0; let t = startAt; if (!G.host) { const h = G.room.peers().find(p => p.peer === G.hostPeer); t = h && Number.isFinite(h.presence.go) ? h.presence.go : 0; } const l = t - now(); return l > -1500 && l < COUNT + 3000 ? Math.max(1, Math.ceil(l / 1000)) : 0; }
 
   /* ---------- keeping up, four times a second ---------- */
-  let back = ''; try { back = sessionStorage.ccShow || ''; } catch { } const bootAt = performance.now(), told = new WeakMap(); let calls = null, callRoom = null, hbSent = null, polled = 0, pinged = 0;
+  let back = ''; try { back = sessionStorage.ccShow || ''; } catch { } const bootAt = performance.now(), told = new WeakMap(); let calls = null, callRoom = null, mrSent = '', counted = -1e9, hbSent = null, polled = 0, pinged = 0;
   function tick() {
     const t = performance.now(), hub = partyHub(), inIt = !!hub && Show.on && Show.state.code === hub;
     if (back && (Show.on || t - bootAt > 15000)) back = ''; if (back && G.g && G.g.ph === 'lobby' && hub === back) { back = ''; Show.go(hub, true); } /* reloaded in the hub with a match room open */
@@ -101,11 +104,14 @@ const Friends = window.Friends = (() => {
       const key = inIt ? 1 : 0, first = callRoom !== G.room; if (first) { callRoom = G.room; calls = new Map(); hbSent = 0; } if (hbSent !== key) { hbSent = key; G.room.presence({ hb: key || null }).catch(() => { }); }
       for (const p of peersIn()) { const c = p.presence.cl || 0; if (G.watch) break; if (!calls.has(p.peer)) { calls.set(p.peer, first || !G.g ? c : 0); if (first || !G.g) continue; } if (calls.get(p.peer) === c) continue; calls.set(p.peer, c); if (c && G.g && G.g.ph === 'lobby' && !inIt) question('hub', { text: name(p.presence.n) + ' is going to the hub. Come along?', yes: 'Go to the hub', no: 'Stay here', room: G.room, run: () => { if (partyHub()) { closeAll(); leaveHub(); Show.go(partyHub(), true); } } }); }
     } else { callRoom = null; startAt = 0; }
+    /* in the public hub, people nearby can join a match room that is still in its lobby */
+    if (openHub()) { const mr = G.room && G.g && G.g.ph === 'lobby' && !G.watch ? JSON.stringify([G.code, G.g.P.filter(p => !isBot(p)).length]) : ''; if (mr !== mrSent) { mrSent = mr; Hub.share('mr', mr ? JSON.parse(mr) : null); } } else mrSent = '';
     if (startAt) { if (!G.host || G.g.ph !== 'lobby') stopCount(); else if (now() >= startAt) beginNow(); }
     for (const [id, q] of qs) if (t - q.t > ASK_MS || q.gone && q.gone() || q.room && (q.room !== G.room || inIt || inMatch())) qs.delete(id);
     if (up) {
       const m = JSON.stringify(meNow()), a = JSON.stringify(where()), set = {}; if (m !== sentMe) { sentMe = m; Object.assign(set, meNow()); } if (a !== sentAt) { sentAt = a; set.at = where(); } if ('at' in set || 'n' in set) tell(set);
-      if (Show.on && Show.state.code && !G.room && t - polled > 2500) { polled = t; ws.send(JSON.stringify({ size: [pair(Show.state.code)] })); }
+      if (!Show.on && !G.g && SITE && t - counted > 8000) { counted = t; ws.send(JSON.stringify({ size: [OPEN] })); }
+      if (Show.on && Show.state.code && !openHub() && !G.room && t - polled > 2500) { polled = t; ws.send(JSON.stringify({ size: [pair(Show.state.code)] })); }
       Play.poll(t);
       if (t - pinged > 15000) { pinged = t; ws.send('ping'); }
       if (t - heard > 50000 && !document.hidden) ws.close();
@@ -113,15 +119,18 @@ const Friends = window.Friends = (() => {
     draw();
   }
 
+  /* match rooms that people nearby in the public hub have open: [code, players, whose] */
+  const openRooms = () => openHub() ? Hub.peers('mr').filter(p => !p.me && !p.a.hid && Array.isArray(p.v) && ROOM.test(p.v[0]) && p.v[1] >= 1 && p.v[1] < MAXP).map(p => [p.v[0], p.v[1] | 0, p.n]) : [];
+
   /* ---------- screens ---------- */
   const with1 = v => !!v && !!v.at && (G.room && v.at.m === G.code || Show.on && Show.state.code && v.at.h === Show.state.code);
   const status = (f, v) => !v ? f.ok ? 'Offline' : 'Not accepted yet' : with1(v) ? 'Here with you' : !v.at ? 'Online' : v.at.m ? v.at.v ? 'Watching a match' : v.at.ph ? 'In a match' : `In a match room, ${v.at.k | 0} of ${MAXP}` : 'In the hub';
   const joinable = v => v && v.at && !with1(v) ? v.at.m && (v.at.ph || (v.at.k | 0) >= MAXP) ? ['watch', v.at.m] : v.at.m ? ['match', v.at.m] : v.at.h ? ['hub', v.at.h] : null : null;
   const sorted = () => my.l.map(f => [f, online.get(f.id)]).sort((a, b) => !!b[1] - !!a[1] || a[0].n.localeCompare(b[0].n));
-  const joinBtn = (f, v) => { const j = joinable(v); return j && ROOM.test(j[1]) ? `<button data-fr="join" data-k="${j[0]}" data-id="${j[1]}" aria-label="${j[0] === 'watch' ? 'Watch' : 'Join'} ${esc(f.n)}">${j[0] === 'watch' ? 'Watch' : 'Join'}</button>` : ''; };
+  const joinBtn = (f, v) => { if (openHub() && v && v.at && v.at.h === OPEN) return `<button data-fr="join" data-k="hub" data-id="${OPEN}" data-fc="${f.id}" aria-label="Go to ${esc(f.n)}">Go to them</button>`; const j = joinable(v); return j && ROOM.test(j[1]) ? `<button data-fr="join" data-k="${j[0]}" data-id="${j[1]}" data-fc="${f.id}" aria-label="${j[0] === 'watch' ? 'Watch' : 'Join'} ${esc(f.n)}">${j[0] === 'watch' ? 'Watch' : 'Join'}</button>` : ''; };
   const rowHTML = ([f, v]) => `<li class="${v ? 'on' : ''}">${face(f)}<span><b>${esc(f.n)}</b><small>${status(f, v)}</small></span>${joinBtn(f, v)}${v && !with1(v) ? `<button data-fr="invite" data-id="${f.id}" aria-label="Invite ${esc(f.n)}">Invite</button>` : ''}<button class="x" data-fr="drop" data-id="${f.id}" aria-label="Remove ${esc(f.n)}">&#215;</button></li>`;
   const personHTML = (id, w, btns) => `<li class="on">${face(w)}<span><b>${esc(w.n)}</b></span>${btns.map(([d, l]) => `<button data-fr="${d}" data-id="${id}">${l}</button>`).join('')}</li>`;
-  function nearby() { const m = new Map(); for (const r of [G.room, Show.on && Show.state.room]) if (r) for (const p of r.peers()) { const c = p.presence.fc; if (!p.sameTab && CODE.test(c) && c !== my.code && !friend(c) && !asks.has(c)) m.set(c, who(p.presence)); } return m; }
+  function nearby() { const m = new Map(); for (const r of [G.room, Show.on && Show.state.room]) if (r) for (const p of r.peers()) { const c = p.presence.fc; if (!p.sameTab && CODE.test(c) && c !== my.code && !friend(c) && !asks.has(c) && !Show.hides(c)) m.set(c, who(p.presence)); } return m; }
 
   const dlg = document.createElement('dialog'); dlg.id = 'friends'; dlg.setAttribute('aria-labelledby', 'frh');
   dlg.innerHTML = `<header><h2 id="frh">Friends</h2><button data-fr="close">Close</button></header><div id="frask"></div>
@@ -141,16 +150,17 @@ const Friends = window.Friends = (() => {
   }
   function barHTML() {
     const n = countdown(), hub = Show.on && Show.state.code; if (n) return `<p>Match starts in ${n}</p>${G.host ? '<button data-fr="start">Start now</button>' : ''}`; if (!hub || netState !== 'on' || Hub.mode) return ''; /* out of the way while someone plays or rides */
-    if (G.room && G.g && pair(G.code) === hub) return `<p><span>Match room, </span>${G.g.P.filter(p => !isBot(p)).length} of ${MAXP}</p><button data-fr="back">Match lobby</button>${G.host ? '<button class="big" data-fr="start">Start match</button>' : ''}`;
+    if (G.room && G.g && (pair(G.code) === hub || openHub())) return `<p><span>Match room, </span>${G.g.P.filter(p => !isBot(p)).length} of ${MAXP}</p><button data-fr="back">Match lobby</button>${G.host ? '<button class="big" data-fr="start">Start match</button>' : ''}`;
+    if (openHub()) { const q = openRooms()[0]; return q ? `<p>${esc(q[2])}'s match room, ${q[1]} of ${MAXP}</p><button class="big" data-fr="match" data-id="${q[0]}" ${G.joining ? 'disabled' : ''}>Join</button><button data-fr="match" ${G.joining ? 'disabled' : ''}>Start another</button>` : `<button data-fr="match" ${G.joining ? 'disabled' : ''}>Start a match together</button>`; }
     const k = size[pair(hub)] | 0; return k ? Play.running(pair(hub)) ? `<p>Match in progress</p><button class="big" data-play="watch" data-id="${pair(hub)}">Watch</button>` : `<p>Match room open, ${k} in it</p><button class="big" data-fr="match">Join</button>` : `<button data-fr="match" ${G.joining ? 'disabled' : ''}>Start a match together</button>`;
   }
   function draw() {
     const quiet = playing(), b = quiet ? '' : barHTML(); put(bar, b); bar.hidden = !b; document.body.classList.toggle('counting', !!b && !Show.on);
     const a = quiet ? '' : askHTML(); put(box, dlg.open ? '' : a); box.hidden = dlg.open || !a;
-    const on = my.l.filter(f => online.has(f.id)).length, w = asks.size; put(btn.lastChild, String(w || on || '')); btn.classList.toggle('new', !!w); btn.setAttribute('aria-label', `Friends, ${on} online${w ? `, ${w} asking to be friends` : ''}`);
+    const on = my.l.filter(f => online.has(f.id)).length, w = [...asks.keys()].filter(c => !Show.hides(c)).length; put(btn.lastChild, String(w || on || '')); btn.classList.toggle('new', !!w); btn.setAttribute('aria-label', `Friends, ${on} online${w ? `, ${w} asking to be friends` : ''}`);
     if (!dlg.open) return; put($('frask'), a); put($('frcode'), my.code ? nice(my.code) : up ? '' : 'Connecting...'); $('frvis').checked = my.vis; const near = nearby();
-    put($('frl'), (w ? `<span class="lb">Friend requests</span><ul>${[...asks].map(([id, q]) => personHTML(id, q, [['add', 'Accept'], ['drop', 'Decline']])).join('')}</ul>` : '') + (near.size ? `<span class="lb">Playing with you now</span><ul>${[...near].map(([id, q]) => personHTML(id, q, [['add', 'Add friend']])).join('')}</ul>` : '')
-      + `<span class="lb">Your friends</span>${my.l.length ? `<ul>${sorted().map(rowHTML).join('')}</ul>` : '<p class="lead">Nobody yet. Send your friend link, or type a friend\'s code above.</p>'}`);
+    put($('frl'), (w ? `<span class="lb">Friend requests</span><ul>${[...asks].map(([id, q]) => personHTML(id, q, [['add', 'Accept'], ['drop', 'Decline']])).join('')}</ul>` : '') + (near.size ? `<span class="lb">${openHub() ? 'Near you in the hub' : 'Playing with you now'}</span><ul>${[...near].map(([id, q]) => personHTML(id, q, [['add', 'Add friend'], ['hide', 'Hide']])).join('')}</ul>` : '')
+      + `<span class="lb">Your friends</span>${my.l.length ? `<ul>${sorted().map(rowHTML).join('')}</ul>` : '<p class="lead">Nobody yet. Send your friend link, or type a friend\'s code above.</p>'}${Show.hidden.length ? `<span class="lb">Hidden players</span><p class="fine">${Show.hidden.slice(-20).map(esc).join(', ')}</p><button data-fr="unhide">Show them again</button>` : ''}`);
   }
   function open() { if (dlg.open) return; $('frmsg').textContent = ''; dlg.showModal(); draw(); }
   const copy = (text, done) => { const no = () => toast('Copy this: ' + text); try { navigator.clipboard.writeText(text).then(() => toast(done), no); } catch { no(); } };
@@ -160,9 +170,9 @@ const Friends = window.Friends = (() => {
     if (d.fr === 'open') open(); else if (d.fr === 'close') dlg.close();
     else if (d.fr === 'copy') { if (my.code) copy('Add me in Crate Clash: ' + PAGE + '#friend-' + my.code, 'Friend link copied'); }
     else if (d.fr === 'add') { const m = add(d.id, nearby().get(d.id)); if (m) $('frmsg').textContent = m; } else if (d.fr === 'drop') { if (!friend(d.id) || sure('Remove?')) remove(d.id); }
-    else if (d.fr === 'join') { if (!inMatch() || sure('Leave match?')) visit(d.k, d.id); } else if (d.fr === 'invite') invite(d.id);
+    else if (d.fr === 'join') { if (!inMatch() || sure('Leave match?')) visit(d.k, d.id, d.fc); } else if (d.fr === 'hide') { Show.hide(d.id); if (asks.has(d.id)) remove(d.id); toast('You will not see or hear them any more'); draw(); } else if (d.fr === 'unhide') { Show.unhide(); draw(); } else if (d.fr === 'invite') invite(d.id);
     else if (d.fr === 'yes') { const q = qs.get(d.id); if (q && (!inMatch() || !q.run || sure('Leave match?'))) { qs.delete(d.id); q.run(); draw(); } } else if (d.fr === 'no') { qs.delete(d.id); draw(); }
-    else if (d.fr === 'hub') toHub(); else if (d.fr === 'match') hubMatch(); else if (d.fr === 'back') leaveHub(); else if (d.fr === 'start') startMatch();
+    else if (d.fr === 'hub') toHub(); else if (d.fr === 'match') hubMatch(ROOM.test(d.id) ? d.id : ''); else if (d.fr === 'back') leaveHub(); else if (d.fr === 'start') startMatch();
     if (b.isConnected && !dlg.open) b.blur();
   });
   document.addEventListener('submit', e => { if (e.target.id !== 'fradd') return; e.preventDefault(); e.stopImmediatePropagation(); const m = add($('frin').value); $('frmsg').textContent = m; if (friend(clean($('frin').value))) $('frin').value = ''; }, true);
@@ -176,9 +186,9 @@ const Friends = window.Friends = (() => {
   /* ---------- parts of the menus in main.js ---------- */
   function home() { if (!SITE) return ''; const l = sorted().filter(q => q[1]).slice(0, 3); return `<div class="frhome"><button data-fr="open" class="bagrow"><b>Friends</b><small>${asks.size ? asks.size + (asks.size > 1 ? ' requests' : ' request') : online.size ? online.size + ' online' : my.l.length ? 'Nobody online' : 'Add friends'}</small></button>${l.length ? `<ul class="frl">${l.map(([f, v]) => `<li class="on">${face(f)}<span><b>${esc(f.n)}</b><small>${status(f, v)}</small></span>${joinBtn(f, v) || `<button data-fr="invite" data-id="${f.id}" aria-label="Invite ${esc(f.n)}">Invite</button>`}</li>`).join('')}</ul>` : ''}</div>`; }
   function lobby() { if (!G.room || G.watch) return ''; const h = hubbers(); return `<div class="frlobby">${SITE ? '<button data-fr="open">Invite friends</button>' : ''}<button data-fr="hub">Go to the hub</button></div>${h.length ? `<p class="fine">${h.length > 2 ? h.length + ' players are' : esc(h.join(' and ')) + (h.length > 1 ? ' are' : ' is')} in the hub. The match brings everyone back when it starts.</p>` : ''}`; }
-  const sig = () => G.g ? G.g.ph === 'lobby' ? hubbers().join() : '' : [asks.size, my.l.length, ...[...online].map(([id, v]) => id + JSON.stringify(v))].join();
+  const sig = () => G.g ? G.g.ph === 'lobby' ? hubbers().join() : '' : [asks.size, my.l.length, size[OPEN], ...[...online].map(([id, v]) => id + JSON.stringify(v))].join();
 
   link(); dial(); setInterval(tick, 250);
-  return { home, lobby, sig, pair, visit, hubMatch, ask: question, live: l => { if (up && l.length) ws.send(JSON.stringify({ live: l.slice(0, 8) })); }, lives, send: o => { if (up) ws.send(JSON.stringify(o)); }, get state() { return { my, online, asks, qs, up }; } };
+  return { openRooms, get crowd() { return size[OPEN] | 0; }, home, lobby, sig, pair, visit, hubMatch, ask: question, live: l => { if (up && l.length) ws.send(JSON.stringify({ live: l.slice(0, 8) })); }, lives, send: o => { if (up) ws.send(JSON.stringify(o)); }, get state() { return { my, online, asks, qs, up }; } };
 })();
 ui(true);
