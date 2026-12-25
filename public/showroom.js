@@ -179,7 +179,7 @@ const Show = window.Show = (() => {
   /* reloaded in a lobby: go back in once the rooms are ready */
   let back = ''; try { back = sessionStorage.ccShow || ''; } catch { }
   if (/^[A-Z]{4}$/.test(back)) { const t = setInterval(() => { if (netState === 'wait') return; clearInterval(t); if (netState === 'on' && !G.g && !G.joining && !on) go(back); }, 100); setTimeout(() => clearInterval(t), 8000); }
-  return { adopt, go, paint, ui: draw, leave: out, get on() { return on; }, get state() { return { code, slot, me, people, bag }; } };
+  return { adopt, go, paint, ui: draw, leave: out, get on() { return on; }, get state() { return { room, code, slot, me, people, bag }; } };
 })();
 
 /* while the lobby is open it draws and handles the screen in place of the menus */
