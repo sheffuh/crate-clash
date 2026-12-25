@@ -23,6 +23,7 @@ function item(q) {
   return o;
 }
 
+const idOf = key => typeof key === 'string' && /^[0-9a-f]{32}$/.test(key) ? crypto.createHash('sha256').update('crate-clash:' + key).digest('hex').slice(0, 16) : '';
 const view = d => ({ t: 'deal', d: d.d, kind: d.kind, game: d.game, ph: d.ph, rev: d.rev, res: d.res, why: d.why, ps: d.ps.map(p => ({ id: p.id, n: p.n, in: p.in, items: p.items, ok: p.ok, held: p.held, quit: p.quit, away: !!p.away })) });
 const show = d => { const v = view(d); for (const p of d.ps) tell(p.id, v); };
 const to = (d, ph) => { d.ph = ph; d.t = now(); };
@@ -79,7 +80,7 @@ const ops = {
   fail(id, m, ws, d) { if (d.ph === 'hold') done(d, 'back', m.why === 'room' ? 'room' : 'missing'); },
   cancel(id, m, ws, d) { if (/ask|offer/.test(d.ph)) done(d, 'back', 'cancelled'); },
   quit(id, m, ws, d, p) { if (d.ph !== 'play') return; p.quit = true; show(d); judge(d); },
-  finish(id, m, ws, d, p) { if (d.ph !== 'play' || p.vote !== null || m.win && !d.ps.some(q => q.id === m.win)) return; p.vote = m.win || ''; d.voted = d.voted || now(); judge(d); },
+  finish(id, m, ws, d, p) { if (d.ph !== 'play' || d.ref || p.vote !== null || m.win && !d.ps.some(q => q.id === m.win)) return; p.vote = m.win || ''; d.voted = d.voted || now(); judge(d); },
   ack(id, m, ws, d, p) { if (d.ph !== 'done') return; p.ack = true; if (d.ps.every(q => q.ack)) deals.delete(d.d); }
 };
 
@@ -89,7 +90,7 @@ wss.on('connection', ws => {
     if (bin) return; ws.heard = now(); const s = raw.toString(); if (s === 'ping') return ws.send('pong'); if (++ws.n > 150) return ws.close(4004, 'too fast'); let m; try { m = JSON.parse(s); } catch { return; } if (!m || typeof m !== 'object') return;
     /* the id everyone may see is worked out from a key only its owner has, so nothing about it has to be remembered here */
     if (!id) {
-      if (m.t !== 'hi' || typeof m.key !== 'string' || !/^[0-9a-f]{32}$/.test(m.key) || people.size >= MAX_PEOPLE) return ws.close(4000, 'bad'); id = crypto.createHash('sha256').update('crate-clash:' + m.key).digest('hex').slice(0, 16);
+      if (m.t !== 'hi' || !idOf(m.key) || people.size >= MAX_PEOPLE) return ws.close(4000, 'bad'); id = idOf(m.key);
       if (!people.has(id)) people.set(id, []); people.get(id).push(ws); for (const d of deals.values()) { const p = d.ps.find(q => q.id === id); if (p && p.away) { p.away = 0; if (d.ph !== 'done') show(d); } } send(ws, { t: 'hi', id }); ops.mine(id, m, ws); return send(ws, { t: 'now', l: [...deals.values()].filter(d => d.ps.some(p => p.id === id)).map(d => d.d) });
     }
     if (m.t === 'mine' || m.t === 'ask') return ops[m.t](id, m, ws); if (!Object.hasOwn(ops, m.t)) return; const d = isId(m.d) && deals.get(m.d), p = d && d.ps.find(q => q.id === id); if (p) ops[m.t](id, m, ws, d, p);
@@ -109,3 +110,7 @@ setInterval(() => {
 
 exports.upgrade = (q, sock, head) => wss.handleUpgrade(q, sock, head, ws => wss.emit('connection', ws));
 exports.close = () => { for (const l of people.values()) for (const ws of l) ws.close(1012, 'restarting'); };
+/* for a game that this server runs itself (poker.js) and so knows the winner of: once claimed, the browsers' own answers no longer count */
+exports.idOf = idOf; exports.wager = d => deals.get(d) || null;
+exports.claim = d => { const q = deals.get(d); if (q) q.ref = true; };
+exports.settle = (d, winner) => { const q = deals.get(d); if (q && q.ph === 'play') done(q, winner ? 'to:' + winner : 'back', winner ? '' : 'draw'); };

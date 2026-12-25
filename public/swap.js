@@ -64,7 +64,7 @@ const Swap = window.Swap = (() => {
 
   const act = (t, d, o) => send({ t, d, ...o });
   return {
-    get id() { return id; }, get up() { return up; }, site, deals, sig,
+    get id() { return id; }, get key() { return key; }, /* poker.js signs in with the same key */ get up() { return up; }, site, deals, sig,
     here() { const r = room(); return r && id ? r.peers().filter(p => !p.sameTab && /^[0-9a-f]{16}$/.test(p.presence.sw) && p.presence.sw !== id).map(p => ({ id: p.presence.sw, peer: p.peer, n: String(p.presence.n || 'Player').slice(0, 14) })) : []; },
     idOf(peer) { const o = this.here().find(p => p.peer === peer); return o ? o.id : ''; },
     start({ to, kind = 'trade', game = '', names = {} }) { return new Promise((yes, no) => { const k = ++q; for (const p of this.here()) if (to.includes(p.id) && !names[p.id]) names = { ...names, [p.id]: p.n }; if (!send({ t: 'ask', q: k, to, kind, game, names: { ...names, [id]: myName() } })) return no({ why: 'offline' }); asks.set(k, { yes, no }); setTimeout(() => { if (asks.delete(k)) no({ why: 'away' }); }, 8000); }); },
