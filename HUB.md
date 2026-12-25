@@ -1,6 +1,7 @@
 # Adding to the central hub
 
-The skin lobby is now a hub about 210 by 210 metres. `public/hub.js` is the map and the tools, `public/showroom.js` walks
+The skin lobby is now a hub: a middle of 210 by 210 metres inside a wall (`Hub.INNER` from the centre), and a ring of streets
+up to `Hub.SIZE` (`public/brooklyn.js`), joined by four gates (`Hub.GATES`). `public/hub.js` is the map and the tools, `public/showroom.js` walks
 people around, and `public/hub-spots.js` is a short working example of everything below.
 
 Put your part in its own file, `public/<part>.js`, and add its script tag to `index.html` **between `hub.js` and `showroom.js`**.
@@ -20,6 +21,7 @@ Code at the top of your file runs when the page loads. `Hub.me`, `Hub.view` and 
 | `duel` | west | 46 x 52 | 1v1 |
 | `garden` | north west | 46 x 46 | pets at x below 0, vapes and bongs at x above 0 |
 | `stage` | middle | 24 x 24 | live case openings |
+| `track` | outside the wall, west | 140 x 72 | race track |
 | `trivia`, `shop` | booths on the plaza | 7 x 5 | daily trivia, case shop |
 
 A ring road runs around the plaza, 35 to 47 from the middle (`Hub.ROAD`).
@@ -45,6 +47,9 @@ Hub.section('lounge', {
 - `p.solid(x, z, w, d, height, fromY, turn)`: people bump into it, and can stand on it. Set `.off = true` on the result to open it
 - `p.thing({ id, x, z, r, y, label, use, show })`: something to use. A button appears nearby, or press E
 - `p.say(text, x, y, z, size, colour)`, `p.sub(x, z, turn)` for a smaller space such as one table, `p.at(x, z)` to world, `p.local(X, Z)` back
+
+`Hub.world({ draw, step, words, floor(x, z, y) })` is for scenery that belongs to no plot, in world coordinates, and
+`Hub.spots.id = [name, x, z, direction]` adds a place to the map.
 
 ## Taking over the camera and controls
 
