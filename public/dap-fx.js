@@ -72,7 +72,7 @@ const DapFx = (() => {
   /* the outcome in big letters over the two. u: seconds since the hands met */
   function title(tier, x, y, z, u) {
     if (u < 0 || u > 1.8) return; const p = Gfx.project(x, y, z); if (p[2] < .5) return; const pop = calm.matches ? 1 : 1 + .3 * (1 - out(u / .18)), size = min((Gfx.w < 700 ? 30 : 46) + tier * 6, Gfx.w / 8.5) * min(1, 9 / p[2] + .25);
-    cx.save(); cx.globalAlpha = 1 - at(u, 1.4, 1.8); cx.translate(clamp(p[0], Gfx.w * .28, Gfx.w * .72), max(p[1], 150)); if (tier > 1) cx.rotate(-.06); cx.scale(pop, pop); txt(cx, NAMES[tier], 0, 0, size, TINTS[tier], '#0d1011'); cx.restore();
+    cx.save(); cx.globalAlpha = 1 - at(u, 1.4, 1.8); const wide = min(Gfx.w * .86, size * 8.5) / 2; cx.translate(clamp(p[0], wide + Gfx.w * .05, Gfx.w * .95 - wide), max(p[1], 150)); if (tier > 1) cx.rotate(-.06); cx.scale(pop, pop); fitTxt(cx, NAMES[tier], 0, 0, size, wide * 2 / pop, TINTS[tier], '#0d1011'); cx.restore();
   }
   return { AT, BEATS, OPEN, LATE, MISSED, NAMES, grade, valid, outcome, tell, cue, quake, lines, flash, title, get blasts() { return blasts; } };
 })();
