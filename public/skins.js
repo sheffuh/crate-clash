@@ -3,7 +3,7 @@
 /* rarity: name, colour. Index 4 is knives only */
 const RAR = [['Mil-spec', '#4b69ff'], ['Restricted', '#8847ff'], ['Classified', '#d32ce6'], ['Covert', '#eb4b4b'], ['Knife', '#ffcf40']], KNIFE = 4;
 /* odds of the four gun rarities once a drop is not a knife, and what each is worth before wear and crate */
-const ODDS = [.55, .275, .125, .05], BASE = [[6, 16], [18, 38], [45, 90], [100, 170], [240, 280]];
+const ODDS = [.55, .275, .125, .05], BASE = [[8, 18], [20, 40], [45, 85], [90, 145], [205, 225]];
 const WEAR = [['Battle-worn', .75], ['Field-used', .9], ['Lightly worn', 1], ['Factory fresh', 1.2]], KNIFE_WEAR = [.94, .97, 1, 1.09];
 /* name, price multiplier (guns only), shell colour, stencil colour, shell pattern, third colour. Cheapest first: "Rising" goes through them in order */
 const CRATES = [
@@ -38,7 +38,7 @@ const SKINS = [
 for (const s of SKINS) finish(s[2], s[3], s[4], s[5]);
 /* POOLS[crate][rarity] = the skins inside */
 const POOLS = CRATES.map((_, c) => RAR.map((_, k) => SKINS.map((_, i) => i).filter(i => SKINS[i][6] === k && SKINS[i][7].includes(c))));
-/* The comeback rule: a knife is worth about $260, more than any gun and roughly what a leader holds late in a match, so winning
+/* The comeback rule: a knife is worth about $215, more than any gun and roughly what a leader holds late in a match, so winning
    one brings a trailing player back into it without settling the match. The chance that a round has a knife in it grows from the
    first round to the last, and is the same for any number of players */
 const knifeChance = (rd, R, n) => 1 - Math.pow(1 - lerp(.1, .25, R > 1 ? Math.min(1, rd / (R - 1)) : 1), 1 / Math.max(1, n));
