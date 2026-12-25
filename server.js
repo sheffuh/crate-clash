@@ -5,6 +5,7 @@ const http = require('http'), fs = require('fs'), path = require('path'), zlib =
 
 const PORT = process.env.PORT || 3000, MAX_PEOPLE = 14, MAX_WATCH = 8, SLOW = 200, MAX_ROOMS = 200, MAX_BYTES = 8192, TICK = 50, QUIET = 25000;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+const casino = require('./casino.js'); process.on('SIGTERM', casino.close); /* the shared casino tables */
 
 /* ---------- files: read once, sent compressed ---------- */
 const files = new Map(), dir = path.join(__dirname, 'public');
@@ -47,6 +48,7 @@ server.on('upgrade', (q, sock, head) => {
   if (u.pathname === '/poker') return from === q.headers.host ? poker.upgrade(q, sock, head) : no(403, 'Forbidden'); /* the poker tables, see poker.js */
   if (u.pathname === '/account/live') return from === q.headers.host ? sockets.handleUpgrade(q, sock, head, ws => accounts.live(ws, q)) : no(403, 'Forbidden');
   if (u.pathname === '/friends') return from === q.headers.host ? sockets.handleUpgrade(q, sock, head, friends.enter) : no(403, 'Forbidden');
+  if (u.pathname === '/casino') return from === q.headers.host ? casino.upgrade(q, sock, head) : no(403, 'Forbidden'); /* the shared casino tables, see casino.js */
   const name = (/^\/room\/([a-z0-9][a-z0-9_.-]{0,47})$/.exec(u.pathname) || [])[1], id = u.searchParams.get('id') || '', key = u.searchParams.get('key') || '';
   if (!name || !/^[a-z0-9]{16}$/.test(id) || !/^[a-z0-9]{16}$/.test(key)) return no(400, 'Bad Request');
   if (from !== q.headers.host) return no(403, 'Forbidden'); /* only this site's own page may use the rooms */

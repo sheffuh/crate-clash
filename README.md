@@ -126,7 +126,7 @@ Strangers meet there, so there is no text chat, and the worst words are kept out
 |---|---|
 | Plaza | Show your skins on your own stand, open a case live in front of everyone, visit the case shop and daily trivia |
 | Match hall | Start a full match or a single minigame, or watch a match that is running in your hub or with a friend |
-| Casino | Bet skins or coins on crash, roulette, blackjack and the wheel of fortune. The odds are shown on every game |
+| Casino | Bet skins or coins on crash, roulette, blackjack and the wheel of fortune, together with everyone at the table or alone. The odds are shown on every game |
 | Poker room | Three Texas hold'em tables for up to six. Play for coins, skins or fun, against friends or bots. The last player with chips wins. Between friends, everyone stakes skins and the winner takes them all |
 | 1v1 arena | First-person duels, first to 5 rounds, against a friend or a bot |
 | Practice range | Try your guns on targets |
@@ -140,6 +140,10 @@ Strangers meet there, so there is no text chat, and the worst words are kept out
 | Skin gallery | The game's finest skins in glass cases, for looking only |
 
 **Easter eggs:** five things are hidden in the hub and in Mini Brooklyn, and none of them is on the map. Walk up to one and look closer to collect it. Each player finds their own, and each pays once. The **Challenges** tab of the case shop has a clue for every one and shows what you have found.
+
+In the casino, everybody in the same hub plays the same round and sees each other's bets and results. The round starts 15 seconds after the first bet, or sooner once everyone at the table has bet. In crash each player cashes out for themselves, up to 40 people can bet on one round of crash, roulette or the wheel, and blackjack has three tables of six against one dealer. The server draws every result, and only after the bets have closed. If a connection drops, the round goes on and the result waits for the player; if the server restarts, the bet goes back. "Alone" plays the same games with nobody else, and so does the casino outside the hub.
+
+A win always pays more than the bet, and the screen shows the profit apart from the bet that comes back. A skin bet pays its profit in new skins, up to ten, and the rest in coins at 10 a dollar. A profit smaller than the cheapest skin is all coins. In crash you can cash out once there is at least one coin of profit.
 
 You can also trade skins (both sides must confirm), add friends and invite them, react to openings with emoji, dance, and dap up another player.
 
@@ -284,6 +288,7 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `public/games.js`, `games2.js`, `games3.js`, `trivia.js`, `games4.js` | The minigames. `games4.js` borrows the hub's court, pitch, ball and keepers. Add new games at the end of the list, because a match shares a game's place in it |
 | `public/rules.js` | The text on each minigame's rules card |
 | `public/bets.js` | Bets on the next minigame's winner: the limits, the payout and the bet card |
+| `casino.js`, `public/casino-live.js`, `public/casino-odds.js` | The casino's shared tables on the server, the page's connection to them, and the odds that both use |
 | `public/shop.js`, `inventory.js`, `items.js` | Coins and cases, saved skins, and items for the hub |
 | `public/menu.js` | The menu, with its rides and settings tabs. The top of the file explains how to add a tab |
 | `public/music.js` | The hub's music, the volumes and the menu's Sound tab. The top of the file explains how to add a track |
