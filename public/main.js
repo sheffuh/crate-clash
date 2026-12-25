@@ -31,7 +31,7 @@ const Snd = (() => {
   const arp = (n, s, ty) => n.forEach((f, i) => tone(f, .22, ty, .8, f, i * s));
   return {
     wake, get on() { return on; }, toggle() { on = !on; try { localStorage.ccMute = on ? '0' : '1'; } catch { } if (on) wake(); return on; },
-    tick: () => tone(1500, .03, 'square', .16), jump: () => tone(300, .16, 'triangle', .6, 620), hit: () => tone(210, .28, 'sawtooth', .5, 50), out: () => tone(420, .6, 'triangle', .8, 60), dash: () => tone(180, .2, 'sawtooth', .35, 500), bump: j => tone(140 + j * 9, .16, 'square', .4, 60),
+    tone, tick: () => tone(1500, .03, 'square', .16), jump: () => tone(300, .16, 'triangle', .6, 620), hit: () => tone(210, .28, 'sawtooth', .5, 50), out: () => tone(420, .6, 'triangle', .8, 60), dash: () => tone(180, .2, 'sawtooth', .35, 500), bump: j => tone(140 + j * 9, .16, 'square', .4, 60),
     coin: v => arp(v > 1 ? [880, 1174, 1568] : [880, 1318], .055, 'square'), land: k => arp([392, 523, 659, 784, 1046].slice(0, k + 1), .07), knife: () => arp([523, 784, 1046, 1318, 1568, 2093], .09, 'square'), beep: h => tone(h ? 1046 : 523, h ? .4 : .14, 'square', .5), win: () => arp([523, 659, 784, 1046, 784, 1046, 1318], .1), lose: () => arp([392, 349, 294], .16)
   };
 })();
@@ -175,7 +175,7 @@ function hostTick() {
   if (g.ph === 'open' && T0 > landAt(n - 1) + 3) setPh('intro', { mi: g.q[g.rd] });
   else if (g.ph === 'intro' && T0 > 7) setPh('play');
   else if (g.ph === 'play' && G.S) judge(T0 - 3);
-  else if (g.ph === 'res' && T0 > 8) g.rd + 1 < g.cf.R ? setPh('open', { rd: g.rd + 1 }) : setPh('final');
+  else if (g.ph === 'res' && T0 > 8 + Finish.LEN) g.rd + 1 < g.cf.R ? setPh('open', { rd: g.rd + 1 }) : setPh('final');
   advertise(); pub();
 }
 const solo = () => !!G.g && !G.room;
@@ -183,7 +183,7 @@ const solo = () => !!G.g && !G.room;
 function skip() {
   const g = G.g; if (!solo()) return; const t = phT(), end = landAt(g.P.length - 1);
   if (g.ph === 'open') { if (t > .3 && t < end) { g.t0 = now() - end * 1000; } else if (t > end + .6) g.t0 -= 9e3; }
-  else if (g.ph === 'intro' && t > .5) g.t0 -= 9e3; else if (g.ph === 'res' && t > 1.8) g.t0 -= 9e3;
+  else if (g.ph === 'intro' && t > .5) g.t0 -= 9e3; else if (g.ph === 'res') { if (Finish.on()) g.t0 = now() - Finish.span() * 1000; else if (t > Finish.span() + .6) g.t0 -= 2e4; }
 }
 function judge(t) {
   /* a player whose device has gone quiet is played by a bot for the rest of the round */
@@ -214,7 +214,7 @@ function phaseCheck() {
   if (G.S) { let ch = 0; g.P.forEach((p, i) => { const a = G.S.A[i]; if (a && a.id !== p.id) { ch = 1; a.id = p.id; a.n = p.n; a.bot = isBot(p); a.me = p.id === G.id; a.quiet = 0; a.raw = null; a.seen = 0; } }); if (ch) G.S.me = G.S.A.find(a => a.me) || null; }
   const k = g.ph + g.n + '.' + g.ep; if (k === G.key) return; const was = G.key; G.key = k; Bits.l = [];
   if (g.ph === 'open') { G.S = null; tickN = {}; landed = {}; } if (g.ph === 'intro' || g.ph === 'play' && (!G.S || G.S.key !== g.seed + '.' + g.rd)) makeRound(); if (g.ph === 'play') { cd = 9; clearInput(); }
-  if (g.ph === 'res') { const w = g.W[g.rd]; w === G.seat ? Snd.win() : Snd.lose(); } if (g.ph === 'final') Snd.win(); if (was) say(''); ui(true);
+  if (g.ph === 'final') Snd.win(); if (was) say(''); ui(true);
 }
 
 /* ---------- input ---------- */
@@ -292,7 +292,8 @@ function drawOpen(tm) {
   const kt = Math.min(...g.P.map((_, i) => drop(g.rd, i).k === KNIFE && t > landAt(i) ? t - landAt(i) : 99)); if (kt < 99) { const z = Math.min(64, W * .11) * (1 + .6 * Math.pow(clamp(1 - kt * 3, 0, 1), 2)); txt(cx, knivesIn(g.rd) > 1 && all ? knivesIn(g.rd) + ' knives in the pot!' : 'Knife in the pot!', W / 2, Gfx.h * .93 - z * .3, z, RAR[KNIFE][1], UI.dark); }
 }
 function drawRes(tm) {
-  const g = G.g, n = g.P.length, w = g.W[g.rd] || 0, t = phT(); Gfx.cam.dim = 1; const two = rows2(n), m = spanOf(n, two), [wx, wY, wZ] = spot(w, n, two); stageCam(m); Gfx.cam.oy -= tallView() ? (two ? .2 : .05) : .3; Gfx.setCam(); set(tm, m * 1.28); if (two) riser(n); if (t < 4 && Math.random() < .3) Bits.burst(wx + Math.random() * 4 - 2, wY + 5, wZ, 3, [SUN, CORAL, '#fff', COLORS[g.P[w].c][1]], 5);
+  if (Finish.on()) return Finish.draw(tm); /* the winner's finisher comes first, then the skins and the results */
+  const g = G.g, n = g.P.length, w = g.W[g.rd] || 0, t = phT() - Finish.span(); Gfx.cam.dim = 1; const two = rows2(n), m = spanOf(n, two), [wx, wY, wZ] = spot(w, n, two); stageCam(m); Gfx.cam.oy -= tallView() ? (two ? .2 : .05) : .3; Gfx.setCam(); set(tm, m * 1.28); if (two) riser(n); if (t < 4 && Math.random() < .3) Bits.burst(wx + Math.random() * 4 - 2, wY + 5, wZ, 3, [SUN, CORAL, '#fff', COLORS[g.P[w].c][1]], 5);
   g.P.forEach((p, i) => {
     const [x, Y, Z] = spot(i, n, two); stand(p, x, Y, Z, tm, i === w ? { cheer: 1 } : { sad: 1 });
     const d = drop(g.rd, i), s = SKINS[d.s], u = clamp((t - .5 - i * Math.min(.16, .9 / n)) / .8, 0, 1), e = u * u * (3 - 2 * u), a = i / n * TAU + tm * 1.1, tx = wx + Math.cos(a) * 1.55, tz = wZ + Math.sin(a) * 1.1 + .4; drawGun3D(s[0], s[2], s[3], lerp(x, tx, e), lerp(Y + 2, wY + 2.6 + Math.sin(tm * 2 + i) * .15, e) + Math.sin(e * Math.PI) * 2, lerp(Z + 2.5, tz, e), .5, a, .1, .22);
@@ -368,16 +369,16 @@ function finalHTML() {
   <div class="acts">${G.host ? '<button class="big" data-do="again">Back to lobby</button>' : '<p class="lead">Waiting for the host.</p>'}<button class="big alt" data-do="leave">Leave</button></div>`;
 }
 function ui(force) {
-  const g = G.g, ph = g ? g.ph : 'home', sig = JSON.stringify([ph, g && ph !== 'play' && [g.n, g.P, ph === 'lobby' && g.cf], G.host, G.seat, netState, !g && rooms(), !g && [Me.c, Me.h], G.code]);
+  const g = G.g, ph = g ? g.ph : 'home', sig = JSON.stringify([ph, g && ph !== 'play' && [g.n, g.P, ph === 'lobby' && g.cf], G.host, G.seat, netState, !g && rooms(), !g && [Me.c, Me.h], G.code, Finish.on()]);
   const typing = !force && !g && /^(code|nick)$/.test((document.activeElement || {}).id) && document.body.dataset.ph === 'home'; /* a redraw would close a phone's keyboard */
   if (force || sig !== uiSig && !typing) {
     uiSig = sig; document.body.dataset.ph = ph; const p = $('panel'), act = document.activeElement, id = act && p.contains(act) && (act.id || act.dataset.set && `[data-set="${act.dataset.set}"][data-v="${act.dataset.v}"]` || act.dataset.pool && `[data-pool="${act.dataset.pool}"]` || act.dataset.col && `[data-col="${act.dataset.col}"]` || act.dataset.hat && `[data-hat="${act.dataset.hat}"]`), code = $('code') && $('code').value, top = p.scrollTop, sel = act && act.id === 'nick' && act.selectionStart;
-    p.hidden = ph === 'open' || ph === 'play'; p.innerHTML = { home: homeHTML, lobby: lobbyHTML, intro: introHTML, res: resHTML, final: finalHTML }[ph]?.() || ''; p.scrollTop = top; if (code && $('code')) $('code').value = code; if (id) { const e = id[0] === '[' ? p.querySelector(id) : $(id); if (e) { e.focus(); if (sel !== false && e.id === 'nick') e.setSelectionRange(sel, sel); } }
+    p.hidden = ph === 'open' || ph === 'play' || Finish.on(); p.innerHTML = { home: homeHTML, lobby: lobbyHTML, intro: introHTML, res: resHTML, final: finalHTML }[ph]?.() || ''; p.scrollTop = top; if (code && $('code')) $('code').value = code; if (id) { const e = id[0] === '[' ? p.querySelector(id) : $(id); if (e) { e.focus(); if (sel !== false && e.id === 'nick') e.setSelectionRange(sel, sel); } }
   }
   if (ph === 'intro') $('ibar').style.width = clamp(100 - phT() / 7 * 100, 0, 100) + '%';
   const hud = g && ph !== 'lobby' && ph !== 'final'; $('hud').hidden = !hud; $('quit').hidden = !hud;
   if (hud) { const S = G.S, live = ph === 'play' && S, t = live ? phT() - 3 : 0; $('rnd').textContent = live ? `${S.def.name}, ${g.rd + 1} of ${g.cf.R}` : `Round ${g.rd + 1} of ${g.cf.R}`; $('clock').textContent = live ? (S.def.surv ? Math.max(0, t).toFixed(0) + 's' : Math.max(0, Math.ceil(S.def.dur - Math.max(0, t))) + 's') : '';
-    const h = g.P.map((p, i) => { const a = live && S.A[i]; return `<li class="${a && a.done ? 'out' : ''} ${i === G.seat ? 'me' : ''}" style="--c:${COLORS[p.c][1]}">${face(p)}<b>${esc(p.n)}</b><span>${live ? (S.def.surv ? (a.done ? 'Out' : 'In') : S.def.fmt(a.score).replace(/ .*/, '')) : usd(ph === 'res' && phT() < 1.6 ? cash(i) - (g.W[g.rd] === i ? potOf(g.rd) : 0) : cash(i))}</span></li>`; }).join(''); $('chips').className = g.P.length > 6 ? 'many' : ''; if ($('chips').innerHTML !== h && $('chips').sig !== h) { $('chips').sig = h; $('chips').innerHTML = h; } topPx = $('hud').getBoundingClientRect().bottom + 8; document.body.style.setProperty('--top', topPx + 4 + 'px'); }
+    const h = g.P.map((p, i) => { const a = live && S.A[i]; return `<li class="${a && a.done ? 'out' : ''} ${i === G.seat ? 'me' : ''}" style="--c:${COLORS[p.c][1]}">${face(p)}<b>${esc(p.n)}</b><span>${live ? (S.def.surv ? (a.done ? 'Out' : 'In') : S.def.fmt(a.score).replace(/ .*/, '')) : usd(ph === 'res' && phT() < Finish.span() + 1.6 ? cash(i) - (g.W[g.rd] === i ? potOf(g.rd) : 0) : cash(i))}</span></li>`; }).join(''); $('chips').className = g.P.length > 6 ? 'many' : ''; if ($('chips').innerHTML !== h && $('chips').sig !== h) { $('chips').sig = h; $('chips').innerHTML = h; } topPx = $('hud').getBoundingClientRect().bottom + 8; document.body.style.setProperty('--top', topPx + 4 + 'px'); }
   const wt = linked() ? 'The host dropped out. Finding a new one...' : 'Connection lost. Reconnecting...'; if ($('wait').textContent !== wt) $('wait').textContent = wt;
   $('wait').hidden = !(G.lost && performance.now() - G.lost > 1200);
 }

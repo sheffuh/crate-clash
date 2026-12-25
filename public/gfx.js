@@ -206,8 +206,8 @@ function drawChar(x, y, z, ang, ci, hat, tm, st = {}, sc = 1) {
   const sw = Math.sin(ph) * .8 * run;
   P('rbox', -.17, .15, Math.sin(ph) * .2 * run, .24, .32, .3, 0, 0, 0, '#3a2145'); P('rbox', .17, .15, -Math.sin(ph) * .2 * run, .24, .32, .3, 0, 0, 0, '#3a2145');
   P('rbox', 0, .46 + bob, 0, .62, .46, .46, 0, 0, 0, dk);
-  const up = st.cheer || st.air ? 2.5 : 0;
-  P('rbox', -.4, .5 + bob + (up ? .16 : 0), 0, .17, .42, .2, 0, sw, -.35 - up * .9, lt); P('rbox', .4, .5 + bob + (up ? .16 : 0), 0, .17, .42, .2, 0, -sw, .35 + up * .9, lt);
+  const up = st.cheer || st.air ? 2.5 : 0, jab = st.punch || 0, jr = Math.max(0, jab), jl = st.both ? jr : Math.max(0, -jab); /* punch: 1 right arm out, -1 left; both: both arms */
+  P('rbox', -.4 + jl * .1, .5 + bob + (up ? .16 : 0), jl * .42, .17, .42 + jl * .2, .2, 0, lerp(sw, -1.5, jl), (-.35 - up * .9) * (1 - jl), lt); P('rbox', .4 - jr * .1, .5 + bob + (up ? .16 : 0), jr * .42, .17, .42 + jr * .2, .2, 0, lerp(-sw, -1.5, jr), (.35 + up * .9) * (1 - jr), lt);
   const hy = 1.08 + bob * 1.6 - (st.sad ? .1 : 0), hx = st.sad ? .3 : -.04;
   const Hd = Mat.mul(B, T(0, hy, 0, 1, 1, 1, 0, hx, 0)), Q = (m, a, b, c, d, e, f, ry, rx, rz, co, em) => D(m, Mat.mul(Hd, T(a, b, c, d, e, f, ry, rx, rz)), co, em);
   Q('rbox', 0, 0, 0, 1.02, .84, .88, 0, 0, 0, col);
