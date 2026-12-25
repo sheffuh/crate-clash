@@ -154,3 +154,10 @@ Everyone on the website shares one public hub (`Show.open` is true there), so th
 - `look` is one whole number, shared as `h`: hat, hair, clothes, accessory, glasses, cape, sneakers and backpack. It is larger than 32 bits, so read it with `Body.read` and make it with `Body.pack`, not with `>>`. Put a number from another player through `cleanLook` before drawing it
 - To add something to wear, add it to the **end** of `HAIR`, `FITS`, `EXTRAS`, `EYES`, `CAPES`, `KICKS` or `BAGS` (up to 63 each), then to a case in `public/wardrobe.js`. Looks are shared by their place in those lists, so never reorder them
 - Every different shape costs draw calls. Nine people who each wear seven different things add about 150 in a frame, so reuse the shapes that are there
+
+## Buildings (public/buildings.js)
+
+- `house(id, F, w, d, o)` puts a building on a frame `F` with its doorway at +z: walls, roof, windows, ceiling and lamps. With the id of a plot it uses the plot's own entrance sign
+- What stands inside goes into the building with `Decor` (it notices by itself) or `stand(h, ...)`. What hangs from the ceiling goes into `o.inside`, which never casts shadows
+- An inside is only drawn when it can be seen (`h.open`). `still`, `draw` and `words` of a section on that plot follow by themselves. A section on an open plot names its building: `house: 'cloud'`. Check your own `Hub.world` drawing with `Hub.unseen(x, y, z)`, and skip it when `Hub.indoors && Hub.indoors.shut`
+- Ceilings are 6.6 to 10 high. Keep doorways clear: `node test/decor.js` checks them, the camera indoors and the roofs

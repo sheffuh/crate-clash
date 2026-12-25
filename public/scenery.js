@@ -34,6 +34,6 @@
   const BALLOONS = [['#e0483c', '#f5efe0', 70, 0], ['#2a8ac0', '#f2c33c', 100, 2.4], ['#7a4ac0', '#f5efe0', 130, 4.4]];
   function balloons(t) { BALLOONS.forEach(([c, d, r, a0], i) => { const a = a0 + t * .006, x = Math.sin(a) * r, z = Math.cos(a) * r, y = 46 + i * 7 + Math.sin(t * .2 + i) * 2; if (!Hub.inView(x, z, 9, y)) return; D('ball-', T(x, y, z, 11, 13, 11, t * .02), c, .08); D('cyl-', T(x, y, z, 11.15, 1.6, 11.15, t * .02), d, .08); D('cone-', T(x, y - 6.4, z, 6.6, 5, 6.6, 0, Math.PI), c, .08); D('box', T(x, y - 10.4, z, 1.7, 1.4, 1.7), '#8a6440'); }); }
 
-  Hub.world({ draw() { if (!Gfx.ok) return; const t = clock(), was = Gfx.far; Gfx.far = true; birds(t); air(t); balloons(t); Gfx.far = was; } });
+  Hub.world({ draw() { if (!Gfx.ok || Hub.indoors && Hub.indoors.shut) return; const t = clock(), was = Gfx.far; Gfx.far = true; birds(t); if (!Hub.indoors) air(t); balloons(t); Gfx.far = was; } });
   Hub.sky = setSky;
 }

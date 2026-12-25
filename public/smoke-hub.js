@@ -39,7 +39,7 @@
     });
   }
   Hub.wear('sofa', { pose: () => ({ lift: .36, sit: 1 }) });
-  Hub.section('garden', {
+  Hub.section('garden', { house: 'cloud',
     range: 58,
     setup(p) {
       p.solid(12.5, -18.2, 20, .4, 4.2); p.solid(12.5, SHELF, 19, 1, 2.4); p.solid(...MID, 2.2, 2.2, .5); for (const x of [3.4, 21.6]) for (const z of [-5.4, 13.4]) p.solid(x, z, .3, .3, 4.6);
