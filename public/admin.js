@@ -46,7 +46,7 @@ const Admin = window.Admin = (() => {
   }
   let shape = '', whoSig = '';
   function draw(force) {
-    btn.hidden = !on; enterBtn.hidden = on; if (!dlg.open) return; const s = on ? 'panel' : 'sign'; if (force || s !== shape) {
+    btn.hidden = !on; const l = on ? 'Admin panel' : 'Admin sign in'; if (enterBtn.textContent !== l) enterBtn.textContent = l; if (!dlg.open) return; const s = on ? 'panel' : 'sign'; if (force || s !== shape) {
       if (s !== shape || !dlg.innerHTML) { whoSig = ''; dlg.innerHTML = `<header><h2 id="adh">Admin</h2><button data-ad="close">Close</button></header>` + (on ? `<label for="adwho">Player</label><select id="adwho"></select>
       <form id="adcoins"><label for="adc">Coins to give</label><input id="adc" type="number" inputmode="numeric" min="1" max="1000000" value="1000"><button class="big">Give coins</button></form>
       <form id="adskin"><label for="adfind">Skin or item to give</label><input id="adfind" autocomplete="off" placeholder="Search by name or type"><select id="ads" size="5" aria-label="Skins and items"></select><select id="adw" aria-label="Wear">${WEAR.map((w, i) => `<option value="${i}" ${i === 3 ? 'selected' : ''}>${w[0]}</option>`).join('')}</select><button class="big">Give skin</button></form>

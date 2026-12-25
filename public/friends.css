@@ -23,3 +23,5 @@ body:not([data-ph=home]):not([data-ph=lobby]):not([data-ph=final]):not([data-ph=
 #admin form{display:grid;grid-template-columns:minmax(0,1fr) auto}#admin form label{grid-column:1/-1;margin-bottom:-3px}#admin #ads,#admin #adfind{grid-column:1/-1}
 #admin select{width:100%;min-height:44px;padding:8px;font:600 16px var(--body);color:var(--text);background:var(--well);border:1px solid var(--line);border-radius:4px}#admin .big{min-height:44px;font-size:18px}
 .adacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}.adacts button{padding:4px 6px;font-size:16px}#adnote{margin:10px 0 0;font-weight:600;min-height:1.45em}.adlink{background:none;border:0;padding:0;font:500 13px var(--body);color:var(--soft);text-decoration:underline}
+/* on phones the panel opens from the friends list, to leave room in the top row */
+@media(max-aspect-ratio:95/100),(max-width:640px){#adbtn{display:none}}
