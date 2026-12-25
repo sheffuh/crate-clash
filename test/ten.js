@@ -8,7 +8,7 @@ const { open, page } = require('./run.js'); const part = process.argv[2] || '1';
   if (part === '1') { /* ten real pages */
     for (let i = 1; i < 10; i += 3) P.push(...await Promise.all([0, 1, 2].map(k => add('P' + (i + k), code)))); await ms(900);
     let s = await st(A); ok(s.n.length === 10 && !s.n.join().includes('*'), 'ten people seated: ' + s.n); ok(new Set(s.c).size === 10, 'ten different colours');
-    const Q0 = await add('Eve'); await Q0.fill('#code', code); await Q0.click('#joinf button'); await ms(3500); ok(/full/.test((await st(Q0)).msg), 'eleventh player told: ' + (await st(Q0)).msg);
+    const Q0 = await add('Eve'); await Q0.fill('#code', code); await Q0.click('#joinf button'); await ms(3500); ok(await Q0.evaluate(() => G.watch && G.seat < 0), "the eleventh watches"); await Q0.evaluate(() => leave());
     await P[4].evaluate(() => leave()); await ms(5200); await Q0.fill('#code', code); await Q0.click('#joinf button'); await ms(3000); ok((await st(Q0)).seat >= 0, 'a freed seat can be taken'); const V = Q0;
     await A.evaluate(() => { G.g.cf.pool = 1 << GAMES.findIndex(g => g.name === 'Payday'); startMatch(); }); await ms(300); await A.evaluate(() => setPh('intro', { mi: G.g.q[0] })); await ms(300); await A.evaluate(() => setPh('play')); await ms(9000);
     const all = [...P.filter(p => p !== P[4]), V]; s = await Promise.all(all.map(st)); ok(s.every(x => x.ph === 'play' && x.n.join() === s[0].n.join()), 'all ten pages in the same round');

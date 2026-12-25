@@ -17,7 +17,7 @@ There is nothing to install and no account to make. It works with a keyboard and
 
 Up to eight more people can watch a match that is running: type the room code and press **Watch**, or go to the Match hall in the hub. A watcher can take a free seat, which starts at once in the lobby and otherwise when the round ends.
 
-The host chooses 3, 5, 7 or 10 rounds, which crates and minigames to use, how good the bots are, and how many seats bots fill.
+The host chooses 1, 3, 5, 7 or 10 rounds, which crates and minigames to use, how good the bots are, and how many seats bots fill.
 
 ## Minigames
 
