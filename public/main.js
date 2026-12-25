@@ -10,9 +10,9 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)');
 /* ---------- what each seat opens (skins, crates and prices are in skins.js) ---------- */
 const hash = (...a) => { let h = 2166136261; for (const v of a) { h ^= v | 0; h = Math.imul(h, 16777619); h ^= h >>> 13; } return h >>> 0; };
 const memo = new Map();
-/* crate of a round. cf.stk: 0 rising, 1 mixed, 2 and up one crate for the whole match */
+/* crate of a round. cf.stk: 0 rising (any crate when there is one round only), 1 mixed, 2 and up one crate for the whole match */
 function crateOf(rd) {
-  const g = G.g, c = g.cf, n = CRATES.length; if (c.stk > 1) return c.stk - 2; if (!c.stk) return c.R < 2 ? n - 1 : Math.min(n - 1, Math.floor(rd / (c.R - 1) * (n - .01)));
+  const g = G.g, c = g.cf, n = CRATES.length; if (c.stk > 1) return c.stk - 2; if (!c.stk && c.R > 1) return Math.min(n - 1, Math.floor(rd / (c.R - 1) * (n - .01)));
   return shuffle([...CRATES.keys()], rng(hash(g.seed, Math.floor(rd / n), 41)))[rd % n];
 }
 function drop(rd, seat) { const g = G.g, c = crateOf(rd), n = g.P.length, k = [g.seed, rd, seat, c, g.cf.R, n].join(); if (!memo.has(k)) { if (memo.size > 4000) memo.clear(); memo.set(k, roll(rng(hash(g.seed, rd, seat, 77)), c, knifeChance(rd, g.cf.R, n))); } return memo.get(k); }
@@ -48,10 +48,12 @@ const MAXP = 10, colour = (v, d = 0) => Number.isInteger(v) && COLORS[v] ? v : d
 const Me = { n: String(store.n || '').slice(0, 14), c: colour(store.c, Math.random() * COLORS.length | 0), h: Number.isInteger(store.h) ? store.h % 7 : 1 + (Math.random() * 6 | 0) };
 const save = () => { try { localStorage.crateClash = JSON.stringify(Me); } catch { } };
 const BOTS = ['Biscuit', 'Wobble', 'Pogo', 'Turnip', 'Zippy', 'Mango', 'Pickle', 'Noodle', 'Bandit', 'Clover'];
-const G = { g: null, host: false, off: 0, id: 'solo', room: null, code: '', seat: -1, key: '', S: null, lag: [], lost: 0, hostPeer: '', down: 0, joining: 0, re: 0 };
+const G = { g: null, host: false, off: 0, id: 'solo', room: null, code: '', seat: -1, key: '', S: null, lag: [], lost: 0, hostPeer: '', down: 0, joining: 0, re: 0, watch: false, from: '' };
 /* a private-ish id for this tab that survives a reload, so a player who comes back gets their own seat */
 const myTok = (() => { let t = ''; try { t = sessionStorage.ccTok || ''; } catch { } if (!t) t = Math.random().toString(36).slice(2, 12); try { sessionStorage.ccTok = t; } catch { } return t; })();
-const keepRoom = c => { try { c ? sessionStorage.ccRoom = c : delete sessionStorage.ccRoom; } catch { } };
+const keepRoom = c => { try { c ? sessionStorage.ccRoom = c : delete sessionStorage.ccRoom; c && G.watch ? sessionStorage.ccWatch = '1' : delete sessionStorage.ccWatch; } catch { } };
+/* people who watch: `v` in their presence and no `j`, so the host never seats them */
+const MAXW = 8, watchers = () => G.room ? G.room.peers().filter(p => p.presence.v && !p.presence.j).length : 0;
 const linked = () => !G.room || !G.re && (!G.room.connected || G.room.connected());
 let Lobby = null, netState = 'wait';
 /* invite links: this page's address with #room-CODE on the end */
@@ -111,33 +113,39 @@ function onPeers() {
 function attach(r) {
   G.room = r; G.re = 0; G.lhtAt = performance.now(); G.lost = 0; for (const k in gone) delete gone[k];
   r.onPeers(() => { if (G.room === r) onPeers(); }, e => { if (G.room === r) dropped(r, e); });
-  r.presence({ n: myName(), c: Me.c, h: Me.h, u: myTok, j: 1 }).catch(() => { });
+  r.presence({ n: myName(), c: Me.c, h: Me.h, ...(G.watch ? { v: 1, j: null, u: null } : { u: myTok, j: 1, v: null }) }).catch(() => { });
 }
-async function enter(code, host, again) {
-  if (!Lobby || G.joining || G.room) return; const tk = G.joining = {}; say('Connecting to room ' + code + '...');
+async function enter(code, host, again, watch) {
+  if (!Lobby || G.joining || G.room) return; let full = false; const tk = G.joining = {}; say('Connecting to room ' + code + '...');
   try {
-    const r = await Lobby.join('clash-' + code.toLowerCase()); if (G.joining !== tk) { r.leave().catch(() => { }); return; }
-    G.code = code; G.host = false; G.g = null; G.off = 0; G.lag = []; G.hostPeer = ''; G.lht = 0; G.down = 0; attach(r);
+    const r = await Lobby.join('clash-' + code.toLowerCase(), { watch }); if (G.joining !== tk) { r.leave().catch(() => { }); return; }
+    G.code = code; G.host = false; G.g = null; G.off = 0; G.lag = []; G.hostPeer = ''; G.lht = 0; G.down = 0; G.watch = !!watch; G.eye = -1; attach(r);
     if (host) { G.host = true; G.g = freshG(); keepRoom(code); pub(true); say(''); }
     else {
       /* the host may be changing over right now, so wait longer while other people are in the room */
       for (const t = performance.now(); !G.g && G.room === r && performance.now() - t < (r.peers().some(p => !p.sameTab) ? 12000 : 3500);) { if (window.Show && Show.adopt(r, code)) return; /* the code belongs to a skin lobby */ await new Promise(f => setTimeout(f, 250)); }
-      if (G.room === r) { if (G.g) { keepRoom(code); say(''); await new Promise(f => setTimeout(f, 1500)); if (G.room === r && G.g && !G.host && roomFull()) leave('Room ' + code + ' is full. It holds ' + MAXP + ' players.'); } else leave(again ? 'Room ' + code + ' has closed.' : 'Nobody is hosting room ' + code + '. Check the code, or create a room.'); }
+      if (G.room === r) { if (G.g) { keepRoom(code); say(''); if (watch) return; await new Promise(f => setTimeout(f, 1500)); if (G.room === r && G.g && !G.host && roomFull()) { leave(); full = true; } } else leave(again ? 'Room ' + code + ' has closed.' : 'Nobody is hosting room ' + code + '. Check the code, or create a room.'); }
     }
-  } catch (e) { if (G.joining === tk) { G.room = null; say(shut(e) ? NEEDS : e && e.code === 'removed' ? 'An admin removed you from this room. Try again in ten minutes.' : 'Could not join the room. Try again in a moment.'); } }
+  } catch (e) { if (G.joining === tk) { G.room = null; if (e && e.code === 'limit_reached' && !watch) full = true; else say(e && e.code === 'limit_reached' ? 'All ' + MAXW + ' places to watch room ' + code + ' are taken.' : shut(e) ? NEEDS : e && e.code === 'removed' ? 'An admin removed you from this room. Try again in ten minutes.' : 'Could not join the room. Try again in a moment.'); } }
   finally { if (G.joining === tk) G.joining = 0; }
+  if (full && !G.room && !G.joining) { toast('Room ' + code + ' is full, so you are watching'); await enter(code, false, false, true); }
 }
+/* stop watching. Someone who came from the hub goes back there */
+function unwatch(m) { const h = G.from; leave(m); if (h && window.Show) { Show.go(h); if (m) toast(m); } }
+/* a watcher asks for a seat: at once in the lobby, otherwise when the round ends */
+const seatFree = () => { const g = G.g, wait = G.room ? G.room.peers().filter(p => p.presence.j && !g.P.some(q => q.id === p.peer)).length : 0; return g.ph === 'lobby' ? g.P.filter(p => !isBot(p)).length + wait < MAXP : g.ph !== 'final' && g.rd + (g.ph === 'open' ? 0 : 1) < g.cf.R && g.P.filter(p => isBot(p) && !p.u).length > wait; };
+function sitDown() { if (!G.watch || !G.g || !seatFree()) return; G.watch = false; G.from = ''; if (G.room.seat) G.room.seat(); keepRoom(G.code); G.room.presence({ v: null, j: 1, u: myTok }).catch(() => { }); if (G.g.ph !== 'lobby' && G.g.ph !== 'open') toast('You get a seat when this round ends'); ui(true); }
 /* the platform ended this room under us: keep the match on screen and join again, unless it is final */
 async function dropped(r, e) {
   if (!G.g || !Lobby || !e || !['upstream_error', 'limit_reached'].includes(e.code)) return leave('The connection to the room ended.');
   G.re = 1; G.down = performance.now(); G.lost = G.lost || G.down;
   for (const ms of [500, 1500, 3000, 6000, 10000]) {
     await new Promise(f => setTimeout(f, ms)); if (G.room !== r || !Lobby) return;
-    try { const q = await Lobby.join('clash-' + G.code.toLowerCase()); if (G.room !== r) { if (!G.room || G.room !== q) q.leave().catch(() => { }); return; } attach(q); if (G.host) pub(true); return; } catch (x) { if (x && x.code === 'not_permitted') break; }
+    try { const q = await Lobby.join('clash-' + G.code.toLowerCase(), { watch: G.watch }); if (G.room !== r) { if (!G.room || G.room !== q) q.leave().catch(() => { }); return; } attach(q); if (G.host) pub(true); return; } catch (x) { if (x && x.code === 'not_permitted') break; }
   }
   if (G.room === r) leave('The connection to the room ended.');
 }
-function leave(msg) { const r = G.room; keepRoom(''); lastOpen = ''; Object.assign(G, { g: null, room: null, host: false, S: null, seat: -1, code: '', off: 0, key: '', lost: 0, down: 0, joining: 0, re: 0 }); if (r) r.leave().catch(() => { }); if (Lobby) Lobby.presence({ open: null }).catch(() => { }); Gfx.cam.dim = 1; say(msg || ''); ui(true); }
+function leave(msg) { const r = G.room; keepRoom(''); lastOpen = ''; Object.assign(G, { g: null, room: null, host: false, S: null, seat: -1, code: '', off: 0, key: '', lost: 0, down: 0, joining: 0, re: 0, watch: false, from: '' }); if (r) r.leave().catch(() => { }); if (Lobby) Lobby.presence({ open: null }).catch(() => { }); Gfx.cam.dim = 1; say(msg || ''); ui(true); }
 let lastOpen = '';
 function advertise() {
   if (!Lobby || !G.host || !G.room || !G.g) return; const o = { code: G.code, n: myName(), k: G.g.P.filter(p => !isBot(p)).length, ph: G.g.ph === 'lobby' ? 0 : 1 }, s = JSON.stringify(o); if (s !== lastOpen) { lastOpen = s; Lobby.presence({ open: o }).catch(() => { }); }
@@ -146,7 +154,7 @@ async function boot() {
   setTimeout(() => { if (netState === 'wait') { netState = 'slow'; ui(); } }, 8000); addEventListener('hashchange', () => { if (!G.g) { const c = $('code'); if (c && invited()) c.value = invited(); ui(true); } });
   try { Lobby = window.claude && window.claude.use ? await window.claude.use('room') : null; } catch { Lobby = null; }
   netState = Lobby ? 'on' : 'off'; const pend = G.pend; G.pend = ''; if (pend && !G.g) { msg = ''; if (Lobby) enter(pend, false); } if (Lobby) Lobby.onPeers(() => { if (!G.g) ui(); }, () => { Lobby = null; netState = 'off'; ui(true); }); ui(true);
-  let c = ''; try { c = sessionStorage.ccRoom || ''; } catch { } if (Lobby && /^[A-Z]{4}$/.test(c) && !G.g) enter(c, false, true); /* reloaded mid-game: go back in */
+  let c = '', w = false; try { c = sessionStorage.ccRoom || ''; w = sessionStorage.ccWatch === '1'; } catch { } if (Lobby && /^[A-Z]{4}$/.test(c) && !G.g) enter(c, false, true, w); /* reloaded mid-game: go back in */
 }
 
 /* ---------- host: seats, phases, results ---------- */
@@ -161,7 +169,7 @@ function hostTick() {
     if (G.down || nap) { for (const k in gone) delete gone[k]; if (G.S) for (const a of G.S.A) if (a.seen) a.nt = t; if (!linked()) { if (t - G.down > 1200) G.lost = G.lost || t; return; } G.down = 0; G.lost = 0; G.lhtAt = t; G.backAt = t; }
     if (t - (G.backAt || -9e9) < 2000) { pub(); return; } /* let the room settle first */
   }
-  if (!G.host) { if (G.room && !G.lost && performance.now() - G.lhtAt > 6000) G.lost = performance.now(); if (G.lost && G.room) { const here = G.room.peers().filter(p => (p.presence.j || p.sameTab) && p.peer !== G.hostPeer).map(p => p.peer), line = [...g.P.map(p => p.id).filter(id => here.includes(id)), ...here.filter(id => !g.P.some(p => p.id === id)).sort()], turn = line.indexOf(G.id); if (turn >= 0 && performance.now() - G.lost > 2500 + turn * 3500) { G.host = true; G.lost = 0; for (const k in gone) delete gone[k]; g.ep++; toast('The host left, so you are hosting now'); pub(true); } } return; }
+  if (!G.host) { if (G.room && !G.lost && performance.now() - G.lhtAt > 6000) G.lost = performance.now(); if (G.watch) { if (G.lost && t - G.lost > (G.room.peers().some(p => p.presence.j) ? 45000 : 6000)) unwatch('The match has ended.'); return; } if (G.lost && G.room) { const here = G.room.peers().filter(p => (p.presence.j || p.sameTab) && p.peer !== G.hostPeer).map(p => p.peer), line = [...g.P.map(p => p.id).filter(id => here.includes(id)), ...here.filter(id => !g.P.some(p => p.id === id)).sort()], turn = line.indexOf(G.id); if (turn >= 0 && performance.now() - G.lost > 2500 + turn * 3500) { G.host = true; G.lost = 0; for (const k in gone) delete gone[k]; g.ep++; toast('The host left, so you are hosting now'); pub(true); } } return; }
   const ps = G.room ? G.room.peers().filter(p => p.presence.j || p.sameTab) : [{ peer: 'solo', presence: Me, sameTab: true }], ids = new Set(ps.map(p => p.peer));
   if (G.room && !ps.length) return;
   const dress = (p, seat) => { const q = p.sameTab ? { n: myName(), c: Me.c, h: Me.h } : p.presence; seat.n = String(q.n || 'Player').slice(0, 14); seat.h = clamp(q.h | 0, 0, 6); let c = colour(q.c); for (let k = COLORS.length; k-- && g.P.some(o => o !== seat && !isBot(o) && o.c === c);) c = (c + 1) % COLORS.length; seat.c = c; };
@@ -320,8 +328,10 @@ function drawHome(tm) {
 }
 
 /* ---------- play view ---------- */
+/* minigames that show one player's view. A watcher picks whose */
+const FOLLOW = ['safe', 'odd', 'draw', 'break'];
 function drawPlay(tm) {
-  const S = G.S, d = S.def, intro = G.g.ph === 'intro', t = intro ? -3 : phT() - 3, tv = intro ? 0 : d.surv ? Math.max(0, t) : clamp(t, 0, d.dur), W = Gfx.w, Hh = Gfx.h; S.top = topPx + 8;
+  const S = G.S; S.eye = S.me ? null : S.A[G.eye] || null; const d = S.def, intro = G.g.ph === 'intro', t = intro ? -3 : phT() - 3, tv = intro ? 0 : d.surv ? Math.max(0, t) : clamp(t, 0, d.dur), W = Gfx.w, Hh = Gfx.h; S.top = topPx + 8;
   if (d.kind === '3D') {
     d.draw(tv, S); Gfx.setCam();
     const many = S.A.length > 6; for (const a of S.A) { if (a.y < -20) continue; const run = Math.min(1, Math.hypot(a.vx, a.vz) / 5); d.actor ? d.actor(a, tm, S) : drawChar(a.x, a.y, a.z, a.ang, a.c, a.h, tm + a.i, { run: a.on || Math.abs(a.y) < .05 ? run : 0, air: a.y > .15 || a.y < -.3, roll: a.stun > 0 ? a.stun * 5 : 0 }, .92); if (!a.done && !a.me && !(many && W < 560)) label(a, a.x, a.y + 2.35, a.z, 0, many ? 11 : 14); }
@@ -331,7 +341,7 @@ function drawPlay(tm) {
   else d.draw2(cx, tv, S, W, Hh);
   if (intro) return;
   if (t < 0) txt(cx, Math.ceil(-t), W / 2, Hh * .45, 130 * (1 + (Math.ceil(-t) + t) * -.25), SUN, INK); else if (t < .7) txt(cx, 'Go!', W / 2, Hh * .45, 120, SUN, INK);
-  if (S.me && S.me.done && d.surv && G.g.ph === 'play') txt(cx, 'You are out', W / 2, Hh - 40, 28, CORAL, 1); if (!S.me) txt(cx, ['safe', 'odd', 'draw'].includes(d.id) ? 'Watching ' + S.A[0].n : 'Spectating', W / 2, d.id === 'quiz' ? S.top + 8 : Hh - 15, 16, INK, 1);
+  if (S.me && S.me.done && d.surv && G.g.ph === 'play') txt(cx, 'You are out', W / 2, Hh - 40, 28, CORAL, 1); if (!S.me && !G.watch) txt(cx, FOLLOW.includes(d.id) ? 'Watching ' + (S.eye || S.A[0]).n : 'Spectating', W / 2, d.id === 'quiz' ? S.top + 8 : Hh - 15, 16, INK, 1);
   if (touch && S.me && !S.me.done && d.kind === '3D') { const j = In.joy || [84, Hh - 96]; cx.globalAlpha = In.joy ? .75 : .45; disc(cx, j[0], j[1], 52, INK); disc(cx, j[0] + In.jx * 34, j[1] + In.jz * 34, 25, CREAM); const bx = W - 72, by = Hh - 88, wait = (d.id === 'bump' || d.wait) && S.me.cd > 0; disc(cx, bx, by, 48, INK); disc(cx, bx, by, 42, wait ? '#8b7a92' : CORAL); txt(cx, d.act, bx, by, 20, '#fff'); cx.globalAlpha = 1; }
 }
 let touch = matchMedia('(pointer:coarse)').matches; addEventListener('pointerdown', e => { touch = e.pointerType !== 'mouse'; }, true);
@@ -352,21 +362,21 @@ function homeHTML() {
   <button class="golobby" data-show="go">Central hub</button>
   <p id="msg" role="status">${esc(msg || (netState === 'wait' ? 'Connecting to online rooms...' : netState === 'slow' ? 'Still connecting. ' + NEEDS : netState === 'off' ? NEEDS : invited() ? 'You are invited to room ' + invited() + '. Pick a name, then press Join.' : ''))}</p>
   ${window.Friends ? Friends.home() : ''}
-  <label for="code">Join a friend's room</label><form id="joinf"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" value="${invited()}" placeholder="4-letter code" aria-label="Room code"><button>Join</button></form>
+  <label for="code">Join a friend's room</label><form id="joinf"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" value="${invited()}" placeholder="4-letter code" aria-label="Room code"><button>Join</button><button type="button" data-do="watch">Watch</button></form>
   ${rs.length ? `<span class="lb">Open rooms</span><ul class="rooms">${rs.map(r => `<li><span><b>${esc(r.n)}</b> ${r.k} of ${MAXP} players${r.ph ? ', in a match' : ''}</span><button data-join="${r.code}">Join ${r.code}</button></li>`).join('')}</ul>` : ''}
   ${typeof Inventory === 'undefined' ? '' : Inventory.home()}
   <p class="fine">All money and skins are pretend.</p>`;
 }
 function lobbyHTML() {
   const g = G.g, c = g.cf, d = !G.host, hum = g.P.filter(p => !isBot(p)).length; return `<h2>${G.room ? `Room <span class="code">${esc(G.code)}</span>` : 'Play vs bots'}</h2>
-  ${G.room ? `<p class="lead">${hum} of ${MAXP} players here so far.</p><button class="copy" data-do="copy">Copy invite link</button><details class="how" ${howOpen ? 'open' : ''} id="how"><summary>How friends get in</summary>${SITE ? `<p>Send them the invite link. They open it, pick a name and press Join. No account is needed.</p><p>Or they open this page and type ${esc(G.code)}. Keep your game open while they join.</p>` : `<p>1. The page's owner opens Share, picks Invite people by email and adds each friend. A public link alone lets people play bots, not join rooms.</p><p>2. Each friend accepts while signed in to a Claude account.</p><p>3. They open your invite link, or this page, and enter ${esc(G.code)}.</p>`}</details>` : ''}
+  ${G.room ? `<p class="lead">${hum} of ${MAXP} players here so far${watchers() ? `, ${watchers()} watching` : ''}.</p><button class="copy" data-do="copy">Copy invite link</button><details class="how" ${howOpen ? 'open' : ''} id="how"><summary>How friends get in</summary>${SITE ? `<p>Send them the invite link. They open it, pick a name and press Join. No account is needed.</p><p>Or they open this page and type ${esc(G.code)}. Keep your game open while they join.</p>` : `<p>1. The page's owner opens Share, picks Invite people by email and adds each friend. A public link alone lets people play bots, not join rooms.</p><p>2. Each friend accepts while signed in to a Claude account.</p><p>3. They open your invite link, or this page, and enter ${esc(G.code)}.</p>`}</details>` : ''}
   ${window.Friends ? Friends.lobby() : ''}
   <ul class="seats${g.P.length > 6 ? ' many' : ''}">${g.P.map(p => `<li>${face(p)}<b>${esc(p.n)}</b>${p.id === G.id ? '<em>you</em>' : isBot(p) ? '<em>bot</em>' : ''}</li>`).join('')}</ul>
-  <div class="row2"><div><span class="lb">Rounds</span>${opts('R', [[3, '3'], [5, '5'], [7, '7'], [10, '10']], c.R, d)}</div><div><span class="lb">Bot skill</span>${opts('sk', [[0, 'Easy'], [1, 'Fair'], [2, 'Hard']], c.sk, d)}</div></div>
+  <div class="row2"><div><span class="lb">Rounds</span>${opts('R', [[1, '1'], [3, '3'], [5, '5'], [7, '7'], [10, '10']], c.R, d)}</div><div><span class="lb">Bot skill</span>${opts('sk', [[0, 'Easy'], [1, 'Fair'], [2, 'Hard']], c.sk, d)}</div></div>
   <span class="lb">Crates</span>${opts('stk', [[0, 'Rising'], [1, 'Mixed'], ...CRATES.map((q, i) => [i + 2, q[0]])], c.stk, d)}<p class="fine">Knives are worth about $165, enough to bring anyone back into the match. They get likelier every round.</p>
   <span class="lb">Fill with bots to</span>${opts('fill', [[0, 'None'], [2, '2'], [4, '4'], [6, '6'], [8, '8'], [10, '10']], c.fill, d)}
   <details ${poolOpen ? 'open' : ''} id="pool"><summary>Minigames (${GAMES.filter((_, i) => c.pool >> i & 1).length} of ${GAMES.length})</summary><div class="pool">${GAMES.map((m, i) => `<button data-pool="${i}" aria-pressed="${!!(c.pool >> i & 1)}" ${d ? 'disabled' : ''}>${m.name}<small>${m.kind}</small></button>`).join('')}</div></details>
-  <div class="acts">${G.host ? `<button class="big" data-do="start" ${g.P.length < 2 ? 'disabled' : ''}>Start match</button>` : '<p class="lead">Waiting for the host to start.</p>'}<button class="big alt" data-do="leave">Leave</button></div><p id="msg" role="status">${esc(msg)}</p>`;
+  <div class="acts">${G.host ? `<button class="big" data-do="start" ${g.P.length < 2 ? 'disabled' : ''}>Start match</button>` : G.watch ? `<button class="big" data-do="sit" ${seatFree() ? '' : 'disabled'}>${seatFree() ? 'Take a seat' : 'All seats taken'}</button>` : '<p class="lead">Waiting for the host to start.</p>'}<button class="big alt" data-do="leave">Leave</button></div><p id="msg" role="status">${esc(msg)}</p>`;
 }
 let poolOpen = false, howOpen = false;
 /* what winning this round would do for you */
@@ -384,8 +394,13 @@ function finalHTML() {
   const g = G.g, st = standings(), w = st[0]; return `<h2>${w.i === G.seat ? 'You win the match' : esc(g.P[w.i].n) + ' wins the match'}</h2><ol class="fin">${st.map(s => { const it = []; g.W.forEach((x, rd) => { if (x === s.i) g.P.forEach((_, i) => it.push(drop(rd, i))); }); it.sort((a, b) => b.v - a.v); return `<li>${face(g.P[s.i])}<b>${esc(g.P[s.i].n)}</b><strong>${usd(s.v)}</strong><div class="inv">${it.slice(0, 8).map(d => `<span style="--c:${RAR[d.k][1]}" title="${SKINS[d.s][1]} ${usd(d.v)}"><img alt="${SKINS[d.s][1]}" src="${iconURL(d.s)}"></span>`).join('')}${it.length > 8 ? `<small>+${it.length - 8}</small>` : ''}</div></li>`; }).join('')}</ol>
   <div class="acts">${G.host ? '<button class="big" data-do="again">Back to lobby</button>' : '<p class="lead">Waiting for the host.</p>'}<button class="big alt" data-do="leave">Leave</button></div>`;
 }
+/* the row under the round and the clock: who is watching, and a watcher's own buttons */
+function watchHTML() {
+  const g = G.g, w = watchers(), S = G.S; if (!G.watch) return w ? `<span>${w} watching</span>` : ''; const view = S && !S.me && g.ph === 'play' && FOLLOW.includes(S.def.id);
+  return `<span>${view && (S.eye || S.def.id !== 'break') ? 'Watching ' + esc((S.eye || S.A[0]).n) : w > 1 ? 'Watching with ' + (w - 1) + (w > 2 ? ' others' : ' other') : 'Watching'}</span>${view ? '<button data-do="next">Next player</button>' : ''}${seatFree() ? '<button data-do="sit">Take a seat</button>' : ''}`;
+}
 function ui(force) {
-  const g = G.g, ph = g ? g.ph : 'home', sig = JSON.stringify([ph, g && ph !== 'play' && [g.n, g.P, ph === 'lobby' && g.cf], G.host, G.seat, netState, !g && rooms(), !g && [Me.c, Me.h], G.code, window.Friends && Friends.sig(), Finish.on()]);
+  const g = G.g, ph = g ? g.ph : 'home', sig = JSON.stringify([ph, g && ph !== 'play' && [g.n, g.P, ph === 'lobby' && g.cf], G.host, G.seat, G.watch, g && watchers(), netState, !g && rooms(), !g && [Me.c, Me.h], G.code, window.Friends && Friends.sig(), Finish.on()]);
   const typing = !force && !g && /^(code|nick)$/.test((document.activeElement || {}).id) && document.body.dataset.ph === 'home'; /* a redraw would close a phone's keyboard */
   if (force || sig !== uiSig && !typing) {
     uiSig = sig; document.body.dataset.ph = ph; const p = $('panel'), act = document.activeElement, id = act && p.contains(act) && (act.id || act.dataset.set && `[data-set="${act.dataset.set}"][data-v="${act.dataset.v}"]` || act.dataset.pool && `[data-pool="${act.dataset.pool}"]` || act.dataset.col && `[data-col="${act.dataset.col}"]` || act.dataset.hat && `[data-hat="${act.dataset.hat}"]`), code = $('code') && $('code').value, top = p.scrollTop, sel = act && act.id === 'nick' && act.selectionStart;
@@ -395,6 +410,7 @@ function ui(force) {
   const hud = g && ph !== 'lobby' && ph !== 'final'; $('hud').hidden = !hud; $('quit').hidden = !hud;
   if (hud) { const S = G.S, live = ph === 'play' && S, t = live ? phT() - 3 : 0; $('rnd').textContent = live ? `${S.def.name}, ${g.rd + 1} of ${g.cf.R}` : `Round ${g.rd + 1} of ${g.cf.R}`; $('clock').textContent = live ? (S.def.surv ? Math.max(0, t).toFixed(0) + 's' : Math.max(0, Math.ceil(S.def.dur - Math.max(0, t))) + 's') : '';
     const h = g.P.map((p, i) => { const a = live && S.A[i]; return `<li class="${a && a.done ? 'out' : ''} ${i === G.seat ? 'me' : ''}" style="--c:${COLORS[p.c][1]}">${face(p)}<b>${esc(p.n)}</b><span>${live ? (S.def.surv ? (a.done ? 'Out' : 'In') : S.def.fmt(a.score).replace(/ .*/, '')) : usd(ph === 'res' && phT() < Finish.span() + 1.6 ? cash(i) - (g.W[g.rd] === i ? potOf(g.rd) : 0) : cash(i))}</span></li>`; }).join(''); $('chips').className = g.P.length > 6 ? 'many' : ''; if ($('chips').innerHTML !== h && $('chips').sig !== h) { $('chips').sig = h; $('chips').innerHTML = h; } topPx = $('hud').getBoundingClientRect().bottom + 8; document.body.style.setProperty('--top', topPx + 4 + 'px'); }
+    const bar = hud ? watchHTML() : ''; if ($('watch').sig !== bar) { const f = $('watch').contains(document.activeElement) && document.activeElement.dataset.do; $('watch').sig = bar; $('watch').innerHTML = bar; $('watch').hidden = !bar; if (f) { const b = $('watch').querySelector(`[data-do="${f}"]`); if (b) b.focus(); } }
   const wt = linked() ? 'The host dropped out. Finding a new one...' : 'Connection lost. Reconnecting...'; if ($('wait').textContent !== wt) $('wait').textContent = wt;
   $('wait').hidden = !(G.lost && performance.now() - G.lost > 1200);
 }
@@ -404,8 +420,9 @@ document.addEventListener('click', e => {
   else if (d.join) enter(d.join, false); else if (d.set && G.host) { G.g.cf[d.set] = +d.v; hostTick(); pub(true); ui(); }
   else if (d.pool && G.host) { const v = G.g.cf.pool ^ 1 << +d.pool; if (v) { G.g.cf.pool = v; pub(true); ui(true); } else toast('Keep at least one minigame on'); }
   else if (d.do === 'create') { let c = ''; while (c.length < 4) c += 'BCDFGHJKLMNPQRSTVWXZ'[Math.random() * 20 | 0]; b.disabled = true; enter(c, true).then(() => ui(true)); }
-  else if (d.do === 'solo') { G.pend = ''; if (G.room || G.joining) leave(); G.id = 'solo'; G.host = true; G.g = freshG(); hostTick(); } else if (d.do === 'copy') { const u = PAGE + '#room-' + G.code, no = () => { say('Copy this link: ' + u); }; try { navigator.clipboard.writeText('Join my Crate Clash room ' + G.code + ': ' + u).then(() => toast('Invite link copied'), no); } catch { no(); } } else if (d.do === 'start') startMatch(); else if (d.do === 'ready') ready(); else if (d.do === 'again') setPh('lobby', { W: [], rd: 0 }); else if (d.do === 'leave') leave();
-  else if (b.id === 'mute') muteUI(Snd.toggle()); else if (b.id === 'quit') { if (b.dataset.sure) { delete b.dataset.sure; b.textContent = 'Leave'; leave(); } else { b.dataset.sure = 1; b.textContent = 'Really leave?'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Leave'; }, 2500); } }
+  else if (d.do === 'solo') { G.pend = ''; if (G.room || G.joining) leave(); G.id = 'solo'; G.host = true; G.g = freshG(); hostTick(); } else if (d.do === 'copy') { const u = PAGE + '#room-' + G.code, no = () => { say('Copy this link: ' + u); }; try { navigator.clipboard.writeText('Join my Crate Clash room ' + G.code + ': ' + u).then(() => toast('Invite link copied'), no); } catch { no(); } } else if (d.do === 'start') startMatch(); else if (d.do === 'ready') ready(); else if (d.do === 'again') setPh('lobby', { W: [], rd: 0 }); else if (d.do === 'leave') unwatch(); else if (d.do === 'sit') sitDown(); else if (d.do === 'next') { if (G.S) G.eye = (Math.max(0, G.eye) + 1) % G.S.A.length; b.blur(); ui(); }
+  else if (d.do === 'watch') { const c = $('code').value.trim(); if (c.length !== 4) say('Type the room code first, then press Watch.'); else if (netState === 'on') enter(c, false, false, true); else say(NEEDS); }
+  else if (b.id === 'mute') muteUI(Snd.toggle()); else if (b.id === 'quit') { if (G.watch) unwatch(); else if (b.dataset.sure) { delete b.dataset.sure; b.textContent = 'Leave'; unwatch(); } else { b.dataset.sure = 1; b.textContent = 'Really leave?'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Leave'; }, 2500); } }
   if (b.id === 'quit' || b.id === 'mute') b.blur();
 });
 const muteUI = on => { $('mute').textContent = on ? 'Sound on' : 'Sound off'; $('mute').setAttribute('aria-pressed', on); };

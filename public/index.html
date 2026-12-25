@@ -26,10 +26,11 @@
 <link rel="stylesheet" href="chess.css">
 <link rel="stylesheet" href="emotes.css">
 <link rel="stylesheet" href="friends.css">
+<link rel="stylesheet" href="play.css">
 </head>
 <body data-ph="home">
 <canvas id="gl"></canvas><canvas id="over" aria-label="Game view"></canvas>
-<div id="hud" hidden><p><span id="rnd"></span><span id="clock"></span></p><ul id="chips"></ul></div>
+<div id="hud" hidden><p><span id="rnd"></span><span id="clock"></span></p><div id="watch" hidden></div><ul id="chips"></ul></div>
 <main id="panel"><h1>Crate Clash</h1><p class="lead">Everyone opens a crate. One minigame decides who keeps the lot. Richest player at the end wins.</p><p>Loading the crates...</p></main>
 <div id="tools"><button id="bag" data-do="inv"><i aria-hidden="true"></i><span>Inventory</span><b id="bagn"></b></button><button id="tradeb" hidden><i aria-hidden="true"></i><span>Trade</span></button><button id="mute">Sound on</button><button id="quit" hidden>Leave</button></div>
 <dialog id="inv" aria-labelledby="invh"></dialog>
@@ -73,6 +74,7 @@
 <script src="pongroom.js"></script>
 <script src="chess.js"></script>
 <script src="emotes.js"></script>
+<script src="play.js"></script>
 <script src="showroom.js"></script>
 <script src="swap.js"></script>
 <script src="trade.js"></script>

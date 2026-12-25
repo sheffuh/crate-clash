@@ -20,10 +20,10 @@ const Friends = window.Friends = (() => {
   addEventListener('storage', e => { if (e.key !== 'ccFriends') return; const d = read(); if (d && d.s === my.s) { my = d; tell({ ...lists(), vis: my.vis }); draw(); } });
 
   /* ---------- connection ---------- */
-  const online = new Map(), asks = new Map(), size = {}; let ws = null, up = false, tries = 0, heard = 0, sentMe = '', sentAt = '';
+  const online = new Map(), asks = new Map(), size = {}, lives = new Map(); let ws = null, up = false, tries = 0, heard = 0, sentMe = '', sentAt = '';
   const tell = set => { if (up) ws.send(JSON.stringify({ set })); };
   const meNow = () => ({ n: myName(), c: Me.c, h: Me.h });
-  function where() { const a = {}; if (G.room && G.g && ROOM.test(G.code)) { a.m = G.code; a.ph = G.g.ph === 'lobby' ? 0 : 1; a.k = G.g.P.filter(p => !isBot(p)).length; } if (Show.on && Show.state.code) a.h = Show.state.code; return a.m || a.h ? a : 0; }
+  function where() { const a = {}; if (G.room && G.g && ROOM.test(G.code)) { a.m = G.code; a.ph = G.g.ph === 'lobby' ? 0 : 1; a.k = G.g.P.filter(p => !isBot(p)).length; if (G.watch) a.v = 1; } if (Show.on && Show.state.code) a.h = Show.state.code; return a.m || a.h ? a : 0; }
   function dial() {
     if (!SITE || !window.WebSocket) return; const s = ws = new WebSocket(`${location.protocol === 'http:' ? 'ws' : 'wss'}://${location.host}/friends`);
     s.onopen = () => { heard = performance.now(); sentMe = JSON.stringify(meNow()); sentAt = JSON.stringify(where()); s.send(JSON.stringify({ hi: my.s, ...meNow(), ...lists(), vis: my.vis, at: where() })); };
@@ -38,7 +38,7 @@ const Friends = window.Friends = (() => {
       if (v.on) { online.set(id, v); const f = friend(id); if (f) { if (!f.ok) toast(name(v.n) + ' is now your friend'); Object.assign(f, who(v), { ok: true }); keep(); } }
       else { if (!asks.has(id) && !playing()) toast(name(v.n) + ' wants to be friends'); asks.set(id, who(v)); }
     }
-    if (m.size) Object.assign(size, m.size);
+    if (m.size) Object.assign(size, m.size); if (m.live) for (const c in m.live) lives.set(c, m.live[c]);
     if ('sent' in m) { const f = friend(m.to); toast(m.sent ? 'Invite sent to ' + (f ? f.n : 'your friend') : m.wait ? 'You just invited them. Give them a moment.' : 'They are not online any more'); }
     if (m.inv && friend(m.inv.from) && ROOM.test(m.inv.code)) question('inv' + m.inv.from, { text: `${name(m.inv.n)} invites you to ${m.inv.k === 'hub' ? 'the hub' : 'their match room'}`, yes: 'Join', no: 'Not now', run: () => visit(m.inv.k, m.inv.code) });
     draw();
@@ -60,7 +60,7 @@ const Friends = window.Friends = (() => {
   const closeAll = () => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); };
   async function visit(kind, code) {
     if (netState !== 'on') return toast('Not connected to other players right now'); closeAll();
-    if (kind === 'hub') { if (Show.on && Show.state.code === code) return; leaveHub(); return Show.go(code, partyHub() === code); }
+    if (kind === 'watch') return Play.watch(code); if (kind === 'hub') { if (Show.on && Show.state.code === code) return; leaveHub(); return Show.go(code, partyHub() === code); }
     if (G.room && G.code === code) return leaveHub(); if (Show.on && Show.state.code !== pair(code)) leaveHub();
     if (G.g || G.room || G.joining) leave(); await enter(code, false); if (!G.g && Show.on && msg) toast(msg);
   }
@@ -70,7 +70,7 @@ const Friends = window.Friends = (() => {
     try { const r = await Lobby.join('clash-' + code.toLowerCase()); if (G.room || G.joining) return; await enter(code, !r.peers().some(p => !p.sameTab && (p.presence.j || p.presence.g))); } catch { return toast('Could not open the match room. Try again in a moment.'); }
     if (!G.g && msg) toast(msg); draw();
   }
-  function toHub() { const c = partyHub(); if (!c || inMatch()) return; G.room.presence({ cl: Date.now() }).catch(() => { }); Show.go(c, true); draw(); }
+  function toHub() { const c = partyHub(); if (!c || G.watch || inMatch()) return; G.room.presence({ cl: Date.now() }).catch(() => { }); Show.go(c, true); draw(); }
   async function invite(id) {
     if (!up) return toast('Not connected. Trying again.'); if (netState !== 'on') return toast('Not connected to other players right now');
     let k = 'match', code = ''; if (Show.on && Show.state.code) { k = 'hub'; code = Show.state.code; }
@@ -99,13 +99,14 @@ const Friends = window.Friends = (() => {
     for (const r of [G.room, Show.on && Show.state.room]) if (r && my.code && told.get(r) !== my.code) { told.set(r, my.code); r.presence({ fc: my.code }).catch(() => told.delete(r)); }
     if (G.room) {
       const key = inIt ? 1 : 0, first = callRoom !== G.room; if (first) { callRoom = G.room; calls = new Map(); hbSent = 0; } if (hbSent !== key) { hbSent = key; G.room.presence({ hb: key || null }).catch(() => { }); }
-      for (const p of peersIn()) { const c = p.presence.cl || 0; if (!calls.has(p.peer)) { calls.set(p.peer, first || !G.g ? c : 0); if (first || !G.g) continue; } if (calls.get(p.peer) === c) continue; calls.set(p.peer, c); if (c && G.g && G.g.ph === 'lobby' && !inIt) question('hub', { text: name(p.presence.n) + ' is going to the hub. Come along?', yes: 'Go to the hub', no: 'Stay here', room: G.room, run: () => { if (partyHub()) { closeAll(); leaveHub(); Show.go(partyHub(), true); } } }); }
+      for (const p of peersIn()) { const c = p.presence.cl || 0; if (G.watch) break; if (!calls.has(p.peer)) { calls.set(p.peer, first || !G.g ? c : 0); if (first || !G.g) continue; } if (calls.get(p.peer) === c) continue; calls.set(p.peer, c); if (c && G.g && G.g.ph === 'lobby' && !inIt) question('hub', { text: name(p.presence.n) + ' is going to the hub. Come along?', yes: 'Go to the hub', no: 'Stay here', room: G.room, run: () => { if (partyHub()) { closeAll(); leaveHub(); Show.go(partyHub(), true); } } }); }
     } else { callRoom = null; startAt = 0; }
     if (startAt) { if (!G.host || G.g.ph !== 'lobby') stopCount(); else if (now() >= startAt) beginNow(); }
-    for (const [id, q] of qs) if (t - q.t > ASK_MS || q.room && (q.room !== G.room || inIt || inMatch())) qs.delete(id);
+    for (const [id, q] of qs) if (t - q.t > ASK_MS || q.gone && q.gone() || q.room && (q.room !== G.room || inIt || inMatch())) qs.delete(id);
     if (up) {
       const m = JSON.stringify(meNow()), a = JSON.stringify(where()), set = {}; if (m !== sentMe) { sentMe = m; Object.assign(set, meNow()); } if (a !== sentAt) { sentAt = a; set.at = where(); } if ('at' in set || 'n' in set) tell(set);
       if (Show.on && Show.state.code && !G.room && t - polled > 2500) { polled = t; ws.send(JSON.stringify({ size: [pair(Show.state.code)] })); }
+      Play.poll(t);
       if (t - pinged > 15000) { pinged = t; ws.send('ping'); }
       if (t - heard > 50000 && !document.hidden) ws.close();
     }
@@ -114,10 +115,10 @@ const Friends = window.Friends = (() => {
 
   /* ---------- screens ---------- */
   const with1 = v => !!v && !!v.at && (G.room && v.at.m === G.code || Show.on && Show.state.code && v.at.h === Show.state.code);
-  const status = (f, v) => !v ? f.ok ? 'Offline' : 'Not accepted yet' : with1(v) ? 'Here with you' : !v.at ? 'Online' : v.at.m ? v.at.ph ? 'In a match' : `In a match room, ${v.at.k | 0} of ${MAXP}` : 'In the hub';
-  const joinable = v => v && v.at && !with1(v) ? v.at.m && (v.at.k | 0) < MAXP ? ['match', v.at.m] : v.at.h ? ['hub', v.at.h] : null : null;
+  const status = (f, v) => !v ? f.ok ? 'Offline' : 'Not accepted yet' : with1(v) ? 'Here with you' : !v.at ? 'Online' : v.at.m ? v.at.v ? 'Watching a match' : v.at.ph ? 'In a match' : `In a match room, ${v.at.k | 0} of ${MAXP}` : 'In the hub';
+  const joinable = v => v && v.at && !with1(v) ? v.at.m && (v.at.ph || (v.at.k | 0) >= MAXP) ? ['watch', v.at.m] : v.at.m ? ['match', v.at.m] : v.at.h ? ['hub', v.at.h] : null : null;
   const sorted = () => my.l.map(f => [f, online.get(f.id)]).sort((a, b) => !!b[1] - !!a[1] || a[0].n.localeCompare(b[0].n));
-  const joinBtn = (f, v) => { const j = joinable(v); return j && ROOM.test(j[1]) ? `<button data-fr="join" data-k="${j[0]}" data-id="${j[1]}" aria-label="Join ${esc(f.n)}">Join</button>` : ''; };
+  const joinBtn = (f, v) => { const j = joinable(v); return j && ROOM.test(j[1]) ? `<button data-fr="join" data-k="${j[0]}" data-id="${j[1]}" aria-label="${j[0] === 'watch' ? 'Watch' : 'Join'} ${esc(f.n)}">${j[0] === 'watch' ? 'Watch' : 'Join'}</button>` : ''; };
   const rowHTML = ([f, v]) => `<li class="${v ? 'on' : ''}">${face(f)}<span><b>${esc(f.n)}</b><small>${status(f, v)}</small></span>${joinBtn(f, v)}${v && !with1(v) ? `<button data-fr="invite" data-id="${f.id}" aria-label="Invite ${esc(f.n)}">Invite</button>` : ''}<button class="x" data-fr="drop" data-id="${f.id}" aria-label="Remove ${esc(f.n)}">&#215;</button></li>`;
   const personHTML = (id, w, btns) => `<li class="on">${face(w)}<span><b>${esc(w.n)}</b></span>${btns.map(([d, l]) => `<button data-fr="${d}" data-id="${id}">${l}</button>`).join('')}</li>`;
   function nearby() { const m = new Map(); for (const r of [G.room, Show.on && Show.state.room]) if (r) for (const p of r.peers()) { const c = p.presence.fc; if (!p.sameTab && CODE.test(c) && c !== my.code && !friend(c) && !asks.has(c)) m.set(c, who(p.presence)); } return m; }
@@ -141,7 +142,7 @@ const Friends = window.Friends = (() => {
   function barHTML() {
     const n = countdown(), hub = Show.on && Show.state.code; if (n) return `<p>Match starts in ${n}</p>${G.host ? '<button data-fr="start">Start now</button>' : ''}`; if (!hub || netState !== 'on' || Hub.mode) return ''; /* out of the way while someone plays or rides */
     if (G.room && G.g && pair(G.code) === hub) return `<p><span>Match room, </span>${G.g.P.filter(p => !isBot(p)).length} of ${MAXP}</p><button data-fr="back">Match lobby</button>${G.host ? '<button class="big" data-fr="start">Start match</button>' : ''}`;
-    const k = size[pair(hub)] | 0; return k ? `<p>Match room open, ${k} in it</p><button class="big" data-fr="match">Join</button>` : `<button data-fr="match" ${G.joining ? 'disabled' : ''}>Start a match together</button>`;
+    const k = size[pair(hub)] | 0; return k ? Play.running(pair(hub)) ? `<p>Match in progress</p><button class="big" data-play="watch" data-id="${pair(hub)}">Watch</button>` : `<p>Match room open, ${k} in it</p><button class="big" data-fr="match">Join</button>` : `<button data-fr="match" ${G.joining ? 'disabled' : ''}>Start a match together</button>`;
   }
   function draw() {
     const quiet = playing(), b = quiet ? '' : barHTML(); put(bar, b); bar.hidden = !b; document.body.classList.toggle('counting', !!b && !Show.on);
@@ -174,10 +175,10 @@ const Friends = window.Friends = (() => {
 
   /* ---------- parts of the menus in main.js ---------- */
   function home() { if (!SITE) return ''; const l = sorted().filter(q => q[1]).slice(0, 3); return `<div class="frhome"><button data-fr="open" class="bagrow"><b>Friends</b><small>${asks.size ? asks.size + (asks.size > 1 ? ' requests' : ' request') : online.size ? online.size + ' online' : my.l.length ? 'Nobody online' : 'Add friends'}</small></button>${l.length ? `<ul class="frl">${l.map(([f, v]) => `<li class="on">${face(f)}<span><b>${esc(f.n)}</b><small>${status(f, v)}</small></span>${joinBtn(f, v) || `<button data-fr="invite" data-id="${f.id}" aria-label="Invite ${esc(f.n)}">Invite</button>`}</li>`).join('')}</ul>` : ''}</div>`; }
-  function lobby() { if (!G.room) return ''; const h = hubbers(); return `<div class="frlobby">${SITE ? '<button data-fr="open">Invite friends</button>' : ''}<button data-fr="hub">Go to the hub</button></div>${h.length ? `<p class="fine">${h.length > 2 ? h.length + ' players are' : esc(h.join(' and ')) + (h.length > 1 ? ' are' : ' is')} in the hub. The match brings everyone back when it starts.</p>` : ''}`; }
+  function lobby() { if (!G.room || G.watch) return ''; const h = hubbers(); return `<div class="frlobby">${SITE ? '<button data-fr="open">Invite friends</button>' : ''}<button data-fr="hub">Go to the hub</button></div>${h.length ? `<p class="fine">${h.length > 2 ? h.length + ' players are' : esc(h.join(' and ')) + (h.length > 1 ? ' are' : ' is')} in the hub. The match brings everyone back when it starts.</p>` : ''}`; }
   const sig = () => G.g ? G.g.ph === 'lobby' ? hubbers().join() : '' : [asks.size, my.l.length, ...[...online].map(([id, v]) => id + JSON.stringify(v))].join();
 
   link(); dial(); setInterval(tick, 250);
-  return { home, lobby, sig, pair, visit, send: o => { if (up) ws.send(JSON.stringify(o)); }, get state() { return { my, online, asks, qs, up }; } };
+  return { home, lobby, sig, pair, visit, hubMatch, ask: question, live: l => { if (up && l.length) ws.send(JSON.stringify({ live: l.slice(0, 8) })); }, lives, send: o => { if (up) ws.send(JSON.stringify(o)); }, get state() { return { my, online, asks, qs, up }; } };
 })();
 ui(true);

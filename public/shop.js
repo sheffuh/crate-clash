@@ -49,7 +49,7 @@ const Shop = (() => {
   function watch() {
     const g = G.g; if (!g || G.seat < 0) return;
     if (g.ph === 'res' && g.W[g.rd] === G.seat) { const l = g.P.map((_, i) => drop(g.rd, i)); count(g.seed + '.' + g.rd, { round: 1, cash: potOf(g.rd), rare: l.filter(d => d.k >= 3).length, knife: l.filter(d => d.k === KNIFE).length }); }
-    if (g.ph === 'final') { const n = g.P.length, won = standings()[0].i === G.seat ? 1 : 0; count(g.seed + '.end', { match: 1, win: won, big: n >= 6 ? 1 : 0, full: n >= 10 ? won : 0, friend: g.P.filter(p => !isBot(p)).length > 1 ? 1 : 0 }); }
+    if (g.ph === 'final' && g.cf.R > 2) { /* a single minigame is not a match */ const n = g.P.length, won = standings()[0].i === G.seat ? 1 : 0; count(g.seed + '.end', { match: 1, win: won, big: n >= 6 ? 1 : 0, full: n >= 10 ? won : 0, friend: g.P.filter(p => !isBot(p)).length > 1 ? 1 : 0 }); }
   }
   { const f = phaseCheck; let k = ''; phaseCheck = function () { f(); if (G.key !== k) { k = G.key; if (G.g && box.open) close(); try { watch(); } catch (e) { console.error(e); } } }; }
 

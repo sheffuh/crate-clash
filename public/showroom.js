@@ -46,7 +46,7 @@ const Show = window.Show = (() => {
   /* main.js calls this while joining a code: true when that room turns out to be a lobby */
   function adopt(r, c) {
     if (!r.peers().some(p => !p.sameTab && p.presence.w)) return false;
-    G.room = null; G.joining = 0; G.code = ''; r.presence({ j: null, u: null }).catch(() => { }); begin(); attach(r, c); return true;
+    G.room = null; G.joining = 0; G.code = ''; r.presence({ j: null, u: null, v: null }).catch(() => { }); begin(); attach(r, c); return true;
   }
   function attach(r, c) {
     room = r; code = c; sent = ''; r.onPeers(() => { if (room === r) peers(); }, () => { if (room === r) lost(r); }); peers(true);
@@ -166,7 +166,7 @@ const Show = window.Show = (() => {
   }
   /* the map: walk there, or jump straight to a part of the hub */
   function map() {
-    if (Hub._.live.sheet && Hub._.live.sheet.map) return Hub.sheet(null); const spot = p => p.id === 'poker' ? pos(40, -44) : pos(p.x, p.z), pos = (x, z) => `left:${50 + clamp(x / Hub.INNER, -1.04, 1.04) * 46}%;top:${50 + clamp(z / Hub.INNER, -1.04, 1.04) * 46}%`;
+    if (Hub._.live.sheet && Hub._.live.sheet.map) return Hub.sheet(null); const spot = p => p.id === 'poker' ? pos(40, -44) : p.id === 'play' ? pos(-40, 44) : pos(p.x, p.z), pos = (x, z) => `left:${50 + clamp(x / Hub.INNER, -1.04, 1.04) * 46}%;top:${50 + clamp(z / Hub.INNER, -1.04, 1.04) * 46}%`;
     Hub.sheet('Map', () => `<p class="fine">Choose a place to go straight there.</p><div class="hubmap"><i class="road"></i><button data-hub="" style="${pos(0, 0)}">Plaza</button>${Object.values(Hub.plots).filter(p => !p.booth && p.id !== 'stage' && Math.abs(p.x) < Hub.INNER).map(p => `<button data-hub="${p.id}" style="${spot(p)};--c:${p.colour}">${esc(p.name)}</button>`).join('')}${[...people.values()].map(a => `<b style="${pos(a.x, a.z)};background:${COLORS[a.c][1]}" title="${esc(a.n)}"></b>`).join('')}<b class="you" style="${pos(me.x, me.z)}" title="You"></b></div>
     <div class="hubjump">${Object.values(Hub.plots).filter(p => p.booth).map(p => `<button data-hub="${p.id}">${esc(p.name)}</button>`).join('')}<button data-hub="*">Your stand</button></div><h3>Outside the wall</h3><div class="hubjump">${Object.entries(Hub.spots).map(([id, s]) => `<button data-hub="${id}">${esc(s[0])}</button>`).join('')}${Object.values(Hub.plots).filter(p => Math.abs(p.x) > Hub.INNER).map(p => `<button data-hub="${p.id}">${esc(p.name)}</button>`).join('')}</div>${touch ? '' : '<p class="fine">WASD to walk, Shift to run, drag to look, Space to jump, E to use, F to show off your skin.</p>'}${people.size ? `<h3>Go to a friend</h3><div class="hubjump">${[...people.values()].map(a => `<button data-hub="@${esc(a.id)}">${esc(a.n)}</button>`).join('')}</div>` : ''}`,
       id => { Hub.sheet(null); if (id === '*') { Hub.release(); sit(slot < 0 ? 0 : slot); } else if (id[0] === '@') { const a = people.get(id.slice(1)); if (a) { Hub.release(); me.x = a.x + 1.5; me.z = a.z + 1.5; me.y = 0; me.vx = me.vz = 0; } } else Hub.go(id); push(true); }); Hub._.live.sheet.map = 1;
