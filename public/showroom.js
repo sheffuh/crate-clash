@@ -56,7 +56,7 @@ const Show = window.Show = (() => {
     for (const ms of [500, 1500, 4000, 8000]) { await new Promise(f => setTimeout(f, ms)); if (room !== r || !on) return; try { const q = await Lobby.join('clash-' + code.toLowerCase()); if (room !== r || !on) { q.leave().catch(() => { }); return; } attach(q, code); return; } catch { } }
     room = null; code = ''; keep(''); people.clear(); toast('The connection to the lobby ended. Only you are here.'); draw(true);
   }
-  function out(m) { if (!on) return; const r = room; Hub._.quit(); Gfx.cam.fog = Gfx.cam.range = Gfx.cam.sh = null; on = false; room = null; code = ''; joining = 0; open = false; keep(''); people.clear(); drop0(); if (r) r.leave().catch(() => { }); Bits.l = []; $('wait').hidden = true; root.hidden = true; say(m || ''); ui(true); }
+  function out(m) { if (!on) return; const r = room; Hub._.quit(); Gfx.cam.fog = Gfx.cam.range = Gfx.cam.sh = Gfx.cam.sky = null; view.at = null; on = false; room = null; code = ''; joining = 0; open = false; keep(''); people.clear(); drop0(); if (r) r.leave().catch(() => { }); Bits.l = []; $('wait').hidden = true; root.hidden = true; say(m || ''); ui(true); }
   const free = () => STANDS.findIndex((_, i) => ![...people.values()].some(p => p.s === i));
 
   /* ---------- everyone else ---------- */
@@ -107,11 +107,15 @@ const Show = window.Show = (() => {
   /* ---------- drawing ---------- */
   const gun = (d, x, y, z, s, ry, em) => Hub.item(SKINS[d.s], x, y, z, s, ry, em);
   const seen = b => Hub.inView(b.x, b.z, 4), front = b => (Gfx.cam.eye[0] - b.x) * b.s + (Gfx.cam.eye[2] - b.z) * b.c > .5;
+  /* dusk, unless something else has set a sky: see cam.sky in gfx.js */
+  const DUSK = { zen: [.1, .16, .36], hor: [.5, .43, .56], glow: [1, .6, .36], light: [1.06, .8, .6], amb: 1, stars: .6, night: .85 };
   function aim() {
-    const mode = Hub.mode; Object.assign(Gfx.cam, { need: 2.6, base: .92, ox: 0, oy: 0, top: '#26344e', bot: '#56607a', rays: 0, dim: 1, sun: [.35, .8, .3], sh: [me.x, me.z] }); if (mode && mode.aim) { mode.aim(me, view); Gfx.setCam(); return; }
-    let dist = tallView() ? 7.4 : 6.6; const s = Math.sin(view.yaw), q = Math.cos(view.yaw), c = Math.cos(view.pitch), u = Math.sin(view.pitch), head = [me.x, me.y + 1.7, me.z], eye = d => [me.x - s * c * d, me.y + 1.7 + u * d, me.z - q * c * d];
+    const mode = Hub.mode; Object.assign(Gfx.cam, { need: 2.6, base: .92, ox: 0, oy: 0, top: '#26344e', bot: '#56607a', rays: 0, dim: 1, sun: [.5, .7, .34], sh: [me.x, me.z], sky: Gfx.cam.sky || DUSK }); if (mode && mode.aim) { mode.aim(me, view); Gfx.setCam(); return; }
+    /* the camera trails a little behind, more so up and down, and moves back at a run. It takes the same time at any frame rate */
+    const f = view.at, fast = clamp((Math.hypot(me.vx, me.vz) - SPEED) / (FAST - SPEED || 1), 0, 1); if (!f || Math.hypot(f[0] - me.x, f[2] - me.z) > 3 || Math.abs(f[1] - me.y) > 3) view.at = [me.x, me.y, me.z]; else { const k = Gfx.ease(.3), j = Gfx.ease(me.on ? .2 : .12); f[0] += (me.x - f[0]) * k; f[1] += (me.y - f[1]) * j; f[2] += (me.z - f[2]) * k; }
+    view.wide = lerp(view.wide || 0, fast, Gfx.ease(.05)); const [X, Y, Z] = view.at; let dist = (tallView() ? 7.4 : 6.6) + view.wide * .7; const s = Math.sin(view.yaw), q = Math.cos(view.yaw), c = Math.cos(view.pitch), u = Math.sin(view.pitch), head = [X, Y + 1.7, Z], eye = d => [X - s * c * d, Y + 1.7 + u * d, Z - q * c * d];
     /* come closer when a wall is in the way */
-    const k = Math.max(1.2, Hub.sight(head, eye(dist)) * dist); view.dist = k < view.dist ? k : lerp(view.dist || k, k, .08); dist = view.dist; Object.assign(Gfx.cam, { eye: eye(dist), at: [me.x + s * 1.5, me.y + 1.7, me.z + q * 1.5] }); Gfx.setCam();
+    const k = Math.max(1.2, Hub.sight(head, eye(dist)) * dist); view.dist = k < view.dist ? k : lerp(view.dist || k, k, Gfx.ease(.08)); dist = view.dist; Object.assign(Gfx.cam, { eye: eye(dist), at: [X + s * 1.5, Y + 1.7, Z + q * 1.5], base: .92 + view.wide * .06 }); Gfx.setCam();
   }
   function stand1(b, a, tm) {
     if (!seen(b) || !Hub.near(b.x, b.z, 90)) return; const D = Gfx.draw, P = (m, x, y, z, w, h, d, col, em) => { const [X, Z] = at(b, x, z); D(m, T(X, y, Z, w, h, d, b.rot), col, em); }, tint = a ? COLORS[a.c][1] : '#3a3e45';

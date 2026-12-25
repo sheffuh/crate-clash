@@ -445,9 +445,10 @@ function step() { const t = performance.now(), dt = Math.min(1.5, (t - last) / 1
 function frame(ms) {
   requestAnimationFrame(frame); const dt = step(); try { if (ms - uiT > 90) { uiT = ms; ui(); if (warm < SKINS.length && Armory.ready) icon(warm++); } render(ms); } catch (e) { console.error(e); }
   if (dt > .2 || document.hidden) { slow = .016; quick = 0; return; } /* a gap from switching tabs is not a slow frame */
-  slow = lerp(slow, dt, .03); quick = slow < .018 ? quick + dt : 0;
-  if (slow > .034 && scale > .55 && ms > 4000) { scale *= .85; slow = .016; quick = 0; drops++; size(); render(ms); }
-  else if (scale < 1 && quick > 8 && drops < 4) { scale = Math.min(1, scale / .85); quick = 0; size(); render(ms); }
+  /* keep it smooth: first a simpler look (LEVELS in gfx.js), then fewer pixels. When there is time to spare the other way round, but not back and forth for ever */
+  slow = lerp(slow, dt, .03); quick = slow < .0185 ? quick + dt : 0; if (ms < 4000) return; const other = () => { slow = .016; quick = 0; size(); render(ms); };
+  if (slow > .024 && Gfx.shift(-1)) { drops++; other(); } else if (slow > .034 && scale > .55) { scale *= .85; drops++; other(); }
+  else if (quick > 8 && drops < 4) { quick = 0; if (scale < 1) { scale = Math.min(1, scale / .85); other(); } else if (drops < 2 && Gfx.shift(1)) other(); }
 }
 setInterval(() => { if (performance.now() - last > 400 && !(document.hidden && solo())) step(); }, 250);
 /* a match against bots waits for you while the tab is in the background */
