@@ -1,7 +1,7 @@
 /* the skin lobby with several people: joining by code and link, seeing each other's skins, showing off, leaving, reloading, a full lobby */
 const { open, page } = require('./run.js'); let bad = 0; const ok = (c, l) => { console.log(c ? 'ok  ' : 'FAIL', l); if (!c) bad++; }, dir = process.env.SHOTS;
 /* fixed skins in place of what this browser has won */
-const stock = seed => { const l = SKINS.map((s, i) => ({ id: s[0] + '/' + s[1], s: i, k: Math.min(4, i / 5 | 0), w: i % 4, v: 10 + (i * 37 + seed * 91) % 700, t: i, m: 1 })).filter((_, i) => (i + seed) % 2).sort((a, b) => b.v - a.v); if (typeof Inv === 'undefined') window.Inv = { items: () => l }; else Inv.items = () => l; };
+const stock = seed => { const l = SKINS.map((s, i) => ({ id: 'x' + i, key: s[0] + '/' + s[1], s: i, k: Math.min(4, i / 5 | 0), w: i % 4, v: 10 + (i * 37 + seed * 91) % 700, t: i, m: 1 })).filter((_, i) => (i + seed) % 2).sort((a, b) => b.v - a.v); if (typeof Inventory === 'undefined') window.Inventory = { all: () => l }; else Inventory.all = () => l; };
 (async () => {
   const { b, c } = await open({ w: 900, h: 560 }), P = [], names = ['Ann', 'Bo', 'Cy'];
   const st = p => p.evaluate(() => ({ on: Show.on, code: Show.state.code, slot: Show.state.slot, n: Show.state.people.size, them: [...Show.state.people.values()].map(a => [a.n, a.s, a.dk.length, a.fx, a.hd && a.hd.key, Math.round(a.x * 10) / 10, Math.round(a.z * 10) / 10]) }));

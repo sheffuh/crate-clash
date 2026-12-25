@@ -18,8 +18,8 @@ const Show = window.Show = (() => {
   const pack = d => d ? [d.key, d.k, d.w, d.v] : 0;
   let picks = null; try { picks = JSON.parse(localStorage.ccStand || 'null'); } catch { } if (!Array.isArray(picks)) picks = null; /* ids chosen for the stand; null means the most valuable ones */
   function readBag() {
-    let l = []; try { l = typeof Inv !== 'undefined' ? Inv.items() : []; } catch (e) { console.error(e); }
-    bag = l.map(d => { const q = item([d.id, d.k, d.w, d.v]); return q && Object.assign(q, { id: String(d.uid || [d.id, d.t, d.v]) }); }).filter(Boolean).sort((a, b) => b.v - a.v);
+    let l = []; try { l = typeof Inventory !== 'undefined' ? Inventory.all() : []; } catch (e) { console.error(e); }
+    bag = l.map(d => { const q = item([d.key, d.k, d.w, d.v]); return q && Object.assign(q, { id: String(d.id) }); }).filter(Boolean).sort((a, b) => b.v - a.v);
   }
   function shown() { const l = picks && bag.filter(d => picks.includes(d.id)); return (l && l.length ? l : bag).slice(0, ON_STAND); }
   function togglePick(id) {
