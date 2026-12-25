@@ -98,7 +98,7 @@ Strangers meet there, so there is no text chat, and the worst words are kept out
 | Poker room | Three Texas hold'em tables for up to six. Play for coins, skins or fun, against friends or bots. The last player with chips wins. Between friends, everyone stakes skins and the winner takes them all |
 | 1v1 arena | First-person duels, first to 5 rounds, against a friend or a bot |
 | Practice range | Try your guns on targets |
-| Basketball court | Arcade games from 1v1 to 5v5, with bots in the empty places |
+| Basketball court | Arcade games from 1v1 to 5v5, with bots in the empty places. Walk up during a game to take over from a bot. The game keeps going |
 | Street soccer | Arcade soccer in an outdoor cage, from 1v1 to 5v5, with bots in the empty places and a keeper on each side. The ball bounces off the walls. Tricks, passes off the wall, steals and goals fill your team's heat, and full heat turns the next hard shot into a power shot that counts double |
 | Game lounge | Beer pong, with skin bets if both players want, and chess |
 | Garage and ride park | Choose a ride and take it over the ramps |
