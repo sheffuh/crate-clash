@@ -13,3 +13,5 @@
 @media(max-width:640px){.showtop p{font-size:17px;padding:4px 10px}.showtop button{font-size:15px;padding:4px 10px}.showacts{right:10px;bottom:14px}.showacts button{font-size:17px;padding:6px 12px}#showbag{top:114px}}
 /* the lobby has its own list of skins, with buttons to hold one and put it on the stand */
 [data-ph=show] #bag{display:none}
+.golobby small{font:600 15px var(--body);color:var(--go2);margin-left:8px}.goprivate{width:100%;min-height:40px;margin-top:6px;background:none;border:0;color:var(--soft);font-size:16px}
+.showtop p .open{color:var(--go2)}

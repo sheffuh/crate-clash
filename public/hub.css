@@ -24,6 +24,6 @@
 .petlist [aria-pressed=true] { outline: 2px solid var(--c); }
 .showkeys{pointer-events:none}
 /* on phones the title sits beside the round buttons, and its own buttons go in the row below */
-@media(max-width:960px){.showtop{max-width:calc(100% - 20px);pointer-events:none}.showtop button{pointer-events:auto}.showtop p{font-size:0;gap:8px}.showtop p .code{font-size:17px}.showtop p>span:last-child{font-size:13px;white-space:nowrap}.showtop::before{content:"";order:1;flex-basis:100%;height:0}.showtop button{order:2}}
+@media(max-width:960px){.showtop{max-width:calc(100% - 20px);pointer-events:none}.showtop button{pointer-events:auto}.showtop p{font-size:0;gap:8px}.showtop p .code,.showtop p .open{font-size:17px}.showtop p>span:last-child{font-size:13px;white-space:nowrap}.showtop::before{content:"";order:1;flex-basis:100%;height:0}.showtop button{order:2}}
 @media(min-width:961px){.showtop{max-width:calc(100% - 370px);pointer-events:none}.showtop p,.showtop button{pointer-events:auto}}
 @media(max-width:960px){body #partybar{top:112px}.hubsheet{top:112px}}

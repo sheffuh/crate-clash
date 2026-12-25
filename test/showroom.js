@@ -9,7 +9,7 @@ const stock = seed => { const l = SKINS.map((s, i) => ({ id: 'x' + i, key: s[0] 
   const st = p => p.evaluate(() => ({ on: Show.on, code: Show.state.code, slot: Show.state.slot, n: Show.state.people.size, them: [...Show.state.people.values()].map(a => [a.n, a.s, a.dk.length, a.fx, a.hd && a.hd.key, Math.round(a.x * 10) / 10, Math.round(a.z * 10) / 10]) }));
   for (const [i, n] of names.entries()) { const q = await page(c, n); await q.evaluate(stock, i); await q.fill('#nick', n); P.push(q); }
   const [A, B, C] = P, ms = t => A.waitForTimeout(t);
-  await A.click('[data-show=go]'); await A.waitForFunction(() => Show.state.code); const code = (await st(A)).code; ok(/^[A-Z]{4}$/.test(code), 'lobby opened ' + code);
+  await A.click('[data-show=private]'); await A.waitForFunction(() => Show.state.code); const code = (await st(A)).code; ok(/^[A-Z]{4}$/.test(code), 'lobby opened ' + code);
   if (part === '1') {
   await B.fill('#code', code); await B.click('#joinf button'); await B.waitForFunction(() => Show.on); await C.evaluate(c => { location.hash = 'room-' + c; }, code); await ms(300); await C.click('#joinf button'); await C.waitForFunction(() => Show.on); await ms(1200);
   let s = await Promise.all(P.map(st)); ok(s.every(x => x.n === 2) && new Set(s.map(x => x.slot)).size === 3, 'three people, three stands'); ok(s.every(x => x.them.every(t => t[2] === 7 && t[4])), "everyone sees the others' skins");

@@ -96,7 +96,7 @@ const Hub = window.Hub = (() => {
   function pack(o) { for (const k in mine) o['x' + k] = mine[k]; for (const k of gone) o['x' + k] = null; }
   function unpack(a, q, id) {
     const first = !a.sh; a.id = id; a.sh = {}; for (const k in q) if (k[0] === 'x' && k.length > 1) a.sh[k.slice(1)] = q[k];
-    const l = Array.isArray(a.sh.ev) ? a.sh.ev.slice(0, 12) : []; for (const e of l) { if (!Array.isArray(e) || !(e[0] > (a.evs || 0))) continue; a.evs = +e[0]; if (!first) for (const f of ears[e[1]] || []) try { f(e[2], a); } catch (x) { console.error(x); } }
+    const l = Array.isArray(a.sh.ev) ? a.sh.ev.slice(0, 12) : []; for (const e of l) { if (!Array.isArray(e) || !(e[0] > (a.evs || 0))) continue; a.evs = +e[0]; if (first || a.hid) continue; const t = performance.now(); if (t - (a.evT || 0) > 5000) { a.evT = t; a.evN = 0; } if (++a.evN > 14) continue; /* nobody can flood the others with these */ for (const f of ears[e[1]] || []) try { f(e[2], a); } catch (x) { console.error(x); } }
   }
 
   /* ---------- using things, and taking over ---------- */

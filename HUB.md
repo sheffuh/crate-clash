@@ -93,6 +93,16 @@ Clocks differ between players, so send "started, 3 seconds long", not a time of 
   that key. An optional `step(a, value, dt)` runs every frame for each of them, after they moved, for things that follow. `pose` can return `hide`, `lift`, `run`, `air`, `cheer`, `tilt`, `roll`, `empty` (no skin in hand)
 - `Hub.model('skateboard', (row, x, y, z, size, turn, glow) => { })` draws SKINS of a type that is not a gun, on stands, in hands and in openings
 
+### The public hub
+
+Everyone on the website shares one public hub (`Show.open` is true there), so think of a crowd of strangers:
+
+- `Hub.people` and `Hub.peers` hold only the 24 closest people. What you share reaches people further away less often, up to 1.5 seconds late
+- People who play something together must always see each other. Add your key, with an `x` in front, to `TOGETHER` in `open-hub.js`
+- Only ten people have a stand. `a.s` is -1 there
+- `a.hid` is set on people the player has hidden: do not draw them or show their name
+- Do not interrupt everyone with a question or a message. Ask only people close by, and not often
+
 ## Coins and skins
 
 `Shop.coins`, `Shop.earn(n)`, `Shop.spend(n)` (false if there are not enough), `Shop.buyCase(crate)`, and `Inventory.all()`, `.add(...)`, `.remove(id)`.

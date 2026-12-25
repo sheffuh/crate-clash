@@ -116,7 +116,7 @@ function attach(r) {
   r.presence({ n: myName(), c: Me.c, h: Me.h, ...(G.watch ? { v: 1, j: null, u: null } : { u: myTok, j: 1, v: null }) }).catch(() => { });
 }
 async function enter(code, host, again, watch) {
-  if (!Lobby || G.joining || G.room) return; let full = false; const tk = G.joining = {}; say('Connecting to room ' + code + '...');
+  if (code.toUpperCase() === window.OPEN_HUB && window.Show) return Show.go(window.OPEN_HUB); if (!Lobby || G.joining || G.room) return; let full = false; const tk = G.joining = {}; say('Connecting to room ' + code + '...');
   try {
     const r = await Lobby.join('clash-' + code.toLowerCase(), { watch }); if (G.joining !== tk) { r.leave().catch(() => { }); return; }
     G.code = code; G.host = false; G.g = null; G.off = 0; G.lag = []; G.hostPeer = ''; G.lht = 0; G.down = 0; G.watch = !!watch; G.eye = -1; attach(r);
@@ -359,7 +359,7 @@ function homeHTML() {
   <div class="row2"><div><span class="lb">Colour</span><div class="sw">${COLORS.map(([n, c], i) => `<button data-col="${i}" aria-label="${n}" aria-pressed="${i === Me.c}" style="--c:${c}"></button>`).join('')}</div></div>
   <div><span class="lb">Hat</span><div class="hat"><button data-hat="-1" aria-label="Previous hat">&#8249;</button><b>${HATS[Me.h]}</b><button data-hat="1" aria-label="Next hat">&#8250;</button></div></div></div>
   <div class="acts"><button class="big" data-do="create" ${netState === 'on' ? '' : 'disabled'}>Create a room</button><button class="big alt" data-do="solo">Play vs bots</button></div>
-  <button class="golobby" data-show="go">Central hub</button>
+  <button class="golobby" data-show="go">${SITE ? 'Enter the hub' : 'Central hub'}${window.Friends && Friends.crowd ? ` <small>${Friends.crowd.toLocaleString('en-US')} inside</small>` : ''}</button>${SITE ? '<button class="goprivate" data-show="private">Private hub with a code</button>' : ''}
   <p id="msg" role="status">${esc(msg || (netState === 'wait' ? 'Connecting to online rooms...' : netState === 'slow' ? 'Still connecting. ' + NEEDS : netState === 'off' ? NEEDS : invited() ? 'You are invited to room ' + invited() + '. Pick a name, then press Join.' : ''))}</p>
   ${window.Friends ? Friends.home() : ''}
   <label for="code">Join a friend's room</label><form id="joinf"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" value="${invited()}" placeholder="4-letter code" aria-label="Room code"><button>Join</button><button type="button" data-do="watch">Watch</button></form>
