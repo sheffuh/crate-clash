@@ -193,7 +193,9 @@ const Show = window.Show = (() => {
   /* reloaded in a lobby: go back in once the rooms are ready */
   let back = ''; try { back = sessionStorage.ccShow || ''; } catch { }
   if (/^[A-Z]{4}$/.test(back)) { const t = setInterval(() => { if (netState === 'wait') return; clearInterval(t); if (netState === 'on' && !G.g && !G.joining && !on) go(back); }, 100); setTimeout(() => clearInterval(t), 8000); }
-  return { onLeave: Hub.onLeave, adopt, go, paint, ui: draw, leave: out, get on() { return on; }, get state() { return { code, room, slot, me, people, bag }; } };
+  /* skins came or went while the lobby was open, as in a trade */
+  function refresh() { if (!on) return; readBag(); me.dk = shown(); if (!me.hd || !bag.some(d => d.id === me.hd.id)) held = me.hd = me.hd ? shown()[0] || null : null; push(true); draw(true); }
+  return { onLeave: Hub.onLeave, adopt, go, paint, refresh, ui: draw, leave: out, get on() { return on; }, get state() { return { room, code, slot, me, people, bag }; } };
 })();
 
 /* while the lobby is open it draws and handles the screen in place of the menus */
