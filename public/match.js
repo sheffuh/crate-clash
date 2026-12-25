@@ -39,7 +39,7 @@ const Match = (() => {
     if (!Array.isArray(l)) return []; return l.slice(0, 20).map(q => { if (!Array.isArray(q)) return null; const s = SKINS.find(k => k[0] + '/' + k[1] === q[0]); if (!s) return null; const k = Number.isInteger(s[6]) ? s[6] : clamp(q[1] | 0, 0, RAR.length - 1), top = BASE[k] ? BASE[k][1] * 1.51 : 1e4; return [q[0], k, clamp(q[2] | 0, 0, WEAR.length - 1), Math.round(clamp(+q[3] || 0, 0, top) * 100) / 100]; }).filter(Boolean);
   }
   function tidy(tb, tables) {
-    if (!tb || typeof tb !== 'object' || !tables[tb.t] || (tb.s !== 0 && tb.s !== 1)) return null; const str = v => String(v || '').slice(0, 24);
+    if (!tb || typeof tb !== 'object' || !Number.isInteger(tb.t) || !tables[tb.t] || (tb.s !== 0 && tb.s !== 1)) return null; const str = v => String(v || '').slice(0, 24);
     return { t: tb.t, s: tb.s, nc: str(tb.nc), w: clean(tb.w), ok: str(tb.ok), g: str(tb.g), l: Array.isArray(tb.l) ? tb.l : [], b: clamp(tb.b | 0, 0, 3), dr: tb.dr | 0 };
   }
 
@@ -104,7 +104,7 @@ const Match = (() => {
     function again() { if (!me || !game || !game.end) return; const b = me.b; reset(); send(); look(); if (b && !other()) bot(b); }
 
     /* ---------- playing ---------- */
-    function move(e) { if (!playing() || leaving || !me.b && !env.connected() || game.turn !== me.s || !game.add(e)) return false; me.dr = 0; botAt = performance.now() + (game.k.pause || 700); if (game.end) finish(); send(); return true; }
+    function move(e) { if (!playing() || leaving || !me.b && !env.connected() || game.turn !== me.s && e !== 'R' + me.s || !game.add(e)) return false; me.dr = 0; botAt = performance.now() + (game.k.pause || 700); if (game.end) finish(); send(); return true; }
     function offerDraw() { if (!playing() || me.b) return; me.dr = game.l.length + 1; send(); tick(); }
     const drawOffered = () => { const o = other(), n = game ? game.l.length + 1 : 0; return { mine: playing() && me.dr === n, theirs: playing() && !!o && o.tb.g === me.g && o.tb.dr === n }; };
     function finish() {
