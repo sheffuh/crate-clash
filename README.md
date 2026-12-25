@@ -99,6 +99,7 @@ Strangers meet there, so there is no text chat, and the worst words are kept out
 | 1v1 arena | First-person duels, first to 5 rounds, against a friend or a bot |
 | Practice range | Try your guns on targets |
 | Basketball court | Arcade games from 1v1 to 5v5, with bots in the empty places |
+| Street soccer | Arcade soccer in an outdoor cage, from 1v1 to 5v5, with bots in the empty places and a keeper on each side. The ball bounces off the walls. Tricks, passes off the wall, steals and goals fill your team's heat, and full heat turns the next hard shot into a power shot that counts double |
 | Game lounge | Beer pong, with skin bets if both players want, and chess |
 | Garage and ride park | Choose a ride and take it over the ramps |
 | Race track | West of the hub: 3 laps for up to 10 drivers. Bots fill the grid to 5, and people without a ride get a loaner. All rides are equally fast there. Winning pays no coins |
@@ -118,7 +119,7 @@ The **Menu** button is in the top row of every screen, and the O key opens it in
 
 - **Rides** lists every ride you own. Pick one to equip it. If you are already riding in the hub, you switch to it on the spot.
 - **Character** changes how you look, with everything you own to wear.
-- **Settings** has separate mouse and touch sensitivity for looking around, aiming, and aiming down sights, from 0.20x to 3.00x. You can also invert looking up and down, and turn the sound on or off.
+- **Settings** has separate mouse and touch sensitivity for looking around, aiming, and aiming down sights, from 0.20x to 3.00x. You can also invert looking up and down, and turn the sound on or off. **Graphics** is Auto, High, Medium or Low. Auto lowers the level when the game runs slowly, and raises it again.
 
 ### Hub controls
 
@@ -206,7 +207,7 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `public/props.js`, `public/scenery.js` | Trees, flowers, streetlights, cars and signs; the hub's sky, birds and balloons |
 | `public/buildings.js` | The buildings: walls, roofs, doorways, lamps and what makes each inside its own |
 | `public/decor.js` | Walls, hedges, framed skins, posters, murals and the pictures on the signs. `node test/decor.js` checks that nothing blocks the way |
-| `public/casino.js`, `poker.js`, `race.js`, `brooklyn.js`, `play.js`, `hoops.js`, `pong.js`, `chess.js`, `arena.js` | The places in the hub |
+| `public/casino.js`, `poker.js`, `race.js`, `brooklyn.js`, `play.js`, `hoops.js`, `soccer.js`, `pong.js`, `chess.js`, `arena.js` | The places in the hub |
 
 The order of the script tags in `public/index.html` matters. To add something to the hub, read [HUB.md](HUB.md). Never rename a skin or item, because saved inventories find them by name.
 

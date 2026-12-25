@@ -14,6 +14,7 @@ Code at the top of your file runs when the page loads. `Hub.me`, `Hub.view` and 
 | `casino` | north | 52 x 46 | crash, roulette, blackjack, wheel |
 | `poker` | beside the casino | 24 x 30 | poker |
 | `court` | north east | 46 x 46 | basketball |
+| `soccer` | south west, between the 1v1 arena and the lounge | 21 x 33 | street soccer. Keep it open to the sky: its camera looks in from above the south side |
 | `range` | east | 46 x 52 | practice range |
 | `park` | south east | 50 x 50 | ramps, open ground to ride on |
 | `garage` | south | 52 x 46 | boards, cars, bikes, mounts, dragons |
