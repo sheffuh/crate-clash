@@ -65,6 +65,7 @@ Coins buy cases outside matches. Everyone starts with 400, and you earn more by:
 
 - selling skins, at 10 coins for each dollar of value
 - finishing challenges: three new ones each day, plus eight that can be done once
+- finding the five easter eggs hidden in the hub and Mini Brooklyn: 250 coins each, and 1,500 more for all five
 - playing the daily trivia, five questions for 500 coins
 
 Besides the weapon crates and the Knife case, the shop sells 23 cases of other things:
@@ -106,6 +107,8 @@ Strangers meet there, so there is no text chat, and the worst words are kept out
 | Mini Brooklyn | A road around the outside of the hub to drive: brownstones, shops under the elevated train, the bridge, a park with a pond, and a seaside with a wheel to ride. Cars and people go about on their own, and cars wait if you stand in front of them |
 | Garden | Pets, and the Cloud Lounge in its own building |
 | Skin gallery | Framed skins, for looking only |
+
+**Easter eggs:** five things are hidden in the hub and in Mini Brooklyn, and none of them is on the map. Walk up to one and look closer to collect it. Each player finds their own, and each pays once. The **Challenges** tab of the case shop has a clue for every one and shows what you have found.
 
 You can also trade skins (both sides must confirm), add friends and invite them, react to openings with emoji, dance, and dap up another player.
 
@@ -223,6 +226,7 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `public/hub.js`, `public/showroom.js` | The hub's map, and walking around in it |
 | `public/props.js`, `public/scenery.js` | Trees, flowers, streetlights, cars and signs; the hub's sky, birds and balloons |
 | `public/buildings.js` | The buildings: walls, roofs, doorways, lamps and what makes each inside its own |
+| `public/eggs.js` | The hidden easter eggs, their clues and rewards. It gives away where they are |
 | `public/decor.js` | Walls, hedges, framed skins, posters, murals and the pictures on the signs. `node test/decor.js` checks that nothing blocks the way |
 | `public/casino.js`, `poker.js`, `race.js`, `brooklyn.js`, `play.js`, `hoops.js`, `soccer.js`, `pong.js`, `chess.js`, `arena.js` | The places in the hub |
 
