@@ -8,13 +8,13 @@ const Wardrobe = (() => {
   for (const [id, name] of GROUPS) Items.group({ id, name, use: 'Wear', off: 'Take off' });
   /* on a plain figure, for cases, pictures and live openings */
   const head = (B, look, tm) => drawHead(B, DUMMY, look, tm, {});
+  /* the clothes on their own, on a body without a head, so they are easy to see */
   function figure(B, look, tm) {
-    const { HIP, HEAD, leg, arm } = Body, U = Body.draw(B, { Up: T(0, HIP, 0), legs: [leg(1, 0, HIP, 0, .15, 0, .04), leg(-1, 0, HIP, 0, -.15, 0, -.02)], arms: [arm(1, .42, -.06, .1), arm(-1, -.42, -.06, .1)], wind: .15 }, DUMMY, look, tm);
-    head(Mat.mul(U, T(0, HEAD, 0)), look, tm);
+    const { HIP, leg, arm } = Body; Body.draw(B, { Up: T(0, HIP, 0), legs: [leg(1, 0, HIP, 0, .15, 0, .04), leg(-1, 0, HIP, 0, -.15, 0, -.02)], arms: [arm(1, .42, -.06, .1), arm(-1, -.42, -.06, .1)], wind: .15 }, DUMMY, look, tm);
   }
-  Items.type('hair', { group: 'hair', view: { r: .92, y: .95, turn: -.75 }, draw: (P, d, tm, st, B) => head(Mat.mul(B, T(0, .95, 0, 1.25)), Body.pack(0, d.h, 0, 0), tm) });
-  Items.type('outfit', { group: 'outfit', view: { r: 1.02, y: .96, turn: -.5 }, draw: (P, d, tm, st, B) => figure(B, Body.pack(0, 0, d.f, 0), tm) });
-  Items.type('extra', { group: 'extra', view: { r: .92, y: 1.05, turn: -.6 }, draw(P, d, tm, st, B) { const w = Body.EXTRAS[d.x]; if (w.h) head(Mat.mul(B, T(0, .95, 0, 1.25)), Body.pack(0, 0, 0, d.x), tm); else figure(Mat.mul(B, T(0, 0, 0, 1.02, 1.02, 1.02, st.photo ? /wings|blades/.test(w.t[0][0]) ? 2.6 : 0 : 0)), Body.pack(0, 0, 0, d.x), tm); } });
+  Items.type('hair', { group: 'hair', view: { r: 1.35, y: 1.02, turn: .4 }, draw: (P, d, tm, st, B) => head(Mat.mul(B, T(0, .95, 0, 1.25)), Body.pack(0, d.h, 0, 0), tm) });
+  Items.type('outfit', { group: 'outfit', view: { r: 1, y: .62, turn: .3 }, draw: (P, d, tm, st, B) => figure(B, Body.pack(0, 0, d.f, 0), tm) });
+  Items.type('extra', { group: 'extra', view: { r: 1.15, y: 1.02, turn: .3 }, draw(P, d, tm, st, B) { const w = Body.EXTRAS[d.x]; if (w.h) head(Mat.mul(B, T(0, .95, 0, 1.25)), Body.pack(0, 0, 0, d.x), tm); else figure(Mat.mul(B, T(0, .2, 0, 1.25, 1.25, 1.25, /wings|blades/.test(w.t[0][0]) ? 2.6 : 0)), Body.pack(0, 0, 0, d.x), tm); } });
 
   const add = (id, name, mul, look, blurb, items) => Items.addCase({ id, name, group: 'outfit', mul, look, blurb, items });
   add('shonen', 'Shonen Heroes', .8, ['#c85a1c', '#ffe08a', 2, '#24408c'], 'Big hair, training clothes and a hero to grow into.', [
@@ -57,7 +57,7 @@ const Wardrobe = (() => {
     ${GROUPS.map(row).join('')}<p class="fine">Hair, clothes and accessories come from the cases below. Everyone sees what you wear, in the hub and in matches.</p><div class="wearcases">${Items.cases.filter(c => c.group === 'outfit').map(c => `<button data-menu="case:${c.id}">${Shop.pic(c.id)}<b>${esc(c.name)}</b><small>${Shop.price[c.id].toLocaleString('en-US')} coins</small></button>`).join('')}</div>`;
   }
   /* a photo of me as I look now */
-  const portrait = () => { const k = 'me:' + Me.c + ':' + Me.h, url = Items.photo(k, .98, .96, () => drawChar(0, 0, 0, .55, Me.c, Me.h, .6)); return url ? `<img class="wearpic" alt="Your character" src="${url}">` : ''; };
+  const portrait = () => { const k = 'me:' + Me.c + ':' + Me.h, url = Items.photo(k, 1.5, 1.08, () => drawChar(0, 0, 0, .55, Me.c, Me.h, .6)); return url ? `<img class="wearpic" alt="Your character" src="${url}">` : ''; };
   function click(id) {
     const i = id.indexOf(':'), a = id.slice(0, i), b = id.slice(i + 1); if (a === 'case') { $('menu').close(); if (G.g) return toast('Leave the match first to open cases'); return Shop.show(b); } if (a === 'col') Me.c = colour(+b); else if (a === 'hat') Me.h = cleanLook(Me.h - (Me.h & 7) + +b); else return Items.use(a, b || null);
     if (Hub.me) Hub.me.c = Me.c; changed();
