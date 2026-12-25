@@ -10,7 +10,7 @@ const Trade = window.Trade = (() => {
   /* trading is for the lobbies and the end of a match, never while something is being played */
   const free = () => Show.on || !!G.room && !!G.g && (G.g.ph === 'lobby' || G.g.ph === 'final');
   const live = () => cur && /ask|offer|hold/.test(cur.ph), mate = d => d.ps.filter((_, i) => i !== d.me), names = d => mate(d).map(p => p.n).join(', ').replace(/, ([^,]*)$/, ' and $1');
-  const WHY = { busy: 'They are busy right now. Try again in a moment.', away: 'They are not connected right now.', self: 'That is you, in another tab of this browser.', offline: 'Not connected yet. Try again in a moment.', declined: 'said no', left: 'left before it was finished', late: 'It took too long, so it was called off.', cancelled: 'It was called off.', missing: 'One of the skins was no longer there, so nothing moved.', room: 'An inventory is too full, so nothing moved.', restart: 'The server restarted, so nothing moved.' };
+  const WHY = { busy: 'They are busy right now. Try again in a moment.', away: 'They are not connected right now.', calm: 'You asked them just now. Give them a moment.', self: 'That is you, in another tab of this browser.', offline: 'Not connected yet. Try again in a moment.', declined: 'said no', left: 'left before it was finished', late: 'It took too long, so it was called off.', cancelled: 'It was called off.', missing: 'One of the skins was no longer there, so nothing moved.', room: 'An inventory is too full, so nothing moved.', restart: 'The server restarted, so nothing moved.' };
   const whyText = d => d.why === 'declined' ? `${names(d)} said no${d.ps.length > 2 ? ', or one of them did' : ''}.` : d.why === 'left' ? 'Someone left before it was finished, so nothing moved.' : WHY[d.why] || 'Nothing moved.';
 
   /* ---------- screens ---------- */
@@ -53,7 +53,7 @@ const Trade = window.Trade = (() => {
   const unask = () => { asked = null; bar.hidden = true; };
 
   function change(d, was) {
-    if (d.ph === 'ask' && !d.ps[d.me].in) { if (!was) { if (asked || live() || !free()) Swap.answer(d.d, false, 'busy'); else banner(d); } return; }
+    if (d.ph === 'ask' && !d.ps[d.me].in) { if (!was) { if (asked || live() || !free() || Show.hides && Show.hides(d.ps[0].id)) Swap.answer(d.d, false, 'busy'); else banner(d); } return; }
     if (asked && asked.d === d.d && d.ph !== 'ask') unask();
     if (d.ph === 'ask' || d.ph === 'offer' || d.ph === 'hold') {
       if (!free() && d.ph !== 'hold') return Swap.cancel(d.d);

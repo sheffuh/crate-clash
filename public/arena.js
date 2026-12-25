@@ -210,11 +210,14 @@ const Arena = window.Arena = (() => {
   })();
 
   /* ---------- the room ---------- */
+  /* a room holds 14 people, so the public hub has several, filled one after another */
+  const roomsOf = c => c === window.OPEN_HUB ? [...Array(12)].map((_, i) => 'duel-open' + (i || '')) : ['duel-' + c.toLowerCase()];
+  async function into(c) { let e; for (const n of roomsOf(c)) try { return await Lobby.join(n); } catch (x) { e = x; if (!x || x.code !== 'limit_reached') break; } throw e; }
   async function join(c) {
-    const tk = token = {}; try { const r = await Lobby.join('duel-' + c.toLowerCase()); if (token !== tk || !on) { r.leave().catch(() => { }); return; } attach(r); } catch { if (token === tk && on) { toast('Could not reach the others. You can still use the range and fight bots.'); draw(true); } }
+    const tk = token = {}; try { const r = await into(c); if (token !== tk || !on) { r.leave().catch(() => { }); return; } attach(r); } catch { if (token === tk && on) { toast('Could not reach the others. You can still use the range and fight bots.'); draw(true); } }
   }
   function attach(r) { room = r; sent = ''; r.onPeers(() => { if (room === r) peers(); }, () => { if (room === r) lost(r); }); peers(); push(true); draw(true); }
-  async function lost(r) { for (const ms of [500, 1500, 4000, 8000]) { await new Promise(f => setTimeout(f, ms)); if (room !== r || !on) return; try { const q = await Lobby.join('duel-' + code.toLowerCase()); if (room !== r || !on) { q.leave().catch(() => { }); return; } attach(q); return; } catch { } } room = null; people.clear(); if (md === 'wait') md = 'range'; toast('The connection ended. Only you are here.'); draw(true); }
+  async function lost(r) { for (const ms of [500, 1500, 4000, 8000]) { await new Promise(f => setTimeout(f, ms)); if (room !== r || !on) return; try { const q = await into(code); if (room !== r || !on) { q.leave().catch(() => { }); return; } attach(q); return; } catch { } } room = null; people.clear(); if (md === 'wait') md = 'range'; toast('The connection ended. Only you are here.'); draw(true); }
   function peers() {
     const here = new Set(), num = v => Number.isFinite(+v) ? +v : 0;
     for (const p of room.peers()) {

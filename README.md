@@ -64,7 +64,14 @@ Besides the weapon crates, the shop sells 12 cases of things to use in the hub:
 
 ## The hub
 
-The hub is a large 3D world where up to ten people walk around, show off skins and play together. Players in a match lobby can go there without typing a code, and the match brings them back when it starts.
+The hub is a large 3D world where people walk around, show off skins and play together. Press **Enter the hub**: there is one public hub for everyone on the website, with no code and no limit on players. The link https://crate-clash.onrender.com/#hub leads straight into it. Players in a match lobby can go there too, and the match brings them back when it starts.
+
+- You see the 24 people closest to you, and the map shows everyone (up to 200). People further away move less smoothly, which keeps the server fast.
+- The ten stands on the plaza go to whoever came first. The next one free goes to someone who is waiting, and people with skins go before people without.
+- **Start a match together** opens a match room that people near you can join. A match still holds ten players.
+- **Private hub with a code** opens a separate hub for up to ten friends.
+
+Strangers meet there, so there is no text chat, and the worst words are kept out of names. Open **Friends** to hide someone near you: you no longer see them or get their trade requests. Someone who said no to a trade can't be asked again by the same person for 45 seconds. An admin can remove anyone from the hub for ten minutes.
 
 | Place | What you can do |
 |---|---|
@@ -151,6 +158,7 @@ Then open http://localhost:3000. To try multiplayer by yourself, open the invite
 `render.yaml` describes the site for [Render](https://render.com)'s free plan: it installs with `npm ci --omit=dev`, starts with `node server.js` and checks `/healthz`.
 
 - Run only one copy of the server, because rooms are kept in its memory.
+- In a test with simulated players and a tenth of a processor, like the free plan, the public hub ran well with 100 people and got about a second behind with 150. With 100 people it sent about 0.16 GB an hour, and the free plan includes 5 GB a month. When it gets busy, updates slow down and nobody is turned away. Run `node test/open-hub.js crowd` to measure it.
 - A free Render site goes to sleep after 15 minutes without visitors, so the first visit can take about a minute.
 - A restart disconnects everyone for a moment. Their pages reconnect by themselves.
 
@@ -161,6 +169,7 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | File | What it does |
 |---|---|
 | `server.js` | Serves the game and passes messages between the people in a room |
+| `open-hub.js`, `names.js` | The public hub, which tells each player only about the people nearby, and the check on names |
 | `friends-server.js`, `swap.js`, `admin-server.js` | Who is online, trades and skin bets, admin powers |
 | `public/main.js` | Matches, rooms, lobby and results |
 | `public/gfx.js`, `public/armory.js` | The renderer (light, sky, shadows, lamps, wind and the quality levels), and the gun and crate models |
