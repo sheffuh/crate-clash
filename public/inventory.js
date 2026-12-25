@@ -90,6 +90,8 @@ const Inventory = (() => {
   const all = () => fresh().l.map(i => ({ ...i, s: find(i.key) })).sort((a, b) => b.v - a.v);
   /* saves one skin { key, k, w, v } and returns it with its id, or null if it could not be saved */
   function add(q, src = 'shop') { const o = fresh(), i = { id: uid(), key: q.key, k: q.k, w: q.w, v: q.v, t: Date.now(), src }; if (!fine(i)) return null; if (write({ l: trim([...o.l, i]), d: o.d })) return { ...i }; write(o); return null; }
+  /* several at once in one write, so that either all of them are saved or none. Returns them with their ids, or null */
+  function addAll(l, src = 'shop') { const o = fresh(), t = Date.now(), add = l.map(q => ({ id: uid(), key: q.key, k: q.k, w: q.w, v: q.v, t, src })); if (!add.every(fine)) return null; if (write({ l: trim([...o.l, ...add]), d: o.d })) return add.map(i => ({ ...i })); write(o); return null; }
   /* returns the removed skin, or null if it is already gone */
   function remove(id) { const o = fresh(), i = o.l.find(q => q.id === id); if (!i) return null; if (write({ l: o.l.filter(q => q !== i), d: o.d })) return { ...i }; write(o); return null; }
   /* ---------- for swap.js: skins put aside for a trade or a wager. Each step is one save, so a page closed halfway leaves either all of it or none ---------- */
@@ -106,6 +108,6 @@ const Inventory = (() => {
   const holds = () => fresh().h, closed = () => fresh().x.filter(x => Date.now() - x.t < 4 * 864e5);
   /* puts back a skin that remove() returned, with the same id and in its old place, so it stays on its owner's stand. Null if it could not be saved */
   function restore(q) { const { s, ...i } = q, o = fresh(); if (!fine(i)) return null; if (o.l.some(x => x.id === i.id)) return { ...i }; const n = o.l.findIndex(x => x.t > i.t), l = [...o.l]; l.splice(n < 0 ? l.length : n, 0, i); if (write({ l: trim(l), d: o.d })) return { ...i }; write(o); return null; }
-  return { home, open, all, add, remove, restore, hold: setAside, settle, holds, closed, face: faceHTML, count: () => fresh().l.length, CAP };
+  return { home, open, all, add, addAll, remove, restore, hold: setAside, settle, holds, closed, face: faceHTML, count: () => fresh().l.length, CAP };
 })();
 ui(true); /* the home screen was first drawn before this file loaded */

@@ -67,6 +67,8 @@ Coins buy cases outside matches. Everyone starts with 400, and you earn more by:
 - finishing challenges: three new ones each day, plus eight that can be done once
 - playing the daily trivia, five questions for 500 coins
 
+You can open up to five of the same case at once, in the shop or live in the hub. Each one costs the full price and has its own odds. Turn on **Fast opening** to cut the spin from about six seconds to about one. It changes nothing about the odds.
+
 Besides the weapon crates and the Knife case, the shop sells 23 cases of other things:
 
 - **Rides:** Skateboard, Bavarian (sports cars), JDM, Motorcycle, Dragon rider and Fantasy mount
