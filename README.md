@@ -107,13 +107,13 @@ Strangers meet there, so there is no text chat, and the worst words are kept out
 | Garden | Pets, and the Cloud Lounge in its own building |
 | Skin gallery | Framed skins, for looking only |
 
-You can also trade skins (both sides must confirm), add friends and invite them, react to openings with emoji, dance, and dap up another player.
-
-**Finding your way:** the map (M, or a tap on the small round map) has a marker for every area, for the hub alone or with Brooklyn around it. Pick a place or a friend and choose **Guide me there** or **Go there now**. While you are guided, yellow arrows on the ground and a line on the maps show the way by road, and the compass at the top of the screen shows the direction and the metres left. The compass also carries a marker for every area around you. All of it works on foot and on a ride, in the hub and in Brooklyn.
-
 In the casino, everybody in the same hub plays the same round and sees each other's bets and results. The round starts 15 seconds after the first bet, or sooner once everyone at the table has bet. In crash each player cashes out for themselves, up to 40 people can bet on one round of crash, roulette or the wheel, and blackjack has three tables of six against one dealer. The server draws every result, and only after the bets have closed. If a connection drops, the round goes on and the result waits for the player; if the server restarts, the bet goes back. "Alone" plays the same games with nobody else, and so does the casino outside the hub.
 
 A win always pays more than the bet, and the screen shows the profit apart from the bet that comes back. A skin bet pays its profit in new skins, up to ten, and the rest in coins at 10 a dollar. A profit smaller than the cheapest skin is all coins. In crash you can cash out once there is at least one coin of profit.
+
+You can also trade skins (both sides must confirm), add friends and invite them, react to openings with emoji, dance, and dap up another player.
+
+**Finding your way:** the map (M, or a tap on the small round map) has a marker for every area, for the hub alone or with Brooklyn around it. Pick a place or a friend and choose **Guide me there** or **Go there now**. While you are guided, yellow arrows on the ground and a line on the maps show the way by road, and the compass at the top of the screen shows the direction and the metres left. The compass also carries a marker for every area around you. All of it works on foot and on a ride, in the hub and in Brooklyn.
 
 The hub has its own day of 14 minutes, from noon through sunset to night, and everybody sees the same sky. At night the streetlights and windows come on. A coloured beam stands over the entrance of every section, neon signs with pictures carry the names, and signposts on the plaza point the way. The areas are inside buildings, each with its own look: a red and gold casino with chandeliers, a green poker club, a brick and neon game lounge, a steel garage, a match hall with a cube of screens, lobbies for the practice range and the 1v1 arena, a purple Cloud Lounge, and a gallery of framed skins. You can walk or ride in through the wide doorways, and land on the roofs. The race track, basketball court, ride park, street soccer court and the pets' garden are outdoors, with walls, half walls and hedges round some of them. The arcade machines are only for show.
 
@@ -204,6 +204,7 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `public/skins.js` | Skins, crates, prices and odds |
 | `public/games.js`, `games2.js`, `games3.js`, `trivia.js` | The minigames |
 | `public/rules.js` | The text on each minigame's rules card |
+| `casino.js`, `public/casino-live.js`, `public/casino-odds.js` | The casino's shared tables on the server, the page's connection to them, and the odds that both use |
 | `public/shop.js`, `inventory.js`, `items.js` | Coins and cases, saved skins, and items for the hub |
 | `public/menu.js` | The menu, with its rides and settings tabs. The top of the file explains how to add a tab |
 | `public/nav.js`, `public/nav.css` | The map, the small map, the compass and the way to a place |
@@ -211,7 +212,6 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `public/props.js`, `public/scenery.js` | Trees, flowers, streetlights, cars and signs; the hub's sky, birds and balloons |
 | `public/buildings.js` | The buildings: walls, roofs, doorways, lamps and what makes each inside its own |
 | `public/decor.js` | Walls, hedges, framed skins, posters, murals and the pictures on the signs. `node test/decor.js` checks that nothing blocks the way |
-| `casino.js`, `public/casino-live.js`, `public/casino-odds.js` | The casino's shared tables on the server, the page's connection to them, and the odds that both use |
 | `public/casino.js`, `poker.js`, `race.js`, `brooklyn.js`, `play.js`, `hoops.js`, `soccer.js`, `pong.js`, `chess.js`, `arena.js` | The places in the hub |
 
 The order of the script tags in `public/index.html` matters. To add something to the hub, read [HUB.md](HUB.md). Never rename a skin or item, because saved inventories find them by name.
