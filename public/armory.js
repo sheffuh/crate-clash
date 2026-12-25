@@ -140,6 +140,30 @@ const Armory = (() => {
       k.poly(POLY, [[-.06, .12], [-.06, .45, .04], [-.4, .42, .1], [-.75, .2, .15], [-.98, -.12, .05], [-.8, -.26, .05], [-.62, -.04, .06], [-.42, .02, .08], [-.3, .13, .06]], .15, .045); for (const [x, y] of [[-.2, .28], [-.48, .2], [-.76, -.04]]) k.pin(STEEL, x, y, .035, .165);
       for (let i = 0; i < 20; i++) { const a = i / 20 * TAU, b = (i + 1) / 20 * TAU, c = [-.97, -.32]; k.poly(STEEL, [[c[0] + Math.cos(a) * .1, c[1] + Math.sin(a) * .1], [c[0] + Math.cos(a) * .19, c[1] + Math.sin(a) * .19], [c[0] + Math.cos(b) * .19, c[1] + Math.sin(b) * .19], [c[0] + Math.cos(b) * .1, c[1] + Math.sin(b) * .1]], .09, .001); }
     })
+    ,
+    revolver: K(k => {
+      k.poly(PAINT, [[-.5, .02, .03], [.42, .02, .03], [.46, .12], [.46, .46, .03], [-.42, .47, .06], [-.56, .34, .08]], .16, .03); k.poly(PAINT, [[.42, .2], [1.3, .2, .03], [1.32, .3], [1.32, .44, .03], [.42, .46]], .15, .045); k.box(PAINT, .86, .475, 0, .84, .035, .07, .01);
+      k.poly(BLUED, [[.42, .1, .02], [1.1, .1, .05], [1.12, .2], [.42, .22]], .12, .035); k.bar(HOLE, 1.31, 1.33, .055, .33); k.lathe(STEEL, [[-.2, 0], [-.2, .15], [-.17, .175], [.3, .175], [.36, .15], [.36, 0]], .27, 0, 24);
+      for (let i = 0; i < 6; i++) { const a = (i + .5) / 6 * TAU; k.bar(HOLE, .02, .365, .036, .27 + Math.cos(a) * .16, Math.sin(a) * .16); k.bar(BRASS, -.215, -.19, .04, .27 + Math.cos(a) * .1, Math.sin(a) * .1); }
+      k.poly(WOOD, [[-.48, .16, .04], [-.24, .06, .04], [-.28, -.14, .08], [-.4, -.56, .06], [-.76, -.5, .08], [-.68, -.22, .12], [-.6, .04, .08]], .19, .055); k.pin(BRASS, -.46, -.14, .04, .2); k.guard(-.26, .16, .03, .25); k.poly(STEEL, [[-.52, .36], [-.44, .4], [-.5, .56, .02], [-.66, .6, .02], [-.6, .52, .03]], .07, .012);
+      k.poly(BLUED, [[1.14, .48], [1.28, .48], [1.26, .58, .02], [1.22, .58, .02]], .04, .008); k.box(BLUED, -.34, .49, 0, .1, .06, .11, .01); for (const [x, y] of [[.36, .08], [-.4, .3], [-.3, .1]]) k.pin(STEEL, x, y, .02, .17);
+    }),
+    /* flipped open: blade forward, the two handle halves apart behind it */
+    butterfly: K(k => {
+      k.poly(PAINT, [[-.1, .02], [1.0, .0, .2], [1.3, .1, .15], [1.55, .29], [1.05, .25, .1], [-.1, .25]], .065, .055, 0, .028); k.poly(HOLE, [[.08, .17], [.92, .17, .02], [.92, .2, .02], [.08, .2]], .068, .003); k.box(STEEL, -.14, .135, 0, .12, .25, .09, .015);
+      for (const [y, a] of [[.23, -.13], [.04, .13]]) { const P = p => rot(p, a, -.16, y); k.poly(STEEL, P([[.05, -.07, .05], [.05, .07, .05], [-.2, .085], [-1.1, .075, .05], [-1.16, 0, .04], [-1.1, -.075, .05], [-.2, -.085]]), .13, .03); for (let i = 0; i < 6; i++) k.poly(HOLE, P([[-.2 - i * .15, -.036, .03], [-.09 - i * .15, -.036, .03], [-.09 - i * .15, .036, .03], [-.2 - i * .15, .036, .03]]), .134, .004); k.pin(BRASS, -.16, y, .035, .15); const e = P([[-1.08, 0]])[0]; k.pin(BRASS, e[0], e[1], .024, .145); }
+      k.box(STEEL, -1.33, .4, 0, .05, .16, .05, .01, .1);
+    }),
+    bowie: K(k => {
+      k.poly(PAINT, [[-.1, -.08], [.95, -.1, .3], [1.45, .02, .2], [1.78, .3], [1.5, .2, .15], [1.22, .22, .06], [1.12, .3, .04], [-.1, .3]], .08, .08, 0, .034); k.poly(STEEL, [[-.02, .27], [1.08, .27], [1.08, .3], [-.02, .3]], .084, .004); k.poly(HOLE, [[.05, .17], [.95, .17, .02], [.95, .21, .02], [.05, .21]], .083, .003);
+      k.poly(BRASS, [[-.21, -.24, .05], [-.1, -.26, .05], [-.09, .1], [-.1, .46, .05], [-.21, .44, .05], [-.19, .1]], .17, .03); k.poly(WOOD, [[-.2, -.03], [-.2, .25], [-.5, .28, .15], [-.85, .23, .15], [-1.15, .29, .06], [-1.2, -.08, .06], [-.85, -.02, .15], [-.5, -.07, .15]], .18, .06);
+      k.poly(BRASS, [[-1.14, -.09, .03], [-1.28, -.11, .05], [-1.28, .31, .05], [-1.14, .29, .03]], .19, .035); for (const x of [-.38, -.68, -.98]) k.pin(BRASS, x, .1, .032, .19); for (let i = 0; i < 4; i++) k.box(HOLE, .0 + i * .05, -.075, 0, .02, .03, .07, .003);
+    }),
+    dagger: K(k => {
+      k.poly(PAINT, [[-.1, -.02], [1.05, .02, .3], [1.62, .15], [1.05, .28, .3], [-.1, .32]], .08, .13, 0, .036); k.poly(HOLE, [[.0, .13], [.98, .142, .01], [.98, .158, .01], [.0, .17]], .083, .004);
+      k.poly(STEEL, [[-.2, -.24, .04], [-.02, -.3, .04], [-.08, -.1, .05], [-.08, .4, .05], [-.02, .6, .04], [-.2, .54, .04]], .14, .025); k.lathe(RUBBER, [[-.95, 0], [-.95, .1], [-.7, .125], [-.4, .11], [-.18, .1], [-.18, 0]], .15, 0, 20); for (let i = 0; i < 9; i++) k.bar(BLUED, -.9 + i * .078, -.87 + i * .078, .13, .15);
+      k.lathe(STEEL, [[-1.14, 0], [-1.13, .07], [-1.06, .13], [-.98, .13], [-.94, .1], [-.94, 0]], .15, 0, 20);
+    })
   };
 
   /* ---------- crate: base, lid (origin on the hinge), latch ---------- */
@@ -209,8 +233,8 @@ void main(){ vec3 n=normalize(wn), v=normalize(eye-wp); vec2 q=abs(on.y)>.7?vec2
  else if(mt==6){ c=vec3(.03,.05,.12); me=.6; ro=.04; add=vec3(.05,.03,.14)*pow(1.-max(dot(n,v),0.),2.); }
  else if(mt==7){ c=vec3(.75,.5,.2); me=1.; ro=.3; }
  else if(mt==8){ c=vec3(.006); ro=.9; }
- else if(mt==9){ c=mix(vec3(dot(A,vec3(.3,.59,.11))),A,.72)*(.6+.36*fb(q*3.)); ro=.58+.16*g; me=.1; vec2 u=vec2(-1.); if(on.z>.9&&abs(op.x)<.3&&op.z>.5&&crateLid<.5) u=vec2(op.x/.6+.5,(op.y-.12)/.3); if(crateLid>.5&&on.y>.9&&abs(op.x)<.27) u=vec2(op.x/.54+.5,(1.02-op.z)/.27-.95);
-  if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){ vec4 t=texture(dec,vec2(u.x,1.-u.y)); c=mix(c,B,t.r*smoothstep(.25,.4,g+.12)); }
+ else if(mt==9){ c=mix(vec3(dot(A,vec3(.3,.59,.11))),A,.72)*(.6+.36*fb(q*3.)); ro=.58+.16*g; me=.1; if(pat>0){ vec3 pc; float x1, x2; paint(q*1.3,pc,x1,x2); c=mix(c,mix(vec3(dot(pc,vec3(.3,.59,.11))),pc,.85)*(.55+.4*fb(q*3.)),.85); } vec2 u=vec2(-1.); if(on.z>.9&&abs(op.x)<.3&&op.z>.5&&crateLid<.5) u=vec2(op.x/.6+.5,(op.y-.12)/.3); if(crateLid>.5&&on.y>.9&&abs(op.x)<.27) u=vec2(op.x/.54+.5,(1.02-op.z)/.27-.95);
+  if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){ vec4 t=texture(dec,vec2(u.x,1.-u.y)); c=mix(c,pat>0?vec3(.8,.76,.66):B,t.r*smoothstep(.25,.4,g+.12)); }
   float w=ed*(g+.12)+smoothstep(.6,.72,fb(q*6.+71.))*.35+smoothstep(.6,.7,ns(mat2(.8,.6,-.6,.8)*q*vec2(4.,120.))*ns(q*3.+2.))*.5; float b=smoothstep(.56,.66,w); c=mix(c,vec3(.3,.29,.28),b); me=mix(me,.9,b); c*=1.-.45*smoothstep(.3,-.02,op.y+(g-.5)*.2)*(1.-crateLid); }
  else if(mt==10){ c=vec3(.03)*(.7+.6*g2); ro=.95; add=glowc*.35*(1.-crateLid*.5); }
  else { c=vec3(.03); add=glowc*2.2; }
@@ -267,7 +291,7 @@ void main(){ vec3 n=normalize(wn), v=normalize(eye-wp); vec2 q=abs(on.y)>.7?vec2
 Gfx.layer(Armory.layer);
 
 /* the first six keys are the ones the Spot the fake minigame picks from */
-const GUNS = { pistol: 1, smg: 1, rifle: 1, sniper: 1, shotgun: 1, knife: 1, handcannon: 1, carbine: 1, karambit: 1 };
+const GUNS = { pistol: 1, smg: 1, rifle: 1, sniper: 1, shotgun: 1, knife: 1, handcannon: 1, carbine: 1, karambit: 1, revolver: 1, butterfly: 1, bowie: 1, dagger: 1 };
 function drawGun3D(type, c1, c2, x, y, z, s, ry, rx = 0, em = .12) {
   if (!Armory.ready) return; const f = FINISH[c1 + c2] || [4, '#15171b'];
   Armory.put(type, Mat.trs(x, y, z, s, s, s, ry, rx), c1, c2, f[1], f[0], .12, em * .25);
@@ -277,9 +301,9 @@ function drawGun2D(c, type, c1, c2, pat, w, h) {
 }
 /* background crate, always shut */
 function crateFar(X, Y, Z, col, sc = 1) { if (Armory.ready) Armory.put('crateFar', Mat.trs(X, Y, Z, sc, sc, sc), col, '#e6dfcc', '#000000', 0, .3); }
-/* open 0..1: latches drop first, then the lid swings up. lit: colour of the light inside */
-function crate(X, Y, Z, col, open, sh, tm, sc = 1, lit = '#ffd9a0') {
+/* open 0..1: latches drop first, then the lid swings up. lit: colour of the light inside. kind: the row of CRATES, for its pattern */
+function crate(X, Y, Z, col, open, sh, tm, sc = 1, lit = '#ffd9a0', kind = null) {
   if (!Armory.ready) return; const j = sh ? Math.sin(tm * 45 + X) * .035 * sh : 0, r = sh ? Math.sin(tm * 38 + X * 2) * .02 * sh : 0, R = Mat.trs(X + j * sc, Y, Z, sc, sc, sc, 0, 0, r), un = clamp(open * 5, 0, 1), k = clamp((open - .12) / .88, 0, 1), e = 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2);
-  const g = Armory.lin(lit).map(v => v * clamp(open * 2.5, 0, 1) * (1 + .12 * Math.sin(tm * 9))), P = (n, M) => Armory.put(n, Mat.mul(R, M), col, '#e6dfcc', '#000000', 0, .3, 0, g);
+  const g = Armory.lin(lit || '#ffd9a0').map(v => v * clamp(open * 2.5, 0, 1) * (1 + .12 * Math.sin(tm * 9))), P = (n, M) => Armory.put(n, Mat.mul(R, M), col, kind ? kind[3] : '#e6dfcc', kind ? kind[5] : '#000000', kind ? kind[4] : 0, .3, 0, g);
   P('crateBase', T(0, 0, 0)); P('crateLid', T(0, Armory.BH, -Armory.HZ, 1, 1, 1, 0, -1.95 * e * (k > 0 ? 1 : 0))); for (const s of [-.46, .46]) P('crateLatch', T(s, Armory.BH - .06, .55, 1, 1, 1, 0, un * 1.9));
 }
