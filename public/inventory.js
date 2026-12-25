@@ -83,6 +83,8 @@ const Inventory = (() => {
   function add(q, src = 'shop') { const o = fresh(), i = { id: uid(), key: q.key, k: q.k, w: q.w, v: q.v, t: Date.now(), src }; if (!fine(i)) return null; if (write({ l: trim([...o.l, i]), d: o.d })) return { ...i }; write(o); return null; }
   /* returns the removed skin, or null if it is already gone */
   function remove(id) { const o = fresh(), i = o.l.find(q => q.id === id); if (!i) return null; if (write({ l: o.l.filter(q => q !== i), d: o.d })) return { ...i }; write(o); return null; }
-  return { home, open, all, add, remove };
+  /* puts back a skin that remove() returned, with the same id and in its old place, so it stays on its owner's stand. Null if it could not be saved */
+  function restore(q) { const { s, ...i } = q, o = fresh(); if (!fine(i)) return null; if (o.l.some(x => x.id === i.id)) return { ...i }; const n = o.l.findIndex(x => x.t > i.t), l = [...o.l]; l.splice(n < 0 ? l.length : n, 0, i); if (write({ l: trim(l), d: o.d })) return { ...i }; write(o); return null; }
+  return { home, open, all, add, remove, restore };
 })();
 ui(true); /* the home screen was first drawn before this file loaded */

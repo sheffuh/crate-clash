@@ -136,5 +136,7 @@ const Shop = (() => {
   render = (f => ms => { if (!box.open) f(ms); })(render);
   document.addEventListener('click', e => { if (e.target.closest('[data-open=shop]')) show(); });
   load(); if (!G.g) ui(true);
-  return { show, get coins() { return load().coins; }, price, HARD, open1 };
+  /* for other screens: adds coins, or takes them when n is negative. False, and nothing changes, if there are too few */
+  function change(n) { load(); n = Math.trunc(n); if (!Number.isFinite(n) || S.coins + n < 0) return false; S.coins += n; save(); if (box.open && !busy) draw(true); return true; }
+  return { show, get coins() { return load().coins; }, change, worth, price, HARD, open1 };
 })();
