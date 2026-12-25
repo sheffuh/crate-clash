@@ -177,7 +177,7 @@ if (Hub.plots.track) {
       }
     },
     words(p) { if (st) return; p.say('Race here', -8, 2.2, 31, 16, UI.go); const r = field().filter(q => q.v.s === 'r'); if (r.length) { const l = r.map(q => q.n).join(', '); p.say('Racing: ' + l, 0, 7.4, 20, 16, '#fff'); } },
-    step(p, dt) { if (!st) return; tick += dt; if (tick < .2) return; tick = 0; if (st.s === 'w') plan(); else if (st.s === 'f') { if (Hub._.live.sheet && tab && performance.now() - (st.drawn || 0) > 900) { st.drawn = performance.now(); Show.ui(true); } } else if (st.s === 'r' && field().some(q => q.v.id === st.id && q.v.s === 'f' && !q.me) && !st.late) st.late = performance.now(); if (st && st.s === 'r' && st.late && performance.now() - st.late > LATE * 1000) { toast('The race is over'); st.t = Math.max(st.t, 0); st.s = 'f'; st.done = performance.now(); st.t = 899; tell(); mode.buttons = []; results(); } }
+    step(p, dt) { if (!st) return; tick += dt; if (tick < .2) return; tick = 0; if (st.s === 'w') plan(); else if (st.s === 'f') { if (Hub._.live.sheet && tab && tab() !== st.drawn) { st.drawn = tab(); Show.ui(true); } } else if (st.s === 'r' && field().some(q => q.v.id === st.id && q.v.s === 'f' && !q.me) && !st.late) st.late = performance.now(); if (st && st.s === 'r' && st.late && performance.now() - st.late > LATE * 1000) { toast('The race is over'); st.t = Math.max(st.t, 0); st.s = 'f'; st.done = performance.now(); st.t = 899; tell(); mode.buttons = []; results(); } }
   }); let tick = 0;
   window.Race = { join, TR, bot, botTime, spot, world, LAPS, get state() { return st; }, table };
 }
