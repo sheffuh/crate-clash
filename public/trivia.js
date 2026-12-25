@@ -117,7 +117,8 @@ GAMES.push((() => {
     id: 'quiz', name: 'Killhouse quiz', kind: '2D', dur: DUR, act: '',
     how: 'Answer wrong and a trap decides if you drop. Ghosts can still win: race everyone to the exit.', keys: 'Click or tap, or use 1 to 4, or arrows and Space',
     start(S) {
-      const r = rng(S.seed), qs = shuffle([...TRIVIA.quiz], r), kinds = shuffle(Object.keys(TRAP), r).slice(0, 3); S.sl = []; const tr = kinds.map(k => ({ id: k, ...TRAP[k](r) }));
+      /* two of the three questions are pop culture, in any order */
+      const r = rng(S.seed), pop = shuffle([...TRIVIA.pop], r), qs = shuffle([pop[0], pop[1], shuffle([...TRIVIA.general], r)[0]], r), kinds = shuffle(Object.keys(TRAP), r).slice(0, 3); S.sl = []; const tr = kinds.map(k => ({ id: k, ...TRAP[k](r) }));
       /* questions stretch a little so that the run always starts at the same time */
       const ask = (TRAPS - tr.reduce((s, q) => s + q.show + PICK + OUT, 0)) / 3 - REVEAL; let t = START;
       tr.forEach((q, i) => {

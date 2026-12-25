@@ -1,5 +1,5 @@
 /* Crate Clash case shop: open cases outside matches with coins. Load last, after inventory.js.
-   Coins come only from selling skins and from challenges. They never touch the money that decides a match.
+   Coins come only from selling skins, from challenges and from the daily trivia (daily.js, through Shop.earn). They never touch the money that decides a match.
    Skins live in Inventory (inventory.js); coins, counters and claimed challenges live here, in localStorage.ccShop.
    Nothing in here is sent to a room. */
 'use strict';
@@ -70,7 +70,7 @@ const Shop = (() => {
   function caseHTML() {
     const c = sel, p = price[c], short = p - S.coins;
     return `<button class="back" data-shop="cases">All cases</button><div class="one"><div>${pic(c)}<h2>${CRATES[c][0]} case</h2>
-    <button class="big" data-shop="open" ${short > 0 ? 'disabled' : ''}>Open for ${num(p)} coins</button>${short > 0 ? `<p class="fine">You need ${num(short)} more coins. Sell a skin or finish a challenge.</p>` : ''}
+    <button class="big" data-shop="open" ${short > 0 ? 'disabled' : ''}>Open for ${num(p)} coins</button>${short > 0 ? `<p class="fine">You need ${num(short)} more coins. Sell a skin, finish a challenge or play the daily trivia.</p>` : ''}
     <table><thead><tr><th>Rarity</th><th>This case</th><th>In a match</th></tr></thead><tbody>${RAR.map((r, k) => `<tr style="--c:${r[1]}"><th>${r[0]}</th><td>${pct(HARD[k])}</td><td>${pct(inMatch[k])}</td></tr>`).join('')}</tbody></table><p class="fine">Good skins are rarer here than in a match. The match column is halfway through a four-player match.</p></div>
     <div><h3>What can be inside</h3><ul class="inside">${POOLS[c].flatMap((l, k) => l.map(s => [s, k])).reverse().map(([s, k]) => `<li>${gun(s, k)}<b>${esc(SKINS[s][1])}</b><small>${RAR[k][0]}</small></li>`).join('')}</ul></div></div>`;
   }
@@ -118,6 +118,9 @@ const Shop = (() => {
   function finishSpin() { const b = busy; busy = null; got = b; clearTimeout(b.end); Snd.land(b.d.k); if (b.d.k === KNIFE) Snd.knife(); if (b.d.k >= 3) buzz(150); }
   function sell(id) { const it = Inventory.remove(id); if (!it) return 0; const n = worth(it.v); load(); S.coins += n; save(); return n; }
 
+  /* coins from outside the shop, such as the daily trivia */
+  function earn(n) { load(); S.coins += Math.max(0, Math.floor(n) || 0); save(); if (box.open && !busy) draw(true); }
+
   let sureT = 0; const ask = k => { sure = k; clearTimeout(sureT); sureT = setTimeout(() => { if (sure === k) { sure = ''; if (box.open && !busy) draw(true); } }, 3000); draw(true); };
   box.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset, was = sure; if (d.shop !== 'low' && !d.sell) sure = '';
@@ -136,5 +139,5 @@ const Shop = (() => {
   render = (f => ms => { if (!box.open) f(ms); })(render);
   document.addEventListener('click', e => { if (e.target.closest('[data-open=shop]')) show(); });
   load(); if (!G.g) ui(true);
-  return { show, get coins() { return load().coins; }, price, HARD, open1 };
+  return { show, earn, get coins() { return load().coins; }, price, HARD, open1 };
 })();
