@@ -66,7 +66,7 @@ const ops = {
     const no = why => send(ws, { t: 'no', q: m.q, why }), l = Array.isArray(m.to) ? [...new Set(m.to)] : []; if (!l.length || l.length >= MAX_PS || !l.every(isId) || m.kind !== 'wager' && l.length > 1) return no('bad');
     if (l.includes(id)) return no('self'); if (open(id).length || deals.size >= MAX_DEALS) return no('busy'); for (const q of l) { if (!online(q)) return no('away'); if (open(q).length) return no('busy'); }
     const n = m.names && typeof m.names === 'object' ? m.names : {}, d = { d: crypto.randomBytes(8).toString('hex'), kind: m.kind === 'wager' ? 'wager' : 'trade', game: str(m.game, 30), ph: 'ask', rev: 0, res: '', why: '', t: now(), since: now(), ps: [id, ...l].map(q => ({ id: q, n: str(n[q], 14) || 'Player', in: q === id, items: [], ok: false, held: false, quit: false, away: 0, vote: null })) };
-    deals.set(d.d, d); send(ws, { t: 'yes', q: m.q, d: d.d }); show(d);
+    deals.set(d.d, d); show(d); send(ws, { t: 'yes', q: m.q, d: d.d });
   },
   join(id, m, ws, d, p) { if (d.ph !== 'ask') return; if (!m.yes) return done(d, 'back', m.why === 'busy' ? 'busy' : 'declined'); p.in = true; if (d.ps.every(q => q.in)) to(d, 'offer'); show(d); },
   /* any change to what is on the table takes back every ok */
@@ -90,7 +90,7 @@ wss.on('connection', ws => {
     /* the id everyone may see is worked out from a key only its owner has, so nothing about it has to be remembered here */
     if (!id) {
       if (m.t !== 'hi' || typeof m.key !== 'string' || !/^[0-9a-f]{32}$/.test(m.key) || people.size >= MAX_PEOPLE) return ws.close(4000, 'bad'); id = crypto.createHash('sha256').update('crate-clash:' + m.key).digest('hex').slice(0, 16);
-      if (!people.has(id)) people.set(id, []); people.get(id).push(ws); for (const d of deals.values()) { const p = d.ps.find(q => q.id === id); if (p && p.away) { p.away = 0; if (d.ph !== 'done') show(d); } } send(ws, { t: 'hi', id }); return ops.mine(id, m, ws);
+      if (!people.has(id)) people.set(id, []); people.get(id).push(ws); for (const d of deals.values()) { const p = d.ps.find(q => q.id === id); if (p && p.away) { p.away = 0; if (d.ph !== 'done') show(d); } } send(ws, { t: 'hi', id }); ops.mine(id, m, ws); return send(ws, { t: 'now', l: [...deals.values()].filter(d => d.ps.some(p => p.id === id)).map(d => d.d) });
     }
     if (m.t === 'mine' || m.t === 'ask') return ops[m.t](id, m, ws); if (!Object.hasOwn(ops, m.t)) return; const d = isId(m.d) && deals.get(m.d), p = d && d.ps.find(q => q.id === id); if (p) ops[m.t](id, m, ws, d, p);
   });

@@ -90,3 +90,9 @@ Clocks differ between players, so send "started, 3 seconds long", not a time of 
 - Use `still` for what does not move, and few `ball`, `cyl` and `rbox`; `box` is by far the cheapest
 - Guns and crates are costly: at most about ten in sight. Check `Hub.near(x, z, 25)` and `Hub.inView(x, z, radius)` for small things
 - Heights up to 45 are allowed for flying
+
+## Rides, items and the button bar
+
+- `public/items.js` explains how to add cases with things that are not weapon skins, `public/riding.js` how to make something that can be ridden or flown
+- `Hub.action({ id, label, key: 'KeyR', show(), use() })` adds a button that is always there while walking. R is taken by rides
+- `Hub.wear('ride', ...)` in `garage.js` draws whatever people ride. A person on a ride has `a.rd`, its key

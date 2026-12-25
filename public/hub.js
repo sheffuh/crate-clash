@@ -106,6 +106,8 @@ const Hub = window.Hub = (() => {
   const worn = (a, f) => { const sh = a === who.me ? mine : a.sh; if (!sh) return; for (const k in wears) if (k in sh && wears[k][f]) try { const r = wears[k][f](a, sh[k], calm.matches ? 1 : performance.now() / 1000); if (f === 'pose' && r) return r; } catch (e) { console.error(e); } };
   /* items that are not guns: draw(item row from SKINS, x, y, z, size, turn, glow) */
   function model(type, f) { models[type] = f; }
+  /* a button that is always there while walking: { id, label, key: 'KeyR', show(), use() } */
+  const actions = [], action = o => { actions.push(o); };
   function item(row, x, y, z, s, ry, em) { models[row[0]] ? models[row[0]](row, x, y, z, s, ry, em) : drawGun3D(row[0], row[2], row[3], x, y, z, s, ry, 0, em); }
   function go(id, face = 1) { const p = plots[id], me = who.me; release(); if (!p || id === 'stage') { me.x = 0; me.z = 15; me.ang = Math.PI; } else { [me.x, me.z] = p.at(0, p.d / 2 + (p.w < 10 ? 4 : 6)); me.ang = Math.atan2(-p.s, -p.c); } me.y = me.vx = me.vy = me.vz = 0; who.view.yaw = me.ang; who.push(true); }
 
@@ -159,7 +161,7 @@ const Hub = window.Hub = (() => {
   const bind = o => { who = o; }, byes = [], quit = () => { release(); for (const f of byes) try { f(); } catch (e) { console.error(e); } if (live.sheet) sheet(null); for (const s of sections[live.here] || []) if (s.leave) s.leave(s.p); live.here = ''; live.thing = null; for (const k in mine) delete mine[k]; gone.clear(); post.length = 0; who = null; };
   return {
     /* onLeave(f): f runs whenever this player leaves the hub, for whatever reason, so an open bet can be settled */
-    onLeave: f => { byes.push(f); }, SIZE, TOP, ROAD, plots, RIMS, frame, section, things, ground, collide, sight, inView, near, say, share, peers, lead, emit, on, take, release, use, sheet, wear, model, item, go, text,
+    onLeave: f => { byes.push(f); }, SIZE, TOP, ROAD, plots, RIMS, frame, section, things, ground, collide, sight, inView, near, say, share, peers, lead, emit, on, take, release, use, sheet, action, actions, wear, model, item, go, text,
     get me() { return who && who.me; }, get view() { return who && who.view; }, get input() { return who && who.input(); }, get mode() { return live.mode; }, get here() { return live.here; }, get held() { return live.held; }, get id() { return who ? who.id() : ''; }, get people() { return who ? [...who.people.values(), who.me] : []; }, get online() { return !!who && who.online(); },
     _: { live, draw, words, step, bind, quit, pack, unpack, worn, sent: () => gone.clear() }
   };
