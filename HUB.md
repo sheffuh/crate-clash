@@ -114,7 +114,7 @@ Everyone on the website shares one public hub (`Show.open` is true there), so th
 - Guns and crates are costly: at most about ten in sight. Check `Hub.near(x, z, 25)` and `Hub.inView(x, z, radius)` for small things
 - Heights up to 45 are allowed for flying
 - Everything together should stay under 400,000 triangles and 250 draw calls with ten people. `node test/speed.js crowd` counts it. Each shape name in sight is one draw call, colours are free
-- Bodies, pets and rides get simpler with distance and in crowds: `a.lod` is 0 near, 1 for simpler shapes and 2 for a plain body. `Gfx.crowd` people are drawn in full
+- Bodies, pets and rides get simpler with distance and in crowds: `a.lod` is 0 near, 1 for simpler shapes and 2 for a plain body. `Gfx.crowd` people are drawn in full. `Gfx.plain(f)` makes the rough model that rides get at the back (`Items.plain`)
 
 ## Light and looks
 

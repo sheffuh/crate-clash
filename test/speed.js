@@ -57,9 +57,15 @@ async function draw() {
     await Promise.all(bots.map((q, i) => q.set({ h: ((i * 2 + 1) % n[0] + 1) << 3 | ((i * 2 + 1) % n[1] + 1) << 9 | (i % n[2] + 1) << 15 }))); await wait(400); await time('on foot, all dressed up'); if (process.env.SHOTS) await A.screenshot({ path: process.env.SHOTS + '/speed-dressed.png' }); }
   if (process.env.FOOT) return b.close();
   const K = extra.keep, share = o => Promise.all(bots.map(q => q.set(o))); if (K.pet) { await share({ xpt: K.pet.k }); await wait(400); await time('with pets'); }
-  for (const r of extra.list.filter(r => r.group === 'ride')) { await share({ xride: r.k, xpt: K.pet ? K.pet.k : null }); await wait(400); await time('all on ' + r.k.split('/')[1] + (K.pet ? ' and pets' : '')); if (process.env.SHOTS) await A.screenshot({ path: process.env.SHOTS + '/speed-' + r.type + '.png' }); }
-  /* a full public hub: copies of the nine others, half of them on rides */
-  await A.evaluate(() => { const P = Show.state.people, l = [...P]; for (let i = 0; i < 30; i++) { const [k, a] = l[i % l.length], c = { ...a, id: 'copy' + i, c: i % 10, h: i % 7, sh: { ...a.sh } }; if (i % 2) delete c.sh.ride; P.set('copy' + i, c); } }); await time('forty people, half on rides');
+  if (!process.env.MANY) for (const r of extra.list.filter(r => r.group === 'ride')) { await share({ xride: r.k, xpt: K.pet ? K.pet.k : null }); await wait(400); await time('all on ' + r.k.split('/')[1] + (K.pet ? ' and pets' : '')); if (process.env.SHOTS) await A.screenshot({ path: process.env.SHOTS + '/speed-' + r.type + '.png' }); }
+  /* a busy public hub: dressed copies of the nine others, on foot and with every second one on the heaviest ride. Also counts how many got the plain body */
+  const heavy = extra.list.find(r => r.group === 'ride'), copies = (n, ride) => A.evaluate(([n, ride]) => {
+    const P = Show.state.people, l = [...P].filter(([k]) => !k.startsWith('copy')); for (const k of [...P.keys()]) if (k.startsWith('copy')) P.delete(k);
+    for (let i = 0; P.size < n - 1; i++) { const [, a] = l[i % l.length], H = typeof Body !== 'undefined' ? ((i * 2 + 1) % Body.HAIR.length + 1) << 3 | ((i * 3 + 1) % Body.FITS.length + 1) << 9 | (i % Body.EXTRAS.length + 1) << 15 : i % 7, c = { ...a, id: 'copy' + i, c: i % 10, h: H, sh: { ...a.sh }, lod: undefined, rd: null }; if (ride && i % 2) c.sh.ride = ride; else delete c.sh.ride; P.set('copy' + i, c); }
+  }, [n, ride]);
+  const levels = async () => { const r = await A.evaluate(() => { const n = [0, 0, 0]; for (const a of Show.state.people.values()) n[a.lod || 0]++; if (typeof Body === 'undefined') return { n }; const was = Body.far; let far = 0; Body.far = (...q) => { far++; return was(...q); }; FR.one(); Body.far = was; return { n, far }; }); console.log(`  ${''.padEnd(30)} ${r.n[0]} people in full, ${r.n[1]} simpler, ${r.n[2]} plain; plain bodies drawn in one frame: ${r.far}`); };
+  await share({ xride: null, xpt: K.pet ? K.pet.k : null }); await wait(400);
+  for (const n of [40, 80]) for (const ride of [null, heavy && heavy.k]) { await copies(n, ride); await look(20, top.x, top.z, top.yaw, true); await time(n + ' dressed people, ' + (ride ? 'half on ' + ride.split('/')[1] : 'on foot')); await levels(); if (process.env.SHOTS) await A.screenshot({ path: process.env.SHOTS + '/speed-' + n + (ride ? '-ride' : '') + '.png' }); }
   await b.close();
 }
 

@@ -48,7 +48,7 @@ const Gfx = (() => {
 
   /* sh: shadow map size, taps: shadow samples, lamps: how many light the scene at once, fine: grain on the ground, bloom: bright things shine,
      px: most pixels per screen point, detail: how far away parts get simpler (smaller is nearer), crowd: how many people are drawn in full */
-  const LEVELS = { high: { sh: 2048, taps: 9, lamps: 6, fine: 1, bloom: 1, px: 2, detail: 16, crowd: 14 }, medium: { sh: 1536, taps: 4, lamps: 4, fine: 1, bloom: 0, px: 1.75, detail: 13, crowd: 9 }, low: { sh: 1536, taps: 4, lamps: 3, fine: 0, bloom: 0, px: 1.25, detail: 9, crowd: 6 } }, ORDER = ['low', 'medium', 'high'];
+  const LEVELS = { high: { sh: 2048, taps: 9, lamps: 6, fine: 1, bloom: 1, px: 2, detail: 16, crowd: 14 }, medium: { sh: 1536, taps: 4, lamps: 4, fine: 1, bloom: 0, px: 1.75, detail: 13, crowd: 8 }, low: { sh: 1536, taps: 4, lamps: 3, fine: 0, bloom: 0, px: 1.25, detail: 9, crowd: 6 } }, ORDER = ['low', 'medium', 'high'];
   let level = 'high', pick = 'auto', Q = LEVELS.high;
 
   const VS = `#version 300 es
@@ -272,6 +272,23 @@ void main(){ vec2 q=u*.5+.5; vec3 c=texture(im,q).rgb, b=texture(bl,q).rgb; c=1.
       return { m, c: q.slice(0, 3), e: q[3] };
     });
   }
+  /* plain(f) is what f draws as a rough model of one or two thousand triangles, for the back of a crowd: points that share a cell of a grid become one, and only the
+     main colours stay. n: cells along the longest side. The result is a list like that of fuse(). Keep it: working it out takes some milliseconds */
+  let plains = 0;
+  function plain(f, n = 34, colours = 6) {
+    const r = bake(f), by = new Map(), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const k in r) for (let i = 0; i < r[k].c; i++) {
+      const d = r[k].d.subarray(i * FL, i * FL + FL), v = raw[k + '-'] || raw[k], c = [...d.subarray(16)], id = c.join(); if (!by.has(id)) by.set(id, { c, a: 0, p: [] }); const g = by.get(id);
+      for (let q = 0; q < v.length; q += 18) { const t = [0, 6, 12].map(o => [0, 1, 2].map(j => d[j] * v[q + o] + d[j + 4] * v[q + o + 1] + d[j + 8] * v[q + o + 2] + d[j + 12])), u = t[1].map((x, j) => x - t[0][j]), w = t[2].map((x, j) => x - t[0][j]); g.a += Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]); g.p.push(t); for (const p of t) p.forEach((x, j) => { lo[j] = Math.min(lo[j], x); hi[j] = Math.max(hi[j], x); }); }
+    }
+    const l = [...by.values()].sort((a, b) => b.a - a.a), top = l.slice(0, colours), S = Math.max(...hi.map((x, j) => x - lo[j])) / n || 1, cells = new Map(), key = p => p.map((x, j) => Math.floor((x - lo[j]) / S)).join();
+    for (const g of l.slice(colours)) { const to = top.map(t => [t.c.reduce((s, x, j) => s + (x - g.c[j]) ** 2, 0), t]).sort((a, b) => a[0] - b[0])[0][1]; to.p = to.p.concat(g.p); }
+    for (const g of top) for (const t of g.p) for (const p of t) { const k = key(p), q = cells.get(k) || [0, 0, 0, 0]; for (let j = 0; j < 3; j++) q[j] += p[j]; q[3]++; cells.set(k, q); }
+    const seenAt = new Set(); return top.map(g => {
+      const o = []; for (const t of g.p) { const k = t.map(key); if (k[0] === k[1] || k[1] === k[2] || k[0] === k[2]) continue; const f = k.indexOf([...k].sort()[0]), id = [k[f], k[(f + 1) % 3], k[(f + 2) % 3]].join('|'); if (seenAt.has(id)) continue; seenAt.add(id);
+        const [a, b, c] = k.map(q => { const w = cells.get(q); return [w[0] / w[3], w[1] / w[3], w[2] / w[3]]; }), u = b.map((x, j) => x - a[j]), w = c.map((x, j) => x - a[j]), m = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], z = Math.hypot(...m); if (z < 1e-9) continue; for (const p of [a, b, c]) o.push(...p, ...m.map(x => x / z)); }
+      const m = 'plain' + plains++; if (o.length) mesh(m, o); return o.length ? { m, c: g.c.slice(0, 3), e: g.c[3] } : null;
+    }).filter(Boolean);
+  }
   function add(m, key, cnt, src, n) { if (!n) return; const i = m[cnt] * FL; let d = m[key]; if (i + n * FL > d.length) { const q = new Float32Array(Math.max(d.length * 2, i + n * FL)); q.set(d); d = m[key] = q; } d.set(src, i); m[cnt] += n; }
   function batch(b, away = far) {
     if (!ok || !b) return; if (b.lamps) for (const l of b.lamps) lamps.push(l); const key = away ? 'f' : 'd', cnt = away ? 'fc' : 'c';
@@ -288,17 +305,19 @@ void main(){ vec2 q=u*.5+.5; vec3 c=texture(im,q).rgb, b=texture(bl,q).rgb; c=1.
     gl.uniform1i(u.nl_, m); gl.uniform4fv(u['lps[0]'], P); gl.uniform3fv(u['lcs[0]'], C);
   }
   /* small or far parts get a simpler shape: the eye cannot tell, and there are many of them */
-  const small = (w, m, i = 0) => { const e = cam.eye, x = m[i + 12] - e[0], y = m[i + 13] - e[1], z = m[i + 14] - e[2], q = Math.max(m[i] * m[i] + m[i + 1] * m[i + 1] + m[i + 2] * m[i + 2], m[i + 4] * m[i + 4] + m[i + 5] * m[i + 5] + m[i + 6] * m[i + 6], m[i + 8] * m[i + 8] + m[i + 9] * m[i + 9] + m[i + 10] * m[i + 10]) * w.size * w.size, d = x * x + y * y + z * z; seen = q * 360000 > d; return coarse || q * Q.detail * Q.detail < d; };
+  const small = (w, m, i = 0) => { const e = cam.eye, x = m[i + 12] - e[0], y = m[i + 13] - e[1], z = m[i + 14] - e[2], q = Math.max(m[i] * m[i] + m[i + 1] * m[i + 1] + m[i + 2] * m[i + 2], m[i + 4] * m[i + 4] + m[i + 5] * m[i + 5] + m[i + 6] * m[i + 6], m[i + 8] * m[i + 8] + m[i + 9] * m[i + 9] + m[i + 10] * m[i + 10]) * w.size * w.size, d = x * x + y * y + z * z; seen = q * 360000 > d; tiny = q < .1; return coarse || q * Q.detail * Q.detail < d; };
   let coarse = false; /* true: the simpler shapes at any distance, for people at the back of a crowd */
+  let tiny = false; /* under about 30 cm: too small for its own shadow, except on a table seen up close */
   let seen = true; /* false when the part last asked about is under about a pixel */
   function draw(name, mat, col, emis = 0) {
-    if (!ok) return; let off = false; if (!rec) { const s = small(meshes[name], mat); if (!seen) return; if (s && meshes[name + '-']) name += '-'; off = far || cam.sh && Math.max(Math.abs(mat[12] - cam.sh[0]), Math.abs(mat[14] - cam.sh[1])) > 30 + meshes[name].size; }
+    if (!ok) return; let off = false; if (!rec) { const s = small(meshes[name], mat); if (!seen) return; if (s && meshes[name + '-']) name += '-'; off = far || cam.sh && (tiny && !table || Math.max(Math.abs(mat[12] - cam.sh[0]), Math.abs(mat[14] - cam.sh[1])) > 30 + meshes[name].size); }
     const c = typeof col === 'string' ? hexRGB(col) : col; put(into(name), off ? 'f' : 'd', off ? 'fc' : 'c', mat, c[0], c[1], c[2], emis);
   }
   function glow(name, mat, col, a = .5) { if (!ok) return; const c = typeof col === 'string' ? hexRGB(col) : col; put(into(name), 'g', 'gc', mat, c[0], c[1], c[2], a); }
+  let table = false;
   function setCam() {
     const D = Math.hypot(cam.eye[0] - cam.at[0], cam.eye[1] - cam.at[1], cam.eye[2] - cam.at[2]), asp = W / H;
-    const free = 1 - Math.abs(cam.ox);
+    table = D < 6.2; const free = 1 - Math.abs(cam.ox);
     const f = Math.min(1.9, Math.max(cam.base, 2 * Math.atan(cam.need / D / asp / free)));
     fov = f; cam.tan = Math.tan(f / 2) * asp * free; vp = Mat.mul(Mat.persp(f, asp, .3, cam.range || 160, cam.ox, cam.oy), Mat.look(cam.eye, cam.at));
   }
@@ -350,7 +369,7 @@ void main(){ vec2 q=u*.5+.5; vec3 c=texture(im,q).rgb, b=texture(bl,q).rgb; c=1.
     gl.depthMask(true); gl.disable(gl.BLEND); if (shiny) bloom();
     for (const k in meshes) meshes[k].c = meshes[k].gc = meshes[k].fc = 0; for (const l of layers) l.clear();
   }
-  return { layer(l) { layers.push(l); if (ok) l.setup(gl, prog); }, mesh, loft, get ok() { return ok; }, init, resize, draw, glow, bake, fuse, batch, get far() { return far; }, set far(v) { far = v; }, flush, setCam, project, light, ease, setQuality, shift, get crowd() { return Q.crowd; }, set coarse(v) { coarse = v; }, get quality() { return level; }, get qualityPick() { return pick; }, cam, get w() { return W; }, get h() { return H; } };
+  return { layer(l) { layers.push(l); if (ok) l.setup(gl, prog); }, mesh, loft, get ok() { return ok; }, init, resize, draw, glow, bake, fuse, plain, batch, get far() { return far; }, set far(v) { far = v; }, flush, setCam, project, light, ease, setQuality, shift, get crowd() { return Q.crowd; }, set coarse(v) { coarse = v; }, get quality() { return level; }, get qualityPick() { return pick; }, cam, get w() { return W; }, get h() { return H; } };
 })();
 const T = Mat.trs;
 

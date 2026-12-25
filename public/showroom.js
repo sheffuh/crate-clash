@@ -153,7 +153,7 @@ const Show = window.Show = (() => {
   /* with many people about only the nearest are drawn in full: a.lod 1 is simpler shapes, 2 a plain body without pets and things in hand */
   function crowd(all) {
     const e = Gfx.cam.eye, n = Gfx.crowd; for (const a of all) a.off = a === me ? -1 : Math.hypot(a.x - e[0], a.z - e[2]) + (Hub.inView(a.x, a.z, 5, a.y) ? 0 : 500);
-    let i = 0; [...all].sort((a, b) => a.off - b.off).forEach(a => { i += a.rd ? 2 : 1; /* a ride costs more than a person */ const was = a.lod || 0, k = i <= n && a.off < 45 || a === me ? 0 : i < n * 2.2 && a.off < 70 ? 1 : 2; if (k === was) a.wait = 0; else if ((a.wait = (a.wait || 0) + 1) > 12) { a.lod = k; a.wait = 0; } }); /* a moment's wait, so nobody flickers between two looks */
+    let i = 0; [...all].sort((a, b) => a.off - b.off).forEach(a => { i += a.sh && a.sh.ride ? 2 : 1; /* a ride costs more than a person */ const was = a.lod || 0, k = i <= n && a.off < 45 || a === me ? 0 : i < n * 1.8 && a.off < 70 ? 1 : 2; if (a.lod === undefined) a.lod = k; else if (k === was) a.wait = 0; else if ((a.wait = (a.wait || 0) + 1) > 12) { a.lod = k; a.wait = 0; } }); /* a moment's wait, so nobody flickers between two looks */
   }
   function person(a, tm, seed) {
     if (a.hid) return; const close = Math.hypot(a.x - Gfx.cam.eye[0], a.y + 1 - Gfx.cam.eye[1], a.z - Gfx.cam.eye[2]) < 1.8, mode = Hub.mode; if (a === me ? mode && mode.hideMe : close) return; if (!Hub.inView(a.x, a.z, 5, a.y) || !Hub.near(a.x, a.z, 130)) return; Gfx.far = !Hub.near(a.x, a.z, 32);
