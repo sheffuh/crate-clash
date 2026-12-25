@@ -12,3 +12,7 @@
 @media(pointer:coarse){[data-ph=show] #react:not(.low){bottom:164px}}
 @media(max-height:480px){.hubhud:has(.livewon,.livecase){top:62px;left:10px;transform:none;width:auto;max-width:min(300px,42%)}#react button{min-height:40px;font-size:22px}[data-ph=show] #react:not(.low){bottom:auto;top:62px;width:min(340px,calc(100% - 20px))}[data-ph=show] #react.low{left:10px;bottom:10px;transform:none;width:min(340px,calc(100% - 170px))}.livewon b{font-size:19px}.livewon button{min-height:44px;font-size:17px;padding:4px 12px}}
 @media(prefers-reduced-motion:reduce){#react button{transition:none}}
+.livewon ul{display:grid;gap:2px;margin:4px 0}.livewon li{display:flex;justify-content:space-between;gap:14px;border-left:4px solid var(--c);padding-left:8px;font-size:15px}
+/* clear of the items over the case: at the side on a wide screen, low and compact on a phone */
+@media(min-width:801px){.hubhud:has(.five){left:12px;top:76px;transform:none;max-width:300px}}
+@media(max-width:800px) and (min-height:481px){.five .said{display:none}.five ul{grid-template-columns:1fr 1fr;column-gap:12px}.five li{font-size:13px;gap:6px}.five p{flex-wrap:nowrap}.five button{font-size:15px!important;min-height:42px;padding:4px 10px;white-space:nowrap}}
