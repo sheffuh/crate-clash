@@ -45,7 +45,7 @@ const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch {
 const store = (() => { try { return JSON.parse(localStorage.crateClash || '{}'); } catch { return {}; } })();
 /* a room holds ten players */
 const MAXP = 10, colour = (v, d = 0) => Number.isInteger(v) && COLORS[v] ? v : d;
-const Me = { n: String(store.n || '').slice(0, 14), c: colour(store.c, Math.random() * COLORS.length | 0), h: Number.isInteger(store.h) ? cleanLook(store.h) : 1 + (Math.random() * 6 | 0) }; /* h: the hat and what is worn, see body.js */
+const Me = { n: String(store.n || '').slice(0, 14), c: colour(store.c, Math.random() * COLORS.length | 0), h: Number.isInteger(store.h) || typeof store.h === 'string' ? cleanLook(store.h) : 1 + (Math.random() * 6 | 0) }; /* h: the hat and what is worn, see body.js */
 const save = () => { try { localStorage.crateClash = JSON.stringify(Me); } catch { } };
 const BOTS = ['Biscuit', 'Wobble', 'Pogo', 'Turnip', 'Zippy', 'Mango', 'Pickle', 'Noodle', 'Bandit', 'Clover'];
 const G = { g: null, host: false, off: 0, id: 'solo', room: null, code: '', seat: -1, key: '', S: null, lag: [], lost: 0, hostPeer: '', down: 0, joining: 0, re: 0, watch: false, from: '' };
@@ -334,7 +334,7 @@ function drawPlay(tm) {
   const S = G.S; S.eye = S.me ? null : S.A[G.eye] || null; const d = S.def, intro = G.g.ph === 'intro', t = intro ? -3 : phT() - 3, tv = intro ? 0 : d.surv ? Math.max(0, t) : clamp(t, 0, d.dur), W = Gfx.w, Hh = Gfx.h; S.top = topPx + 8;
   if (d.kind === '3D') {
     d.draw(tv, S); Gfx.setCam();
-    const many = S.A.length > 6; for (const a of S.A) { if (a.y < -20) continue; const run = Math.min(1, Math.hypot(a.vx, a.vz) / 5); d.actor ? d.actor(a, tm, S) : drawChar(a.x, a.y, a.z, a.ang, a.c, a.h, tm + a.i, { run: a.on || Math.abs(a.y) < .05 ? run : 0, air: a.y > .15 || a.y < -.3, roll: a.stun > 0 ? a.stun * 5 : 0 }, .92); if (!a.done && !a.me && !(many && W < 560)) label(a, a.x, a.y + 2.35, a.z, 0, many ? 11 : 14); }
+    const many = S.A.length > 6; for (const a of S.A) { if (a.y < -20) continue; if (Body.read(a.h).skin && a.y > -.5) Gfx.draw('ring', T(a.x, Math.max(.05, a.y + .05), a.z, 1.15, .5, 1.15), COLORS[a.c][1], .3); /* the player's colour, when the skin does not show it */ const run = Math.min(1, Math.hypot(a.vx, a.vz) / 5); d.actor ? d.actor(a, tm, S) : drawChar(a.x, a.y, a.z, a.ang, a.c, a.h, tm + a.i, { run: a.on || Math.abs(a.y) < .05 ? run : 0, air: a.y > .15 || a.y < -.3, roll: a.stun > 0 ? a.stun * 5 : 0 }, .92); if (!a.done && !a.me && !(many && W < 560)) label(a, a.x, a.y + 2.35, a.z, 0, many ? 11 : 14); }
     if (S.me && !S.me.done) label(S.me, S.me.x, S.me.y + 2.35, S.me.z, 1); /* yours goes on top */
     if (d.over && t >= 0 && !intro) d.over(cx, tv, S, W, Hh);
   } else if (intro) fillBG(cx, W, Hh, '#0d1218', '#26384a'); /* the first question stays hidden while the rules are up */
@@ -356,8 +356,8 @@ const rooms = () => { const s = new Map(); if (Lobby) for (const p of Lobby.peer
 function homeHTML() {
   const rs = rooms(); return `<h1>Crate Clash</h1><p class="lead">Everyone opens a crate. One minigame decides who keeps the lot. Richest player at the end wins.</p>
   <label for="nick">Your name</label><input id="nick" maxlength="14" autocomplete="off" placeholder="Player" value="${esc(Me.n)}">
-  <div class="row2"><div><span class="lb">Colour</span><div class="sw">${COLORS.map(([n, c], i) => `<button data-col="${i}" aria-label="${n}" aria-pressed="${i === Me.c}" style="--c:${c}"></button>`).join('')}</div></div>
-  <div><span class="lb">Hat</span><div class="hat"><button data-hat="-1" aria-label="Previous hat">&#8249;</button><b>${HATS[Me.h & 7]}</b><button data-hat="1" aria-label="Next hat">&#8250;</button></div></div></div>
+  <div class="row2"><div><span class="lb">Your character</span><button class="custom" data-do="look">Customize</button></div>
+  <div><span class="lb">Hat</span><div class="hat"><button data-hat="-1" aria-label="Previous hat">&#8249;</button><b>${HATS[Body.read(Me.h).hat]}</b><button data-hat="1" aria-label="Next hat">&#8250;</button></div></div></div>
   <div class="acts"><button class="big" data-do="create" ${netState === 'on' ? '' : 'disabled'}>Create a room</button><button class="big alt" data-do="solo">Play vs bots</button></div>
   <button class="golobby" data-show="go">${SITE ? 'Enter the hub' : 'Central hub'}${window.Friends && Friends.crowd ? ` <small>${Friends.crowd.toLocaleString('en-US')} inside</small>` : ''}</button>${SITE ? '<button class="goprivate" data-show="private">Private hub with a code</button>' : ''}
   <p id="msg" role="status">${esc(msg || (netState === 'wait' ? 'Connecting to online rooms...' : netState === 'slow' ? 'Still connecting. ' + NEEDS : netState === 'off' ? NEEDS : invited() ? 'You are invited to room ' + invited() + '. Pick a name, then press Join.' : ''))}</p>
@@ -403,7 +403,7 @@ function ui(force) {
   const g = G.g, ph = g ? g.ph : 'home', sig = JSON.stringify([ph, g && ph !== 'play' && [g.n, g.P, ph === 'lobby' && g.cf], G.host, G.seat, G.watch, g && watchers(), netState, !g && rooms(), !g && [Me.c, Me.h], G.code, window.Friends && Friends.sig(), Finish.on()]);
   const typing = !force && !g && /^(code|nick)$/.test((document.activeElement || {}).id) && document.body.dataset.ph === 'home'; /* a redraw would close a phone's keyboard */
   if (force || sig !== uiSig && !typing) {
-    uiSig = sig; document.body.dataset.ph = ph; const p = $('panel'), act = document.activeElement, id = act && p.contains(act) && (act.id || act.dataset.set && `[data-set="${act.dataset.set}"][data-v="${act.dataset.v}"]` || act.dataset.pool && `[data-pool="${act.dataset.pool}"]` || act.dataset.col && `[data-col="${act.dataset.col}"]` || act.dataset.hat && `[data-hat="${act.dataset.hat}"]`), code = $('code') && $('code').value, top = p.scrollTop, sel = act && act.id === 'nick' && act.selectionStart;
+    uiSig = sig; document.body.dataset.ph = ph; const p = $('panel'), act = document.activeElement, id = act && p.contains(act) && (act.id || act.dataset.set && `[data-set="${act.dataset.set}"][data-v="${act.dataset.v}"]` || act.dataset.pool && `[data-pool="${act.dataset.pool}"]` || act.dataset.hat && `[data-hat="${act.dataset.hat}"]`), code = $('code') && $('code').value, top = p.scrollTop, sel = act && act.id === 'nick' && act.selectionStart;
     p.hidden = ph === 'open' || ph === 'play' || Finish.on(); p.innerHTML = { home: homeHTML, lobby: lobbyHTML, intro: introHTML, res: resHTML, final: finalHTML }[ph]?.() || ''; p.scrollTop = top; if (code && $('code')) $('code').value = code; if (id) { const e = id[0] === '[' ? p.querySelector(id) : $(id); if (e) { e.focus(); if (sel !== false && e.id === 'nick') e.setSelectionRange(sel, sel); } }
   }
   if (ph === 'intro') { $('ibar').style.width = clamp(100 - phT() / READ * 100, 0, 100) + '%'; const q = readyList(), l = solo() ? '' : q.filter(Boolean).length + ' of ' + q.length + ' ready'; if ($('rdn').textContent !== l) $('rdn').textContent = l; }
@@ -416,7 +416,7 @@ function ui(force) {
 }
 document.addEventListener('click', e => {
   Snd.wake(); const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-  if (d.col) { Me.c = +d.col; save(); me2room(); ui(true); } else if (d.hat) { Me.h = Me.h - (Me.h & 7) + ((Me.h & 7) + +d.hat + 7) % 7; save(); me2room(); ui(true); }
+  if (d.do === 'look') Menu.show('look'); else if (d.hat) { const hat = Body.read(Me.h).hat; Me.h = Body.wear(Me.h, Body.worn(Me.h) - hat + (hat + +d.hat + 7) % 7); save(); me2room(); ui(true); }
   else if (d.join) enter(d.join, false); else if (d.set && G.host) { G.g.cf[d.set] = +d.v; hostTick(); pub(true); ui(); }
   else if (d.pool && G.host) { const v = G.g.cf.pool ^ 1 << +d.pool; if (v) { G.g.cf.pool = v; pub(true); ui(true); } else toast('Keep at least one minigame on'); }
   else if (d.do === 'create') { let c = ''; while (c.length < 4) c += 'BCDFGHJKLMNPQRSTVWXZ'[Math.random() * 20 | 0]; b.disabled = true; enter(c, true).then(() => ui(true)); }

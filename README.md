@@ -8,7 +8,7 @@ There is nothing to install and no account to make. It works with a keyboard and
 
 ## How a match works
 
-1. Pick a name, colour and hat, then press **Create a room** or **Play vs bots**.
+1. Pick a name, press **Customize** to make your character, then press **Create a room** or **Play vs bots**.
 2. Send friends the invite link, or have them type your four-letter room code.
 3. Each round, every player opens a crate. All the skins go into one pot.
 4. A rules card explains the minigame. It starts when everyone presses **Ready** or the timer runs out.
@@ -77,7 +77,15 @@ Besides the weapon crates and the Knife case, the shop sells 23 cases of other t
 
 ## Your character
 
-Everyone plays as a crate-headed character with a body, arms and legs. The **Character** tab of the menu changes its colour, hat, hair, clothes, accessory, glasses, cape, sneakers and backpack. Everything but the colour and hat comes from cases. You can wear one of each at the same time, and other players see them in the lobby, matches, the hub and the 1v1 arena.
+Everyone plays as a crate-headed character with a body, arms and legs. **Customize** on the main screen, or the **Character** tab of the menu, changes how you look. These are free for everyone:
+
+- **Skin colour:** 19 colours from porcelain to espresso, zombie green and gold, or Auto, which follows your player colour
+- **Head crate:** ten shapes, such as a barrel, a treasure chest, a vault, a mailbox and a gift box
+- **Pattern:** 13 patterns for the head, such as flames, camo and checkers, each in 12 colours
+- **Hat**
+- **Player colour:** used for your name, stand, plain clothes and marks in minigames, so people can tell you apart. If two players in a match have the same one, the second gets the next free colour. In 3D minigames, a ring in this colour lies under everyone who picked their own skin colour
+
+Hair, clothes, accessories, glasses, capes, sneakers and backpacks come from cases. You can wear one of each at the same time, and other players see all of it in the lobby, matches, the hub and the 1v1 arena.
 
 ## The hub
 

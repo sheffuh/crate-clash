@@ -3,6 +3,9 @@
    A look is one whole number, so it travels wherever the hat used to: the hat in the lowest 3 bits, then 6 bits each for hair,
    outfit, extra, glasses, cape, sneakers and backpack (45 bits, so past the first four use division, not >>). Each is a place in the
    lists below, 0 for none. Only ever add to the end of HAIR, FITS, EXTRAS, EYES, CAPES, KICKS and BAGS.
+   Someone who chose a skin, head or pattern has a look of two numbers as text, "worn.body": after the dot 6 bits each for skin, head shape,
+   pattern and the pattern's colour, places in SKINTONES, HEADS, PRINTS and PAINTS, which also only ever grow at the end. Without it, the skin is
+   the player's colour, which keeps showing in plain clothes, name tags and stands. Read a look with Body.read, change it with Body.wear and Body.shape.
    Whatever comes from another player goes through cleanLook first.
    Models are made of one mesh a style, so a full head of hair is one or two instances. Colours: '#rrggbb', or a list to fade through. */
 'use strict';
@@ -65,7 +68,7 @@ const Body = (() => {
     }
     /* a flat strip facing the back, between two edges given as height by u */
     function band(x0, x1, lo, up, z, n = 16, at = (x, y, z) => [x, y, z]) { const N = hi ? n : max(4, n >> 1), o = at((x0 + x1) / 2, 0, z), f = unit(sub(at((x0 + x1) / 2, 0, z - .01), o)); grid(N, 1, (u, v) => [...at(lerp(x0, x1, u), lerp(lo(u), up(u), v), z), ...f]); }
-    return { cut, band, hi, lock, tube, rbox, ball, wrap, sheet, lathe, pair, out };
+    return { grid, cut, band, hi, lock, tube, rbox, ball, wrap, sheet, lathe, pair, out };
   }
   const shape = (name, f) => { const a = kit(true), b = kit(false); f(a); f(b); const v = a.out; v.low = b.out; Gfx.mesh(name, v); return name; };
 
@@ -285,12 +288,95 @@ const Body = (() => {
     loud('#f4f4f4', '#17181d', ['drip', '#ff3cac']), loud('#ffffff', '#17181d', ['check', '#17181d']), loud('#2c1c6c', '#ffd23c', ['bolt', '#ffd23c', .3]), loud('#2c3038', '#d8303c', ...bite('#c8202c', '#ffffff', '#ffffff', '#17181d')), loud('#17181d', '#ff8a1f', ['flame', '#ff5a1c', .4], ['flame1', '#ffd23c', .5]), loud('#7ddc3c', '#2c6c34', ['eye', '#ffffff'], ['eye1', '#ff8a1f'], ['eye2', '#17181d']),
     loud('#3c84c8', '#1c3c6c', ['fin', '#3c84c8'], ...bite('#8c1c2c', '#ffffff', '#ffffff', '#17181d')), loud('#d8303c', '#17181d', ['wings', '#ffffff'], ...bite('#17181d', '#ffffff', '#ffd23c', '#17181d')), loud('#e8b83c', '#fff0b0', ...bite('#17181d', '#fff8d8', '#17181d', '#ffe88a', .2)), loud('#14141c', ['#3cff9c', '#3cd8ff', '#ff3cd8'], ['drip', '#22222e'], ...bite(['#ff3cd8', '#b43cff', '#ff3cd8'], '#eaffff', ['#3cff9c', '#3cd8ff', '#ff3cd8'], '#14141c', .9))];
 
+  /* ================= heads ================= the crate itself, 1.02 wide, .84 tall and .88 deep, with its face at z .44. Hair, hats and glasses are made for
+     that size, so every shape stays close to it. rows: [y, half width, half depth] from the bottom up, n: how square it is from above (2 is round) */
+  const many = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n)), flatBox = (w, h, d) => [[-h, w * .97, d * .97], [-h + .03, w, d], [h - .03, w, d], [h, w * .97, d * .97]];
+  const FORMS = {
+    box: { n: 12, rows: flatBox(.51, .42, .44) },
+    soft: { n: 4, smooth: 1, rows: many(14, t => { const a = (t - .5) * PI, k = Math.pow(max(0, cos(a)), .42); return [.43 * Math.sign(sin(a)) * Math.pow(abs(sin(a)), .62), .54 * k, .465 * k]; }) },
+    barrel: { n: 2.7, smooth: 1, rows: many(8, t => { const y = -.43 + t * .86, k = 1 - (y / .43) ** 2; return [y, .44 + .09 * k, .39 + .075 * k]; }) },
+    chest: { n: 24, rows: [...flatBox(.5, .42, .44).slice(0, 2), [.13, .5, .44], [.13, .52, .46], ...many(7, t => [.13 + sin(t * PI / 2) * .35, .52, max(.03, .46 * cos(t * PI / 2))])] },
+    ammo: { n: 12, rows: [[-.45, .43, .4], [-.42, .46, .435], [.24, .46, .435], [.24, .5, .47], [.42, .5, .47], [.45, .47, .44]] },
+    vault: { n: 16, rows: [[-.43, .33, .42], [-.4, .35, .44], [-.2, .54, .44], [.2, .54, .44], [.4, .35, .44], [.43, .33, .42]] },
+    orb: { n: 2.2, smooth: 1, rows: many(16, t => { const a = (t - .5) * PI; return [.46 * sin(a), .55 * Math.pow(max(0, cos(a)), .8), .485 * Math.pow(max(0, cos(a)), .8)]; }) },
+    mail: { n: 24, rows: [[-.43, .47, .43], [-.41, .49, .45], [.0, .49, .45], ...many(14, t => [.0 + sin(t * PI / 2) * .47, max(.02, .49 * cos(t * PI / 2)), .45]).slice(1)] }
+  };
+  /* a point on the side of a head: t runs once around, 0 in front, 1 on the +x side, -1 on the other, +-2 behind. y: height. off: how far out */
+  function side3({ rows, n }, t, y, off = 0) {
+    let i = 0; while (i < rows.length - 2 && y > rows[i + 1][0]) i++; const a = rows[i], b = rows[i + 1], k = b[0] === a[0] ? 1 : clamp((y - a[0]) / (b[0] - a[0]), 0, 1); return ringAt(lerp(a[1], b[1], k) + off, lerp(a[2], b[2], k) + off, n, t, y);
+  }
+  function ringAt(w, d, n, t, y) { const s = ((t + 2) % 4 + 4) % 4 * 2 - 4, q = abs(s), g = s < 0 ? -1 : 1, x = q <= 1 ? s : q <= 3 ? g : g * (4 - q), z = q <= 1 ? 1 : q <= 3 ? 2 - q : -1, k = Math.pow(Math.pow(abs(x), n) + Math.pow(abs(z), n), -1 / n); return [x * k * w, y, z * k * d]; }
+  /* the closed solid. Between two rows it is flat, or rounded for smooth shapes */
+  function solid(k, { rows, n, smooth }) {
+    const M = k.hi ? n < 6 ? 40 : 32 : 12, l = k.hi || rows.length < 7 ? rows : rows.filter((_, i) => i % 2 === 0 || i === rows.length - 1), P = (i, t) => ringAt(l[i][1], l[i][2], n, t, l[i][0]);
+    const N2 = (a, b, t) => { const e = .012, mid = l[a][1] > l[b][1] ? a : b, u = sub(P(mid, t + e), P(mid, t - e)), v = sub(P(b, t), P(a, t)), q = unit(cross(v, u)), p = P(mid, t); return dot(q, [p[0], (l[a][0] + l[b][0]) / 2, p[2]]) < 0 ? q.map(w => -w) : q; };
+    for (let i = 0; i < l.length - 1; i++) k.grid(M, 1, (u, v) => { const t = u * 4 - 2, j = i + Math.round(v); return [...P(j, t), ...(smooth ? N2(max(0, j - 1), min(l.length - 1, j + 1), t) : N2(i, i + 1, t))]; });
+    for (const e of [0, l.length - 1]) k.grid(M, 1, (u, v) => { const p = P(e, u * 4 - 2); return [p[0] * v, l[e][0], p[2] * v, 0, e ? 1 : -1, 0]; });
+  }
+  /* paint around a head between two heights, given as functions of t */
+  const paintOn = (k, f, t0, t1, lo, up, n, off = .007) => k.grid(k.hi ? n : max(6, n >> 1), k.hi ? 4 : 2, (u, v) => { const t = lerp(t0, t1, u), y = lerp(lo(t), up(t), v), e = .01, q = unit(cross(sub(side3(f, t, y + e), side3(f, t, y - e)), sub(side3(f, t + e, y), side3(f, t - e, y)))), p = side3(f, t, y, off); return [...p, ...(dot(q, [p[0], 0, p[2]]) < 0 ? q.map(w => -w) : q)]; });
+  const belt = (k, f, y, h, off) => { const g = { ...f, rows: [-h, -h * .8, h * .8, h].map((v, i) => { const p = side3(f, 1, y + v), q = side3(f, 0, y + v), o = i % 3 ? off : off * .4; return [y + v, abs(p[0]) + o, q[2] + o]; }) }; solid(k, g); };
+  for (const m in FORMS) if (m !== 'crate') shape('k.' + m, k => solid(k, FORMS[m]));
+  shape('k.crate', k => solid(k, { n: 24, rows: flatBox(.485, .4, .42) }));
+  shape('k.crate1', k => { for (const y of [-.36, .36]) { k.rbox(0, y, .42, 1.04, .13, .06, 0, 0, 0, .15); k.rbox(0, y, -.42, 1.04, .13, .06, 0, 0, 0, .15); k.pair(s => k.rbox(s * .49, y, 0, .06, .13, .9, 0, 0, 0, .15)); } k.pair(s => { for (const z of [-.41, .41]) k.rbox(s * .47, 0, z, .1, .62, .08, 0, 0, 0, .15); k.rbox(s * .49, 0, 0, .035, .1, .95, .72 * s, 0, 0, .15); k.rbox(s * .33, .405, 0, .2, .03, .82, 0, 0, 0, .15); }); k.rbox(0, .405, 0, .3, .03, .82, 0, 0, 0, .15); k.rbox(0, 0, -.43, .1, .95, .035, 0, 0, .95, .15); });
+  shape('k.soft1', k => { belt(k, FORMS.soft, .27, .025, .012); belt(k, FORMS.soft, -.33, .025, .012); });
+  shape('k.barrel1', k => { for (const y of [-.36, .27, .38]) belt(k, FORMS.barrel, y, .035, .014); });
+  shape('k.chest1', k => { k.pair(s => k.rbox(s * .4, -.14, 0, .09, .555, .91, 0, 0, 0, .1)); for (const e of [-1, 1]) { const f = FORMS.chest.rows.slice(4), n = f.length - 1; k.grid(n, 1, (u, v) => { const i = Math.round(u * n), a = i / n * PI / 2; return [e * .4 + (v - .5) * .09, f[i][0] * 1.0 + sin(a) * .014, f[i][2] + .014 * cos(a), 0, sin(a), cos(a)]; }); k.grid(n, 1, (u, v) => { const i = Math.round(u * n), a = i / n * PI / 2; return [e * .4 + (v - .5) * .09, f[i][0] + sin(a) * .014, -f[i][2] - .014 * cos(a), 0, sin(a), -cos(a)]; }); } k.rbox(0, .29, .43, .15, .17, .05, 0, 0, 0, .3); });
+  shape('k.ammo1', k => { k.tube([[-.17, .44, 0], [-.16, .5, 0], [.16, .5, 0], [.17, .44, 0]], .022, 6); k.pair(s => { k.rbox(s * .5, .16, 0, .03, .3, .16, 0, 0, 0, .3); for (const z of [-.24, .24]) k.rbox(s * .465, -.14, z, .02, .46, .07, 0, 0, 0, .4); }); for (const y of [-.33, -.38]) k.rbox(0, y, .435, .8, .02, .015); });
+  shape('k.vault1', k => { for (const [x, y] of [[-.46, .2], [.46, .2], [-.46, -.2], [.46, -.2], [-.3, .36], [.3, .36], [-.3, -.36], [.3, -.36]]) k.ball(x, y, .44, .032, .032, .02); k.pair(s => { k.ball(s * .55, 0, 0, .03, .17, .17); for (let i = 0; i < 3; i++) k.rbox(s * .585, 0, 0, .02, .4, .035, i * PI / 3); }); });
+  shape('k.orb1', k => belt(k, FORMS.orb, .3, .022, .012));
+  shape('k.mail1', k => { k.rbox(.51, .1, -.05, .03, .34, .05); k.rbox(.51, .25, .06, .03, .13, .2); k.rbox(0, .3, .45, .3, .035, .02); k.ball(0, .235, .455, .025); }); shape('k.mail2', k => k.rbox(0, -.44, 0, 1.0, .04, .92));
+  shape('k.gift1', k => { k.rbox(0, 0, 0, .13, .855, .905, 0, 0, 0, .05); k.rbox(0, 0, 0, 1.045, .855, .13, 0, 0, 0, .05); k.pair(s => { k.lock([0, .43, 0], [s * .3, .52, 0], .26, { flat: .5, tip: .7, root: .3, out: [0, 0, 1], bend: [0, .08, 0], n: 5 }); }); k.ball(0, .46, 0, .06, .05, .06); }); shape('k.gift2', k => { solid(k, { n: 24, rows: [[.2, .53, .46], [.21, .535, .465], [.42, .535, .465], [.43, .53, .46]] }); });
+  /* [name, shape, form for the paint, parts: [mesh, colour: a shade of the skin or a colour of its own]] */
+  const HEADS = [['Classic crate', '', 'box', []], ['Soft case', 'soft', 'soft', [['soft1', -.32]]], ['Barrel', 'barrel', 'barrel', [['barrel1', '#59616b']]], ['Treasure chest', 'chest', 'chest', [['chest1', '#e8b83c']]], ['Ammo can', 'ammo', 'ammo', [['ammo1', -.4]]],
+    ['Wooden crate', 'crate', 'crate', [['crate1', -.2]]], ['Vault', 'vault', 'vault', [['vault1', '#c8d0da']]], ['Orb', 'orb', 'orb', [['orb1', -.32]]], ['Mailbox', 'mail', 'mail', [['mail1', '#d8303c'], ['mail2', -.35]]], ['Gift box', '', 'box', [['gift2', -.12], ['gift1', '#ffd23c']], 1]];
+  FORMS.crate = { n: 24, rows: flatBox(.485, .4, .42) };
+  const SKINTONES = [['Player colour', 0], ['Porcelain', '#fbe3d2'], ['Peach', '#f2c6a4'], ['Sand', '#e3ad80'], ['Honey', '#cf9160'], ['Caramel', '#b47444'], ['Bronze', '#955a34'], ['Chestnut', '#764327'], ['Cocoa', '#58311e'], ['Espresso', '#3a2117'],
+    ['Rosy', '#ee8f8f'], ['Zombie', '#8fb56a'], ['Ocean', '#4c9fd8'], ['Frost', '#bfe6f5'], ['Lavender', '#ad93e6'], ['Alien', '#4fd68a'], ['Ember', '#d8442c'], ['Gold', '#e2b03a'], ['Steel', '#929daa'], ['Shadow', '#2a2d38']];
+  const PAINTS = [['White', '#f6f4ee'], ['Black', '#1b1d23'], ['Red', '#d8302f'], ['Orange', '#f58a24'], ['Gold', '#f0c03a'], ['Green', '#3f9d4d'], ['Mint', '#6fe0b4'], ['Sky', '#3f9cf0'], ['Navy', '#22386f'], ['Purple', '#7d47cf'], ['Pink', '#f573b0'], ['Brown', '#6f4526']];
+  /* patterns, painted on the sides of any head as (kit, form, lowest y, highest y) */
+  const onHead = f => (t, y, z) => side3(f, t, y, z), decals = (k, f, l, z = .008) => l.forEach(p => k.cut(p, .001, z, onHead(f))), dotsAt = (n, rows, f) => { for (let j = 0; j < rows.length; j++) for (let i = 0; i < n; i++) f((i + (j % 2 ? .5 : 0)) / n * 4 - 2, rows[j], i, j); };
+  const put = (pts, t, y, k = 1) => pts.map(([a, b]) => [t + a * k, y + b * k]), RACE = [-.17, .17];
+  const PRINTS = [['Plain'],
+    ['Racing stripes', (k, f, lo, up) => { const face = (x, y) => { const p = side3(f, 1, y), w = abs(p[0]), d = side3(f, 0, y)[2]; return d * Math.pow(max(.0001, 1 - Math.pow(min(1, abs(x) / max(w, .001)), f.n)), 1 / f.n); }, path = []; const n = k.hi ? 18 : 8;
+      for (let i = 0; i <= n; i++) path.push([lerp(lo, up, i / n), 1]); for (let i = n; i >= 0; i--) path.push([lerp(lo, up, i / n), -1]); for (const x0 of RACE) k.grid(path.length - 1, 2, (u, v) => { const [y, s] = path[Math.round(u * (path.length - 1))], x = x0 + (v - .5) * .15, top = y > up - .001, z = s * (face(x, y) + .008), q = unit([0, top ? 1 : 0, top ? 0 : s]); return [x, y + (top ? .008 : 0), z, ...q]; }); }],
+    ['Pinstripes', (k, f, lo, up) => { for (let i = 0; i < 16; i++) paintOn(k, f, i / 4 - 2 + .02, i / 4 - 2 + .13, () => lo, () => up, 2); }],
+    ['Hoops', (k, f, lo, up) => { for (let i = 0; i < 4; i++) { const h = (up - lo) / 8, y = lo + h * (i * 2 + .5); paintOn(k, f, -2, 2, () => y, () => y + h, 48); } }],
+    ['Checkers', (k, f, lo, up) => { const n = 24, m = 5, h = (up - lo) / m; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) if ((i + j) % 2) paintOn(k, f, i / 6 - 2, (i + 1) / 6 - 2, () => lo + j * h, () => lo + (j + 1) * h, 2); }],
+    ['Polka dots', (k, f) => dotsAt(12, [-.28, -.05, .18], (t, y) => decals(k, f, [put(oval(.075, .075, 14), t, y)]))],
+    ['Camo', (k, f) => dotsAt(7, [-.27, -.02, .21], (t, y, i, j) => { const e = (i * 7 + j * 5) % 4; decals(k, f, [Array.from({ length: 16 }, (_, q) => { const a = q / 16 * TAU, w = 1 + .28 * sin(a * 3 + i * 2 + j) + .16 * sin(a * 5 + j * 3 + i); return [t + e * .03 + cos(a) * (.17 + e * .015) * w, y + (e - 1.5) * .015 + sin(a) * .085 * w]; })]); })],
+    ['Zigzag', (k, f, lo, up) => { for (const y of [-.22, .02, .26]) paintOn(k, f, -2, 2, t => y - .04 + .07 * (abs((t * 3 % 1 + 1) % 1 - .5) * 4 - 1), t => min(up, y + .04 + .07 * (abs((t * 3 % 1 + 1) % 1 - .5) * 4 - 1)), 96); }],
+    ['Hazard', (k, f, lo, up) => { for (let i = 0; i < 16; i++) { const t0 = i / 4 - 2; k.grid(3, k.hi ? 8 : 3, (u, v) => { const y = lerp(lo, up, v), t = t0 + u * .125 + v * .3, p = side3(f, t, y, .007), e = .01, q = unit(cross(sub(side3(f, t, y + e), side3(f, t, y - e)), sub(side3(f, t + e, y), side3(f, t - e, y)))); return [...p, ...(dot(q, [p[0], 0, p[2]]) < 0 ? q.map(w => -w) : q)]; }); } }],
+    ['Stars', (k, f) => dotsAt(10, [-.27, -.03, .2], (t, y, i, j) => decals(k, f, [put(starry(.095, .04), t, y, j === 1 ? .75 : 1)]))],
+    ['Hearts', (k, f) => dotsAt(10, [-.27, -.03, .2], (t, y, i, j) => decals(k, f, [put(HEART, t, y, j === 1 ? .38 : .5)]))],
+    ['Flames', (k, f, lo) => paintOn(k, f, -2, 2, () => lo, t => lo + .13 + .26 * Math.pow(abs(sin(t * PI * 2.5)), .7) * (.72 + .28 * cos(t * PI * 3 + 1)), 100)],
+    ['Paint drip', (k, f, lo, up) => paintOn(k, f, -2, 2, t => up - .12 - .3 * Math.pow(abs(sin(t * PI * 3 + .5)), 1.8) * (.6 + .4 * sin(t * PI * 2.5 + 2)), () => up, 112)],
+    ['Lightning', (k, f) => { for (let i = 0; i < 8; i++) { const t = i / 2 - 1.75; decals(k, f, [[[t + .07, .3], [t - .09, -.02], [t + .03, .02]], [[t - .06, -.33], [t + .1, .05], [t - .02, .01]]]); } }]];
+  /* made the first time someone wears it */
+  const printed = new Map();
+  function print(head, n) { const f = FORMS[HEADS[head][2]], id = HEADS[head][2] + n; if (!printed.has(id)) { const l = f.rows, lo = l[0][0] + .02, up = l[l.length - 1][0] - (f.smooth ? .1 : .015); printed.set(id, shape('q.' + id, k => PRINTS[n][1](k, f, lo, up))); } return printed.get(id); }
+  /* the crate a head is made of. H: the head as a matrix, col: its skin */
+  function crateHead(H, L, col) {
+    const [, mesh, , parts] = HEADS[L.head], D = Gfx.draw, dk = shade(col, -.32), was = Gfx.far;
+    if (mesh || L.print) D('k.' + (mesh || 'box'), H, col); else { /* the soft box; paint needs the straighter one */ D('rbox', Mat.mul(H, T(0, 0, 0, 1.02, .84, .88)), col); }
+    Gfx.far = true; if (!L.head) for (const y of [.29, -.31]) D('box', Mat.mul(H, T(0, y, 0, 1.05, .1, .91)), dk); for (const [m, c] of parts) D('k.' + m, H, typeof c === 'number' ? shade(col, c) : c);
+    if (L.print) D(print(L.head, L.print), H, PAINTS[L.paint][1]); Gfx.far = was;
+  }
+
   /* where each slot sits in a look: its list and what one step of it is worth */
   const SLOTS = [HAIR, FITS, EXTRAS, EYES, CAPES, KICKS, BAGS].map((l, i) => [l, 2 ** (3 + i * 6)]), MAX = 2 ** (3 + 6 * SLOTS.length), cache = new Map();
   /* hat, hair, outfit, extra, glasses, cape, sneakers, backpack */
   const pack = (hat, ...l) => l.reduce((t, v, i) => t + (v || 0) * SLOTS[i][1], hat || 0), slot = (v, k) => Math.floor(v / k) % 64;
-  const clean = v => { v = Number.isInteger(v) && v > 0 && v < MAX ? v : 0; return pack(min(v % 8, HATS.length - 1), ...SLOTS.map(([l, k]) => { const n = slot(v, k); return n < l.length ? n : 0; })); };
-  function read(v) { let l = cache.get(v); if (!l) { const q = clean(v), [hair, fit, extra, eyes, cape, kicks, bag] = SLOTS.map(([l, k]) => l[slot(q, k)]); l = { hat: q % 8, hair, fit, extra, eyes, cape, kicks, bag }; if (cache.size > 500) cache.clear(); cache.set(v, l); } return l; }
+  const LOOKS = [SKINTONES, HEADS, PRINTS, PAINTS], whole = (v, m) => Number.isInteger(v) && v > 0 && v < m ? v : 0;
+  /* a look in its two halves: what is worn, and the body underneath */
+  const halves = v => { if (typeof v !== 'string') return [v, 0]; const m = /^(\d{1,14})\.(\d{1,8})$/.exec(v); return m ? [+m[1], +m[2]] : [0, 0]; }, join = (w, b) => b ? w + '.' + b : w;
+  const tidy = v => { v = whole(v, MAX); return pack(min(v % 8, HATS.length - 1), ...SLOTS.map(([l, k]) => { const n = slot(v, k); return n < l.length ? n : 0; })); }, body = v => { v = whole(v, 2 ** 24); return LOOKS.reduce((t, l, i) => { const n = v >> i * 6 & 63; return t + (n < l.length ? n << i * 6 : 0); }, 0); };
+  const clean = v => { const [w, b] = halves(v); return join(tidy(w), body(b)); };
+  /* the same look with other things on (a packed number), or with one part of the body changed: 0 skin, 1 head, 2 pattern, 3 its colour */
+  const wear = (v, w) => clean(join(w, halves(clean(v))[1])), shaped = (v, i, n) => { const [w, b] = halves(clean(v)); return clean(join(w, b - (b >> i * 6 & 63) * 64 ** i + n * 64 ** i)); }, worn = v => halves(clean(v))[0];
+  function read(v) { let l = cache.get(v); if (!l) { const [q, b] = halves(clean(v)), [hair, fit, extra, eyes, cape, kicks, bag] = SLOTS.map(([l, k]) => l[slot(q, k)]); l = { hat: q % 8, hair, fit, extra, eyes, cape, kicks, bag, skin: b & 63, head: b >> 6 & 63, print: b >> 12 & 63, paint: b >> 18 & 63 }; if (cache.size > 500) cache.clear(); cache.set(v, l); } return l; }
+  /* the colour of someone's skin and crate: their own choice, or the player's colour */
+  const skinOf = (L, ci) => L.skin ? SKINTONES[L.skin][1] : paintOf(ci);
   /* a list of colours fades from one to the next */
   const tint = (c, tm) => { if (!Array.isArray(c) || typeof c[0] !== 'string') return c; const n = c.length, t = ((still.matches ? 0 : tm * .35) % n + n) % n, i = t | 0, a = hexRGB(c[i]), b = hexRGB(c[(i + 1) % n]); return a.map((v, j) => lerp(v, b[j], t - i)); };
   const still = matchMedia('(prefers-reduced-motion:reduce)');
@@ -311,7 +397,7 @@ const Body = (() => {
   const FINE = /^(knot|buttons|chest|core|pocket|tie|lapel|straps|stripes|hem|spikes|vee|bow|back|fur)$/, BIG = /^(coat|robe|skirt|tutu|cape|flaps)$/;
   /* B: the ground under the feet, r: { Up: the hips as a matrix within B, arms, legs, sit, wind, bib: a team colour over the clothes }, ci: colour, look: see the top */
   function draw(B, r, ci, look, tm) {
-    const L = read(look), F = L.fit, col = paintOf(ci), skin = shade(col, .35), dk = shade(col, -.32), U = Mat.mul(B, r.Up), D = Gfx.draw, em = F && F.em || 0, c = (q, d) => q ? tint(q, tm) : d;
+    const L = read(look), F = L.fit, col = paintOf(ci), skin = L.skin ? skinOf(L, ci) : shade(col, .35), dk = shade(col, -.32), U = Mat.mul(B, r.Up), D = Gfx.draw, em = F && F.em || 0, c = (q, d) => q ? tint(q, tm) : d;
     const top = c(F && F.top, dk), sleeve = c(F && F.arm, F ? skin : dk), fore = c(F && F.fore, skin), hand = c(F && F.hand, skin), thigh = F && F.leg === 0 ? skin : c(F && F.leg, '#2e3440'), shin = c(F && F.shin, '#2e3440'), shoe = c(F && F.shoe, '#e9e6df'), boot = F && F.boot && !L.kicks;
     /* small things cast no shadow, and are left out from further away: every shape costs a draw call */
     const was = Gfx.far, e = Gfx.cam.eye, d2 = (B[12] - e[0]) ** 2 + (B[13] - e[1]) ** 2 + (B[14] - e[2]) ** 2, photo = Gfx.cam.base < .6, gone = Gfx.coarse || d2 > 260 && !photo, tiny = gone || d2 > 50 && !photo; /* tiny: laces, clasps and the like */
@@ -352,14 +438,14 @@ const Body = (() => {
   }
   /* someone in the distance: a box for the head, the body, each arm and both legs, and one for the hair or the hat */
   function far(x, y, z, ang, ci, look, tm, st, sc) {
-    const L = read(look), F = L.fit, col = paintOf(ci), D = Gfx.draw, B = T(x, y, z, sc, sc, sc, ang, st.tilt || 0, st.roll || 0), hip = st.sit ? SIT : HIP, q = (a, b, c, d, e, f, rx, co) => D('box', Mat.mul(B, T(a, hip + b, c, d, e, f, 0, rx)), co);
-    const run = st.sit ? 0 : st.run || 0, sw = sin(tm * 13) * run, up = st.cheer || st.air || st.show, top = F ? tint(F.top, tm) : shade(col, -.32), wide = F && F.parts.find(p => /coat|robe|skirt|tutu|cape/.test(p[0])), arm = F && F.arm ? tint(F.arm, tm) : F ? shade(col, .35) : top;
-    q(0, HEAD, 0, .84, .68, .72, 0, col); if (L.hair) q(0, HEAD + .3, -.05, .94, /blaze|spiky|mane/.test(L.hair.s) ? .62 : .32, .9, 0, tint(L.hair.c, tm)); else if (L.hat) q(0, HEAD + .42, 0, .5, .24, .5, 0, ['', '#ffc91f', '#12b5b0', '#2b1736', '#ff5a4e', '#fff3dc', '#ff5a4e'][L.hat]);
+    const L = read(look), F = L.fit, col = paintOf(ci), own = skinOf(L, ci), D = Gfx.draw, B = T(x, y, z, sc, sc, sc, ang, st.tilt || 0, st.roll || 0), hip = st.sit ? SIT : HIP, q = (a, b, c, d, e, f, rx, co) => D('box', Mat.mul(B, T(a, hip + b, c, d, e, f, 0, rx)), co);
+    const run = st.sit ? 0 : st.run || 0, sw = sin(tm * 13) * run, up = st.cheer || st.air || st.show, top = F ? tint(F.top, tm) : shade(col, -.32), wide = F && F.parts.find(p => /coat|robe|skirt|tutu|cape/.test(p[0])), arm = F && F.arm ? tint(F.arm, tm) : F ? L.skin ? own : shade(col, .35) : top;
+    q(0, HEAD, 0, .84, .68, .72, 0, own); if (L.hair) q(0, HEAD + .3, -.05, .94, /blaze|spiky|mane/.test(L.hair.s) ? .62 : .32, .9, 0, tint(L.hair.c, tm)); else if (L.hat) q(0, HEAD + .42, 0, .5, .24, .5, 0, ['', '#ffc91f', '#12b5b0', '#2b1736', '#ff5a4e', '#fff3dc', '#ff5a4e'][L.hat]);
     q(0, .18, 0, .46, .52, .3, 0, top); for (const s of [-1, 1]) q(s * .33, up ? .6 : .12, up ? .04 : 0, .13, .52, .14, up ? 0 : s * sw * .7, arm);
     if (st.sit !== 3) { if (L.cape) q(0, st.sit ? .15 : -.02, -.24, .6, st.sit ? .5 : .85, .06, .12, tint(L.cape.c, tm)); if (L.bag) q(0, .2, L.cape ? -.36 : -.27, .36, .42, .18, 0, tint(L.bag[0][1], tm)); }
     if (st.sit) q(0, -.1, .22, .4, .22, .5, .5, F && F.leg ? tint(F.leg, tm) : '#2e3440'); else q(0, -.36, sw * .06, wide ? .52 : .34, .68, wide ? .36 : .22 + abs(sw) * .22, 0, wide ? tint(wide[1], tm) : F ? tint(F.shin, tm) : '#2e3440');
   }
-  return { far, HIP, SH, ARM, LEG, HEAD, HS, SIT, HAIR, FITS, EXTRAS, EYES, CAPES, KICKS, BAGS, MAX, kicks, joint, arm, leg, draw, dress, clean, pack, read, tint };
+  return { far, HIP, SH, ARM, LEG, HEAD, HS, SIT, HAIR, FITS, EXTRAS, EYES, CAPES, KICKS, BAGS, SKINTONES, HEADS, PRINTS, PAINTS, MAX, crateHead, skinOf, wear, shaped, worn, kicks, joint, arm, leg, draw, dress, clean, pack, read, tint };
 })();
 const cleanLook = Body.clean;
 
@@ -385,9 +471,8 @@ function drawChar(x, y, z, ang, ci, look, tm, st = {}, sc = 1) {
 }
 /* the head on its own, for bodies that are animated elsewhere (emotes.js). Hd: where it is, as a matrix */
 function drawHead(Hd, ci, look, tm, st = {}) {
-  Hd = Mat.mul(Hd, T(0, 0, 0, Body.HS)); const col = paintOf(ci), dk = shade(col, -.32), D = Gfx.draw, Q = (m, a, b, c, d, e, f, ry, rx, rz, co, em) => D(m, Mat.mul(Hd, T(a, b, c, d, e, f, ry, rx, rz)), co, em);
-  Q('rbox', 0, 0, 0, 1.02, .84, .88, 0, 0, 0, col);
-  Q('box', 0, .29, 0, 1.05, .1, .91, 0, 0, 0, dk); Q('box', 0, -.31, 0, 1.05, .1, .91, 0, 0, 0, dk);
+  Hd = Mat.mul(Hd, T(0, 0, 0, Body.HS)); const L = Body.read(look), D = Gfx.draw, Q = (m, a, b, c, d, e, f, ry, rx, rz, co, em) => D(m, Mat.mul(Hd, T(a, b, c, d, e, f, ry, rx, rz)), co, em);
+  Body.crateHead(Hd, L, Body.skinOf(L, ci));
   const bl = (tm * .7 + (+ci || 0) * .37) % 3 < .09 ? .1 : 1;
   for (const s of [-1, 1]) { Q('ball', s * .22, .02, .42, .25, .32 * bl, .12, 0, 0, 0, '#ffffff', .35); Q('ball', s * .2, st.sad ? -.05 : .01, .478, .12, .18 * bl, .06, 0, 0, 0, '#1d1024'); }
   Q('rbox', 0, -.2, .45, st.sad ? .16 : .24, st.cheer ? .12 : .06, .04, 0, 0, 0, '#1d1024'); Body.dress(Hd, look, tm);

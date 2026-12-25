@@ -6,3 +6,7 @@
 .wearlist button,.wearcases button{width:100%;height:100%;padding:0 0 8px;display:flex;flex-direction:column;align-items:center;gap:2px;overflow:hidden;border-bottom:3px solid var(--c,#59636d);line-height:1.15;text-align:center}
 .wearlist img,.wearlist i,.wearcases img,.wearcases .case{width:100%;aspect-ratio:3/2;object-fit:cover;background:#2b3236;display:block}.wearlist b,.wearcases b{font-size:15px;padding:2px 6px 0}.wearlist small,.wearcases small{opacity:.75;font-size:13px}
 .wearlist button[aria-pressed=true],.wearhat button[aria-pressed=true]{outline:3px solid #f0a030;outline-offset:-3px}
+.wearpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:8px}.wearpick button{padding:0 0 8px;display:flex;flex-direction:column;align-items:center;gap:4px;overflow:hidden;line-height:1.15;text-align:center}.wearpick img,.wearpick i{width:100%;aspect-ratio:3/2;object-fit:cover;background:#2b3236;display:block}.wearpick b{font-size:14px;padding:0 4px}
+.wearpick button[aria-pressed=true]{outline:3px solid #f0a030;outline-offset:-3px}.wearcol{margin-top:8px}.wearcol+.wearpick{margin-top:12px}.wearcol span{font-size:11px;font-weight:700;color:#14171b;background:#ffffffd0;border-radius:3px;padding:0 3px}
+.custom{width:100%}
+.wearpic{position:sticky;top:0;z-index:1}.wearcol button[aria-pressed=false]{border:1px solid #ffffff40}@media(max-width:640px){.wearpic{width:165px;box-shadow:0 4px 14px #0009}}
