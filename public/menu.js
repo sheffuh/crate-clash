@@ -15,7 +15,7 @@
      Settings.up                     1, or -1 when looking up and down is inverted */
 'use strict';
 const Settings = (() => {
-  const LOW = .2, HIGH = 3, START = { lookMouse: 1, aimMouse: 1, zoomMouse: 1, lookTouch: 1, aimTouch: 1, zoomTouch: 1, invert: false }, fit = v => clamp(Math.round(v * 20) / 20, LOW, HIGH);
+  const LOW = .2, HIGH = 3, START = { lookMouse: 1, aimMouse: 1, zoomMouse: 1, lookTouch: 1, aimTouch: 1, zoomTouch: 1, invert: false, lock: true }, fit = v => clamp(Math.round(v * 20) / 20, LOW, HIGH);
   const read = () => {
     const o = { ...START }; let q = null; try { q = JSON.parse(localStorage.ccSet || 'null'); } catch { }
     if (q && typeof q === 'object') { for (const k in START) if (typeof START[k] === 'number' ? Number.isFinite(q[k]) : typeof q[k] === 'boolean') o[k] = typeof q[k] === 'number' ? fit(q[k]) : q[k]; }
@@ -25,7 +25,7 @@ const Settings = (() => {
   let now = read(); addEventListener('storage', e => { if (e.key === 'ccSet') { now = read(); Menu.draw(); } });
   const save = () => { try { localStorage.ccSet = JSON.stringify(now); } catch { } };
   return {
-    LOW, HIGH, get: k => now[k], set(k, v) { if (!(k in START)) return; now[k] = typeof START[k] === 'number' ? fit(+v || 1) : !!v; save(); }, reset() { now = { ...START }; save(); },
+    LOW, HIGH, get: k => now[k], set(k, v) { if (!(k in START)) return; now[k] = typeof START[k] === 'number' ? fit(+v || 1) : !!v; save(); }, reset() { now = { ...START, invert: now.invert, lock: now.lock }; save(); },
     look: t => now[t ? 'lookTouch' : 'lookMouse'], aim: (t, zoom = 0) => now[t ? 'aimTouch' : 'aimMouse'] * lerp(1, now[t ? 'zoomTouch' : 'zoomMouse'], zoom), get up() { return now.invert ? -1 : 1; }
   };
 })();
@@ -80,11 +80,11 @@ const Menu = (() => {
     id: 'settings', name: 'Settings', at: 9,
     html() {
       const fine = matchMedia('(any-pointer:fine)').matches || !touch, finger = touch || navigator.maxTouchPoints > 0, part = (h, s) => `<h3>${h}</h3>${SLIDE.map(([k, n, d]) => slider(k + s, n, d)).join('')}`, l = [fine && part('Mouse sensitivity', 'Mouse'), finger && part('Touch sensitivity', 'Touch')].filter(Boolean);
-      return `${(touch ? l.reverse() : l).join('')}${Gfx.setQuality ? `<h3>Graphics</h3><div class="seg" role="group" aria-label="Graphics">${['auto', 'high', 'medium', 'low'].map(q => `<button data-menu="quality" data-id="${q}" aria-pressed="${Gfx.qualityPick === q}">${q[0].toUpperCase() + q.slice(1)}</button>`).join('')}</div>` : ''}<h3>Other</h3><label class="tick"><input type="checkbox" data-menu="invert"${Settings.get('invert') ? ' checked' : ''}>Invert looking up and down</label><label class="tick"><input type="checkbox" data-menu="sound"${Snd.on ? ' checked' : ''}>Sound</label><div class="menuacts"><button data-menu="reset">Reset sensitivity</button></div><p class="fine">Saved in this browser. 1.00x is the normal speed.</p>`;
+      return `${(touch ? l.reverse() : l).join('')}${Gfx.setQuality ? `<h3>Graphics</h3><div class="seg" role="group" aria-label="Graphics">${['auto', 'high', 'medium', 'low'].map(q => `<button data-menu="quality" data-id="${q}" aria-pressed="${Gfx.qualityPick === q}">${q[0].toUpperCase() + q.slice(1)}</button>`).join('')}</div>` : ''}<h3>Other</h3><label class="tick"><input type="checkbox" data-menu="invert"${Settings.get('invert') ? ' checked' : ''}>Invert looking up and down</label>${fine ? `<label class="tick"><input type="checkbox" data-menu="lock"${Settings.get('lock') ? ' checked' : ''}>Move the camera without clicking (hub)</label>` : ''}<label class="tick"><input type="checkbox" data-menu="sound"${Snd.on ? ' checked' : ''}>Sound</label><div class="menuacts"><button data-menu="reset">Reset sensitivity</button></div><p class="fine">Saved in this browser. 1.00x is the normal speed.</p>`;
     },
     click(id, b) { if (id === 'reset') Settings.reset(); else if (id === 'quality') Gfx.setQuality(b.dataset.id); },
     input(id, el) {
-      if (id === 'sound') { if (el.checked !== Snd.on) muteUI(Snd.toggle()); return; } if (id === 'invert') return Settings.set(id, el.checked);
+      if (id === 'sound') { if (el.checked !== Snd.on) muteUI(Snd.toggle()); return; } if (id === 'invert' || id === 'lock') return Settings.set(id, el.checked);
       Settings.set(id, el.value); const v = Settings.get(id); el.setAttribute('aria-valuetext', say(v)); el.closest('.slide').querySelector('output').textContent = num(v);
     }
   });
