@@ -40,8 +40,10 @@ const Admin = window.Admin = (() => {
   for (const n of ['keydown', 'keyup']) dlg.addEventListener(n, e => e.stopPropagation()); dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
   const note = t => { const e = $('adnote'); if (e) e.textContent = t; };
   const code = r => r.name.slice(6).toUpperCase(), roomsNow = () => [G.room, Show.on && Show.state.room].filter(Boolean);
-  function people() { /* me, everyone in my match room and hub, then friends who are online elsewhere */
+  let whoAsked = 0; const wide = () => Show.on && Show.state.room && Show.state.room.hub ? Show.state.room : null;
+  function people() { /* me, everyone in my match room and hub (also those out of sight in the public hub), then friends who are online elsewhere */
     const m = new Map([['me', { n: 'Me' }]]), fc = new Set(); for (const r of roomsNow()) for (const p of r.peers()) if (!p.sameTab && (p.presence.j || p.presence.w)) { const q = m.get(p.peer); if (q) q.rooms.push(code(r)); else m.set(p.peer, { n: String(p.presence.n || 'Player').slice(0, 14), id: p.peer, rooms: [code(r)] }); if (p.presence.fc) fc.add(p.presence.fc); }
+    if (wide()) for (const q of wide().hub.who) if (!m.has(q[0])) { m.set(q[0], { n: String(q[1]).slice(0, 14), id: q[0], rooms: [code(wide())] }); if (q[5]) fc.add(q[5]); }
     for (const [c, v] of Friends.state.online) if (!fc.has(c)) m.set(c, { n: String(v.n).slice(0, 14) + ' (friend)', to: c }); return m;
   }
   let shape = '', whoSig = '';
@@ -72,6 +74,6 @@ const Admin = window.Admin = (() => {
     else if (e.target.id === 'adcoins') { const c = Math.floor(+$('adc').value); if (c >= 1 && c <= 1e6) give(c, []); else note('Choose 1 to 1,000,000 coins.'); } else if (e.target.id === 'adskin') { const k = $('ads').value; if (k) give(0, [{ key: k, w: +$('adw').value }]); else note('Choose a skin first.'); }
   });
   dlg.addEventListener('input', e => { if (e.target.id === 'adfind') fill(); }); dlg.addEventListener('change', () => draw());
-  setInterval(() => { if (!live()) { asked = false; on = false; } else if (key && !asked) { asked = true; order({ key }); } draw(); }, 500);
+  setInterval(() => { if (!live()) { asked = false; on = false; } else if (key && !asked) { asked = true; order({ key }); } if (on && dlg.open && wide() && performance.now() - whoAsked > 3000) { whoAsked = performance.now(); wide().who(); } draw(); }, 500);
   return { get on() { return on; } };
 })();

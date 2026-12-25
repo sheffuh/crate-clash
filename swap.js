@@ -7,11 +7,11 @@
    A browser only lets go of held skins when it hears a result, and closing twice does nothing. If this server restarts it has
    forgotten everything, so the browsers tell it what they hold and which results they already carried out (see `mine`). */
 'use strict';
-const crypto = require('crypto'), { WebSocketServer } = require('ws');
+const crypto = require('crypto'), { WebSocketServer } = require('ws'), cleanName = require('./names.js');
 const SCALE = +process.env.SWAP_SCALE || 1, S = 1000 * SCALE; /* tests run the clock faster */
-const ASK = 30 * S, OFFER = 600 * S, HOLD = 25 * S, AWAY = 15 * S, QUIT = 60 * S, CLAIM = 60 * S, PLAY = 4 * 3600 * S, KEEP = 3 * 86400e3, QUIET = 25000, MAX_ITEMS = 20, MAX_PS = 10, MAX_DEALS = 5000, MAX_PEOPLE = 3000;
+const ASK = 30 * S, OFFER = 600 * S, HOLD = 25 * S, AWAY = 15 * S, QUIT = 60 * S, CLAIM = 60 * S, PLAY = 4 * 3600 * S, KEEP = 3 * 86400e3, QUIET = 25000, CALM = +process.env.SWAP_CALM || 45 * S, MAX_ITEMS = 20, MAX_PS = 10, MAX_DEALS = 5000, MAX_PEOPLE = 3000;
 
-const people = new Map(), deals = new Map(); /* id -> its open pages, newest last; deal id -> deal */
+const people = new Map(), refused = new Map(), asked = new Map(), deals = new Map(); /* id -> its open pages, newest last; deal id -> deal */
 const wss = new WebSocketServer({ noServer: true, maxPayload: 65536 }), now = () => Date.now(), isId = v => typeof v === 'string' && /^[0-9a-f]{16}$/.test(v), str = (v, n) => String(v == null ? '' : v).slice(0, n);
 const send = (ws, o) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
 const online = id => people.has(id), tell = (id, o) => { const l = people.get(id); if (l) send(l[l.length - 1], o); };
@@ -64,12 +64,14 @@ const ops = {
     for (const d of deals.values()) if (d.ps.some(p => p.id === id && !p.ack)) send(ws, view(d));
   },
   ask(id, m, ws) {
-    const no = why => send(ws, { t: 'no', q: m.q, why }), l = Array.isArray(m.to) ? [...new Set(m.to)] : []; if (!l.length || l.length >= MAX_PS || !l.every(isId) || m.kind !== 'wager' && l.length > 1) return no('bad');
+    const t = now(), no = why => send(ws, { t: 'no', q: m.q, why }), l = Array.isArray(m.to) ? [...new Set(m.to)] : []; if (!l.length || l.length >= MAX_PS || !l.every(isId) || m.kind !== 'wager' && l.length > 1) return no('bad');
     if (l.includes(id)) return no('self'); if (open(id).length || deals.size >= MAX_DEALS) return no('busy'); for (const q of l) { if (!online(q)) return no('away'); if (open(q).length) return no('busy'); }
-    const n = m.names && typeof m.names === 'object' ? m.names : {}, d = { d: crypto.randomBytes(8).toString('hex'), kind: m.kind === 'wager' ? 'wager' : 'trade', game: str(m.game, 30), ph: 'ask', rev: 0, res: '', why: '', t: now(), since: now(), ps: [id, ...l].map(q => ({ id: q, n: str(n[q], 14) || 'Player', in: q === id, items: [], ok: false, held: false, quit: false, away: 0, vote: null })) };
+    /* nobody can keep pestering: whoever says no, or does not answer, is left alone by that person for a while */
+    if (l.some(q => t - (refused.get(id + q) || -1e9) < CALM)) return no('calm'); const lately = (asked.get(id) || []).filter(a => t - a < CALM); if (lately.length >= 8) return no('calm'); asked.set(id, [...lately, t]);
+    const n = m.names && typeof m.names === 'object' ? m.names : {}, d = { d: crypto.randomBytes(8).toString('hex'), kind: m.kind === 'wager' ? 'wager' : 'trade', game: str(m.game, 30), ph: 'ask', rev: 0, res: '', why: '', t: now(), since: now(), ps: [id, ...l].map(q => ({ id: q, n: cleanName(n[q]), in: q === id, items: [], ok: false, held: false, quit: false, away: 0, vote: null })) };
     deals.set(d.d, d); show(d); send(ws, { t: 'yes', q: m.q, d: d.d });
   },
-  join(id, m, ws, d, p) { if (d.ph !== 'ask') return; if (!m.yes) return done(d, 'back', m.why === 'busy' ? 'busy' : 'declined'); p.in = true; if (d.ps.every(q => q.in)) to(d, 'offer'); show(d); },
+  join(id, m, ws, d, p) { if (d.ph !== 'ask') return; if (!m.yes) { if (m.why !== 'busy') refused.set(d.ps[0].id + id, now()); return done(d, 'back', m.why === 'busy' ? 'busy' : 'declined'); } p.in = true; if (d.ps.every(q => q.in)) to(d, 'offer'); show(d); },
   /* any change to what is on the table takes back every ok */
   offer(id, m, ws, d, p) { if (d.ph !== 'offer' || !Array.isArray(m.items) || m.items.length > MAX_ITEMS) return; const l = m.items.map(item); if (l.includes(null) || new Set(l.map(q => q.id)).size !== l.length) return; p.items = l; d.rev++; for (const q of d.ps) q.ok = false; d.t = now(); show(d); },
   ok(id, m, ws, d, p) {
@@ -99,10 +101,10 @@ wss.on('connection', ws => {
 });
 
 setInterval(() => {
-  const t = now(); for (const l of [...people.values()]) for (const ws of [...l]) { ws.n = 0; if (t - ws.heard > QUIET) ws.terminate(); }
+  const t = now(); for (const [k, v] of refused) if (t - v > CALM) refused.delete(k); for (const [k, v] of asked) if (t - v[v.length - 1] > CALM) asked.delete(k); for (const l of [...people.values()]) for (const ws of [...l]) { ws.n = 0; if (t - ws.heard > QUIET) ws.terminate(); }
   for (const d of [...deals.values()]) {
     const age = t - d.t, away = d.ps.some(p => p.away && t - p.away > AWAY);
-    if (d.ph === 'ask') { if (away || age > ASK) done(d, 'back', 'late'); } else if (d.ph === 'offer') { if (away) done(d, 'back', 'left'); else if (age > OFFER) done(d, 'back', 'late'); }
+    if (d.ph === 'ask') { if (away || age > ASK) { for (const p of d.ps) if (!p.in) refused.set(d.ps[0].id + p.id, t); done(d, 'back', 'late'); } } else if (d.ph === 'offer') { if (away) done(d, 'back', 'left'); else if (age > OFFER) done(d, 'back', 'late'); }
     else if (d.ph === 'hold') { if (age > HOLD) done(d, 'back', 'left'); } else if (d.ph === 'play') { if (age > PLAY || d.ps.every(p => p.quit || p.away && t - p.away > 10 * QUIT)) done(d, 'back', 'late'); else judge(d); }
     else if (d.ph === 'lost') { if (t - d.since > KEEP) done(d, 'back', 'restart'); } else if (age > (d.light ? 60000 : KEEP)) deals.delete(d.d);
   }

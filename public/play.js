@@ -5,7 +5,7 @@
 const Play = window.Play = (() => {
   const CODE = /^[A-Z]{4}$/, TABS = [['match', 'Full match'], ['game', 'One minigame'], ['watch', 'Watch']];
   let tab = 'match', R = 5, shown = '', asked = 0, called = -1e9;
-  const hubCode = () => Show.on && CODE.test(Show.state.code) ? Friends.pair(Show.state.code) : '', open = () => !!Hub._.live.sheet && !!Hub._.live.sheet.play;
+  const hubCode = () => Show.on && !Show.open && CODE.test(Show.state.code) ? Friends.pair(Show.state.code) : '', open = () => !!Hub._.live.sheet && !!Hub._.live.sheet.play;
 
   /* ---------- matches that can be watched ---------- */
   /* room code: whose match it is */
@@ -31,19 +31,23 @@ const Play = window.Play = (() => {
     G.id = 'solo'; G.host = true; G.g = freshG(); Object.assign(G.g.cf, setup(mi)); hostTick(); startMatch(); G.from = from;
   }
   async function together(mi) {
-    if (netState !== 'on') return toast('Not connected, so you can only play bots'); const c = hubCode(); if (!G.room && running(c)) return watch(c);
+    if (netState !== 'on') return toast('Not connected, so you can only play bots'); const c = hubCode(); if (c && !G.room && running(c)) return watch(c);
     const was = !!G.room; if (!was) await Friends.hubMatch(); if (!Show.on || !G.g) return; if (!G.host) { Hub.sheet(null); return toast('You are in the match room. Its host picks what to play.'); }
-    if (G.g.ph !== 'lobby') return; Object.assign(G.g.cf, setup(mi)); hostTick(); pub(true); Hub.sheet(null); if (was) return startMatch(); Hub.emit('play', [mi, R]); toast(Hub.people.length > 1 ? 'Everyone here is asked to join. Press Start match when you are ready.' : 'Match room open. Press Start match when you are ready.');
+    if (G.g.ph !== 'lobby') return; Object.assign(G.g.cf, setup(mi)); hostTick(); pub(true); Hub.sheet(null); if (was) return startMatch(); Hub.emit('play', [mi, R, G.code]); toast(Hub.people.length > 1 ? 'Everyone here is asked to join. Press Start match when you are ready.' : 'Match room open. Press Start match when you are ready.');
   }
   Hub.on('play', (d, a) => {
+    /* in the public hub only people close by are asked, and at most once a minute */
+    const wide = Show.open; if (wide && Array.isArray(d) && (!CODE.test(d[2]) || Hub.mode || !Hub.me || Math.hypot(a.x - Hub.me.x, a.z - Hub.me.z) > 30 || performance.now() - called < 60000)) return;
     if (!Array.isArray(d) || G.room || G.joining || performance.now() - called < 5000) return; called = performance.now(); const g = Number.isInteger(d[0]) && GAMES[d[0]];
-    Friends.ask('play', { text: `${a.n} is starting ${g ? g.name : 'a match'}. Join in?`, yes: 'Join', no: 'Not now', gone: () => !!G.room || !hubCode() || running(hubCode()), run: () => { if (!G.room) Friends.hubMatch(); } });
+    Friends.ask('play', { text: `${a.n} is starting ${g ? g.name : 'a match'}. Join in?`, yes: 'Join', no: 'Not now', gone: () => !!G.room || (wide ? !Show.open : !hubCode() || running(hubCode())), run: () => { if (!G.room) Friends.hubMatch(wide ? d[2] : ''); } });
   });
 
   /* ---------- the panel ---------- */
+  /* rooms of people nearby that are still filling up */
+  const roomsHTML = () => { const l = G.room ? [] : Friends.openRooms(); return l.length ? `<span class="lb">Open to join</span><ul class="watchl">${l.slice(0, 8).map(([c, n, who]) => `<li><span><b>${esc(who)}</b><small>${n} of ${MAXP} in the room</small></span><button class="big" data-hub="join:${c}">Join</button></li>`).join('')}</ul>` : ''; };
   const go = mi => { const host = G.room && G.host; return `<div class="acts"><button class="big" data-hub="with:${mi}">${host ? 'Start with this room' : 'Play together'}</button><button class="big alt" data-hub="bots:${mi}">Play bots now</button></div>`; };
   let mi = 0;
-  function matchHTML() { return `<p class="lead">Everyone opens a crate each round, and one minigame decides who keeps the lot.</p><span class="lb">Rounds</span><div class="seg" role="group" aria-label="Rounds">${[3, 5, 7, 10].map(n => `<button data-hub="R:${n}" aria-pressed="${n === R}">${n}</button>`).join('')}</div>${go(-1)}`; }
+  function matchHTML() { return `${roomsHTML()}<p class="lead">Everyone opens a crate each round, and one minigame decides who keeps the lot.</p><span class="lb">Rounds</span><div class="seg" role="group" aria-label="Rounds">${[3, 5, 7, 10].map(n => `<button data-hub="R:${n}" aria-pressed="${n === R}">${n}</button>`).join('')}</div>${go(-1)}`; }
   function gameHTML() { const m = GAMES[mi]; return `<p class="lead">One round of the minigame you pick. The winner still keeps the crates.</p><div class="pool">${GAMES.map((g, i) => `<button data-hub="game:${i}" aria-pressed="${i === mi}">${esc(g.name)}<small>${g.kind}</small></button>`).join('')}</div><div class="playpick"><p><b>${esc(m.name)}</b></p><p>${rulesOf(m).do}</p>${go(mi)}</div>`; }
   function watchList() {
     const l = list(); if (netState !== 'on') return '<p class="lead">You are not connected, so there is nothing to watch.</p>'; if (!l.length) return '<p class="lead">No match is running right now. Matches from this hub and from your friends show up here.</p>';
@@ -51,7 +55,7 @@ const Play = window.Play = (() => {
   }
   const html = () => `<div class="seg" role="group" aria-label="What to do">${TABS.map(([k, l]) => `<button data-hub="tab:${k}" aria-pressed="${k === tab}">${l}</button>`).join('')}</div>${tab === 'match' ? matchHTML() : tab === 'game' ? gameHTML() : watchList()}`;
   function click(q) {
-    const [k, v] = q.split(':'); if (k === 'tab') { tab = v; if (v === 'watch') asked = 0; } else if (k === 'R') R = +v; else if (k === 'game') mi = +v; else if (k === 'with') return together(+v); else if (k === 'bots') return bots(+v); shown = html();
+    const [k, v] = q.split(':'); if (k === 'tab') { tab = v; if (v === 'watch') asked = 0; } else if (k === 'R') R = +v; else if (k === 'game') mi = +v; else if (k === 'join') { Hub.sheet(null); return Friends.hubMatch(v); } else if (k === 'with') return together(+v); else if (k === 'bots') return bots(+v); shown = html();
   }
   function show(t) { tab = t || tab; asked = 0; shown = html(); Hub.sheet('Match hall', html, click); Hub._.live.sheet.play = 1; }
   function refresh() { if (tab !== 'watch') return; const h = html(); if (h === shown) return; show(); }
