@@ -84,3 +84,6 @@ h1{font-size:46px;margin-bottom:8px}h2{font-size:30px}.big{font-size:20px;paddin
 #chips.many{gap:4px}#chips.many li{flex:1 1 0;min-width:0;max-width:120px;padding:4px 6px 3px;gap:0 6px}#chips.many b{font-size:12px}#chips.many span{font-size:16px;overflow:hidden}
 @media(max-width:1000px){#chips.many .face{display:none}#chips.many b{grid-column:1/-1}}
 @media(max-width:700px){#chips.many{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}#chips.many li{max-width:none;padding:2px 4px 1px;border-bottom-width:2px}#chips.many b{font-size:11px}#chips.many span{font-size:13px}}
+
+/* crates and knives */
+.seg[aria-label=stk]{display:grid;grid-template-columns:repeat(5,1fr)}.knife{font-weight:700;color:#ffcf40;text-align:center;margin:6px 0}
