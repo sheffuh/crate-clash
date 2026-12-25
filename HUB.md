@@ -143,14 +143,14 @@ Everyone on the website shares one public hub (`Show.open` is true there), so th
 
 - `public/items.js` explains how to add cases with things that are not weapon skins, `public/riding.js` how to make something that can be ridden or flown
 - `public/smoke-hub.js` is the vapes, the bongs and their lounge. A `pose` with `hand` from 0 to 1 raises the arm on the +x side to the mouth. When several parts pose the same person, their poses are combined and `hide` wins
-- `Hub.button` adds a button beside My skins while walking. Its R key is taken by rides
+- `Hub.button` adds a button beside My skins while walking. R (get on or off) and T (the ride switcher) are taken by rides. A button with an empty label is a key only
 - `Hub.wear('ride', ...)` in `garage.js` draws whatever people ride. A person on a ride has `a.rd`, its key
 - `public/play.js` is the match hall. People who watch a match have `v` and no `j` in their presence; `G.watch` is set on their page and `G.S.me` is empty, so a minigame must draw without it. One that shows a single player's view uses `S.me || S.eye || S.A[0]` and goes in `FOLLOW` in `main.js`
 - `public/menu.js` is the menu with rides and settings. `Menu.tab` adds a tab. Anything that turns the view by mouse or finger multiplies by `Settings.look(byTouch)` or `Settings.aim(byTouch, zoom)`, and `Settings.up` for up and down
 
 ## Characters
 
-- `drawChar(x, y, z, turn, colour, look, tm, state, scale)` in `public/body.js` draws a person. `state` takes the poses above, plus `show`, `hold` (1 a gun in one hand, 2 in both), `punch`, `both`, `bib` (a team colour) and `far: true`, which draws only six boxes for people in the distance
+- `drawChar(x, y, z, turn, colour, look, tm, state, scale)` in `public/body.js` draws a person. `state` takes the poses above, plus `show`, `hold` (1 a gun in one hand, 2 in both), `aim` (how far up they point it), `punch`, `both`, `bib` (a team colour) and `far: true`, which draws only six boxes for people in the distance. With `hold` it returns the right hand as a matrix: pass that to `Hub.carry(person, hand)` or `heldGun` in `armory.js`, so what they hold goes wherever the hand goes. Never place a held gun by the person's position. `GRIPS` in `armory.js` says where each model is held
 - `look` is one whole number, shared as `h`: hat, hair, clothes, accessory, glasses, cape, sneakers and backpack. It is larger than 32 bits, so read it with `Body.read` and make it with `Body.pack`, not with `>>`. Put a number from another player through `cleanLook` before drawing it
 - To add something to wear, add it to the **end** of `HAIR`, `FITS`, `EXTRAS`, `EYES`, `CAPES`, `KICKS` or `BAGS` (up to 63 each), then to a case in `public/wardrobe.js`. Looks are shared by their place in those lists, so never reorder them
 - Every different shape costs draw calls. Nine people who each wear seven different things add about 150 in a frame, so reuse the shapes that are there

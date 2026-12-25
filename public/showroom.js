@@ -157,9 +157,9 @@ const Show = window.Show = (() => {
   }
   function person(a, tm, seed) {
     if (a.hid || a !== me && Hub.unseen(a.x, a.y, a.z)) return; const close = Math.hypot(a.x - Gfx.cam.eye[0], a.y + 1 - Gfx.cam.eye[1], a.z - Gfx.cam.eye[2]) < 1.8, mode = Hub.mode; if (a === me ? mode && mode.hideMe : close) return; if (!Hub.inView(a.x, a.z, 5, a.y) || !Hub.near(a.x, a.z, 130)) return; Gfx.far = !Hub.near(a.x, a.z, 32);
-    Gfx.coarse = a.lod > 0; Gfx.far = Gfx.far || a.lod > 1; Hub._.worn(a, 'draw'); const pose = Hub._.worn(a, 'pose') || {}; if (pose.hide) { Gfx.far = Gfx.coarse = false; return; } const run = Math.min(1, Math.hypot(a.vx || 0, a.vz || 0) / 5); drawChar(a.x, a.y + (pose.lift || 0), a.z, a.ang, a.c, a.h, tm + seed, { run: a.on ? run : 0, air: !a.on, show: a.fx, hold: a.hd && !pose.empty && a.lod < 2 ? 1 : 0, ...pose, far: a.lod > 1 }, .92); Gfx.far = Gfx.coarse = false; if (a.lod > 1 || !a.hd || pose.empty || !Hub.near(a.x, a.z, 40)) return; const s = Math.sin(a.ang), c = Math.cos(a.ang);
+    Gfx.coarse = a.lod > 0; Gfx.far = Gfx.far || a.lod > 1; Hub._.worn(a, 'draw'); const pose = Hub._.worn(a, 'pose') || {}; if (pose.hide) { Gfx.far = Gfx.coarse = false; return; } const run = Math.min(1, Math.hypot(a.vx || 0, a.vz || 0) / 5), hand = drawChar(a.x, a.y + (pose.lift || 0), a.z, a.ang, a.c, a.h, tm + seed, { run: a.on ? run : 0, air: !a.on, show: a.fx, hold: a.hd && !pose.empty && a.lod < 2 ? 1 : 0, ...pose, far: a.lod > 1 }, .92); Gfx.far = Gfx.coarse = false; if (a.lod > 1 || !a.hd || pose.empty || !Hub.near(a.x, a.z, 40)) return;
     if (a.fx) { gun(a.hd, a.x, a.y + 2.8 + Math.sin(tm * 3) * .06, a.z, .72, tm * 1.7, .8); Gfx.glow('beam', T(a.x, a.y + 2.4, a.z, 1.7, 4.4, 1.7), RAR[a.hd.k][1], .06 + .035 * a.hd.k); }
-    else gun(a.hd, a.x - c * .33 + s * .48, a.y + (pose.sit ? pose.lift + .34 : .88), a.z + s * .33 + c * .48, .46, a.ang - Math.PI / 2, .2);
+    else Hub.carry(a, hand);
   }
   const say2 = (s, x, y, z, size, col, w = 0) => { const p = Gfx.project(x, y, z); if (p[2] > .5) w ? fitTxt(cx, s, p[0], p[1], size, w, col, 1) : txt(cx, s, p[0], p[1], size, col, 1); return p; };
   function words(all) {

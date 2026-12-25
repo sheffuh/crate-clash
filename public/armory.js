@@ -300,6 +300,13 @@ function drawGun3D(type, c1, c2, x, y, z, s, ry, rx = 0, em = .12) {
   if (!Armory.ready) return; const f = FINISH[c1 + c2] || [4, '#15171b'];
   Armory.put(type, Mat.trs(x, y, z, s, s, s, ry, rx), c1, c2, f[1], f[0], .12, em * .25);
 }
+/* where a hand holds each of them, on the model, and how far a blade is tipped up in the fist */
+const GRIPS = { pistol: [-.42, -.28], handcannon: [-.42, -.3], revolver: [-.5, -.22], smg: [-.3, -.25], rifle: [-.32, -.25], carbine: [-.4, -.28], shotgun: [-.72, 0], sniper: [-.85, -.3], knife: [-.6, .12, .4], karambit: [-.6, .12, .4], butterfly: [-.65, .1, .4], bowie: [-.6, .1, .4], dagger: [-.6, .12, .4] };
+/* a gun or knife in someone's hand. H: the hand as drawChar returns it with st.hold, or any matrix with +z where the barrel points */
+function heldGun(type, c1, c2, H, s, em = .05) {
+  if (!Armory.ready || !H) return; const f = FINISH[c1 + c2] || [4, '#15171b'], [x, y, up = 0] = GRIPS[type] || [0, 0];
+  Armory.put(type, Mat.mul(Mat.mul(H, T(0, 0, 0, s, s, s, -Math.PI / 2, 0, up)), T(-x, -y, 0)), c1, c2, f[1], f[0], .12, em);
+}
 function drawGun2D(c, type, c1, c2, pat, w, h) {
   const f = FINISH[c1 + c2] || [4, '#15171b'], im = Armory.shot(type, c1, c2, f[1], f[0], .12, w / h); if (im) c.drawImage(im, -w * .455, -h * .455, w * .91, h * .91);
 }
