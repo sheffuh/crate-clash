@@ -31,7 +31,7 @@ const Riding = (() => {
     const s = spec(a); if (!s) return false; let q = state.get(a); if (!q) state.set(a, q = { st: { v: 0, dist: 0, steer: 0, climb: 0 }, ang: a.ang, y: a.y, lean: 0, pitch: 0 }); const st = q.st, d = Math.max(dt, 1e-3), f = Math.min(1, dt * 9);
     st.v = (a.vx || 0) * Math.sin(a.ang) + (a.vz || 0) * Math.cos(a.ang); st.dist += st.v * dt; st.steer += (clamp(diff(a.ang, q.ang) / d / s.turn, -1, 1) - st.steer) * f; const vy = (a.y - q.y) / d; st.climb += (clamp(vy / 6, -1, 1) - st.climb) * f; st.air = !a.on; st.boost = a.boost || Math.abs(st.v) > s.speed * 1.15 ? 1 : 0; st.brake = a.brake || 0; q.ang = a.ang; q.y = a.y;
     q.lean += (-st.steer * s.lean * Math.min(1, Math.abs(st.v) / 5) - q.lean) * f; q.pitch += (clamp(-Math.atan2(vy, Math.max(4, Math.abs(st.v))) * (st.air ? .6 : 1), -.6, .6) - q.pitch) * f;
-    const B = T(a.x, a.y, a.z, 1, 1, 1, a.ang, q.pitch, q.lean); Items.paint(a.rd, B, tm, st);
+    const B = T(a.x, a.y, a.z, 1, 1, 1, a.ang, q.pitch, q.lean); if (a.lod > 1) Items.plain(a.rd, B); else Items.paint(a.rd, B, tm, st);
     if (s.seat) { const [x, y, z, size, turn, tilt] = s.seat, up = st.lift || 0, p = [0, 1, 2].map(i => B[i] * x + B[4 + i] * (y + up) + B[8 + i] * z + B[12 + i]); drawChar(...p, a.ang + turn, a.c, a.h, tm, { sit: turn ? 0 : s.drive ? 3 : 2, board: turn, tilt: turn ? 0 : q.pitch + tilt, roll: turn ? 0 : q.lean }, size); }
     return true;
   }

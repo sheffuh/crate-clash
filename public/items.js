@@ -30,6 +30,8 @@ const Items = (() => {
     const d = of(key); if (!d) return;
     types[d.type].draw((m, x, y, z, sx, sy, sz, ry, rx, rz, col, em) => Gfx.draw(m, Mat.mul(B, T(x, y, z, sx, sy, sz, ry, rx, rz)), col, em), d, tm, st, B);
   }
+  /* the same thing as a rough, still model, for the back of a crowd */
+  const rough = new Map(); function plain(key, B) { let l = rough.get(key); if (!l) { if (!Gfx.ok || !of(key)) return; rough.set(key, l = Gfx.plain(() => paint(key, T(0, 0, 0), .6, { v: 4, dist: 1 }))); } for (const q of l) Gfx.draw(q.m, B, q.c, q.e); }
   /* a photo taken with the game's own renderer. Call it from an event, not in the middle of drawing a frame */
   function photo(key, r, y, fn) {
     if (shots.has(key)) return shots.get(key); if (!Gfx.ok || !Armory.ready) return ''; const c = Gfx.cam, old = { ...c, eye: [...c.eye], at: [...c.at] }, gl = $('gl'); let url = '';
@@ -55,5 +57,5 @@ const Items = (() => {
   function use(g, id) { mem = { ...load(), [g]: id || undefined }; try { localStorage.ccUse = JSON.stringify(mem); } catch { } for (const f of [...fns]) f(g); }
   addEventListener('storage', e => { if (e.key === 'ccUse') { mem = null; for (const f of [...fns]) f(''); } });
   const mine = g => Inventory.all().filter(q => { const d = of(q.key); return d && (!g || d.group === g); });
-  return { RARE, groups, cases, types, photo, group, type, addCase, caseOf, of, roll, paint, icon, caseIcon, look, active, use, mine, on: f => { fns.add(f); return () => fns.delete(f); } };
+  return { RARE, groups, cases, types, photo, group, type, addCase, caseOf, of, roll, paint, plain, icon, caseIcon, look, active, use, mine, on: f => { fns.add(f); return () => fns.delete(f); } };
 })();
