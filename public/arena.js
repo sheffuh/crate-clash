@@ -1,7 +1,7 @@
 /* The practice range and the 1v1 room: first person, with the guns and knives from your own inventory.
    Load after showroom.js. The hub opens it with Arena.open({ code, mode, onLeave }):
      code     four letters. Everyone who opens the arena with the same code meets in it. Leave it out to be alone (bots only)
-     mode     'range', or 'duel' to go straight to looking for an opponent
+     mode     'range', 'duel' to choose an opponent first, or 'queue' to start looking for one at once
      onLeave  called once when the player walks out
    People in the arena use a room of their own, 'duel-CODE', so the hub's room does not carry their movements.
 
@@ -86,7 +86,7 @@ const Arena = window.Arena = (() => {
   const dirOf = (yaw, pitch) => [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)], diff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)), sees = (map, a, b) => { const d = [b.x - a.x, b.y - a.y, b.z - a.z], l = Math.hypot(...d); return wallAt(map, [a.x, a.y + EYE, a.z], d.map(v => v / l)) > l - .1; };
 
   /* ---------- state ---------- */
-  let on = false, room = null, code = '', token = 0, onLeave = null, md = 'range', last = 0, sig = '', panel = '', tab = 'gun', myPeer = '', sent = '', sentAt = 0, lastMatch = '', level = 1;
+  let on = false, room = null, code = '', token = 0, onLeave = null, md = 'range', last = 0, sig = '', panel = '', tab = 'gun', myPeer = '', sent = '', sentAt = 0, lastMatch = '', level = 1, before = {};
   const people = new Map(), W = { gun: null, blade: null, slot: 'gun', ammo: {}, cool: 0, load: 0, heat: 0, kick: 0, swing: 9, heavy: 0, draw: 0, sh: 0, zoom: 0 };
   const me = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, on: true, yaw: Math.PI, pitch: 0 };
   let D = null, pair = null; /* D is the running match, pair the person I am offering to play */
@@ -156,7 +156,7 @@ const Arena = window.Arena = (() => {
   function phase(p) {
     D.p = p; D.t = 0; if (p === 'count') { D.beep = 4; } if (p === 'live') { Snd.beep(true); say2('Fight', SUN, .8); }
     if (p === 'end') { const w = D.w; say2(w < 0 ? 'Both down, no point' : w ? D.foe.n + ' takes the round' : 'You take the round', w < 0 ? UI.text : w ? UI.out : UI.go, 2.3); w === 0 ? Snd.land(2) : w > 0 && Snd.out(); }
-    if (p === 'over') { free(); D.s[0] > D.s[1] ? Snd.win() : Snd.lose(); if (!D.bot) { const k = D.s[0] > D.s[1] ? 'won' : 'lost'; keep({ [k]: (keepSake[k] | 0) + 1 }); } } push(true); draw(true);
+    if (p === 'over') { free(); D.s[0] > D.s[1] ? Snd.win() : Snd.lose(); if (!D.bot && !D.quit && D.s[0] > D.s[1]) tell('duelwon', [D.foe.n, D.s[0], D.s[1]]); } push(true); draw(true);
   }
   function begin(foe, bot) {
     pair = null; md = 'duel'; panel = ''; drill = null; D = { foe, bot, ref: bot || myPeer < foe.peer, id: '', n: 0, p: 'sync', t: 0, s: [0, 0], w: -1, dealt: 0, away: 0, dead: 0 }; hits = []; foe.sh0 = foe.sh;
@@ -184,6 +184,9 @@ const Arena = window.Arena = (() => {
     if (md !== 'wait' || !room || !myPeer) return; const open = [...people.values()].filter(a => a.md === 'wait' || a.md === 'duel' && a.o === myPeer).filter(a => { const b = a.o && a.o !== myPeer && people.get(a.o); return !(b && b.o === a.peer); }).sort((a, b) => a.peer < b.peer ? -1 : 1);
     const p = open.find(a => a.md === 'duel') || open[0] || null; if (p !== pair) { pair = p; push(true); draw(true); } if (pair && pair.o === myPeer) begin(pair);
   }
+
+  /* tell the people walking around the hub */
+  const inHub = () => typeof Hub !== 'undefined' && typeof Show !== 'undefined' && Show.on, tell = (name, v) => { if (inHub()) Hub.emit(name, v); };
 
   /* ---------- a bot to fight ---------- */
   const Bot = (() => {
@@ -233,7 +236,7 @@ const Arena = window.Arena = (() => {
   const view = () => T(me.x, me.y + EYE, me.z, 1, 1, 1, me.yaw, -(me.pitch + W.kick * .5)), gunAt = (q, M, em) => { if (!Armory.ready) return; const f = FINISH[q.c1 + q.c2] || [4, '#15171b']; Armory.put(q.type, M, q.c1, q.c2, f[1], f[0], .12, em); };
   const fell = () => D && !hpMe() ? clamp(D.dead * 3 + (D.p === 'live' ? 0 : 1), 0, 1) : 0;
   function aimCam() {
-    const p = me.pitch + W.kick * .5, d = dirOf(me.yaw, p), y = me.y + EYE - fell() * 1.05, g = GUN[W.gun.type], z = lerp(1, g.zoom, W.zoom), asp = Gfx.w / Gfx.h; Object.assign(Gfx.cam, { eye: [me.x, y, me.z], at: [me.x + d[0] * 6, y + d[1] * 6, me.z + d[2] * 6], need: asp < .95 ? 6 * .4 * z : .1, base: 1.12 * z, ox: 0, oy: 0, top: '#1c2128', bot: '#39414b', rays: 0, dim: 1, sun: [.25, .9, .2] }); Gfx.setCam();
+    const p = me.pitch + W.kick * .5, d = dirOf(me.yaw, p), y = me.y + EYE - fell() * 1.05, g = GUN[W.gun.type], z = lerp(1, g.zoom, W.zoom), asp = Gfx.w / Gfx.h; Object.assign(Gfx.cam, { eye: [me.x, y, me.z], at: [me.x + d[0] * 6, y + d[1] * 6, me.z + d[2] * 6], need: asp < .95 ? 6 * .4 * z : .1, base: 1.12 * z, ox: 0, oy: 0, top: '#1c2128', bot: '#39414b', rays: 0, dim: 1, sun: [.25, .9, .2], fog: null, range: null, sh: [me.x + d[0] * 9, me.z + d[2] * 9] }); Gfx.setCam();
   }
   function hall(m, tint) {
     const B = Gfx.draw, w = m.x1 - m.x0, d = m.z1 - m.z0, cz = (m.z0 + m.z1) / 2; B('box', T(0, -.5, cz, w + 1, 1, d + 1), '#2f343a'); /* no roof: it would put the whole room in its shadow */
@@ -282,8 +285,10 @@ const Arena = window.Arena = (() => {
     if (byTouch && stick) { cx.globalAlpha = .7; disc(cx, stick[0], stick[1], 52, INK); disc(cx, stick[0] + inp.x * 34, stick[1] + inp.z * 34, 25, CREAM); cx.globalAlpha = 1; } else if (byTouch && !panel) { cx.globalAlpha = .4; disc(cx, 84, h - 100, 52, INK); disc(cx, 84, h - 100, 25, CREAM); cx.globalAlpha = 1; }
   }
   function bar3(x, y, z, hp) { const p = Gfx.project(x, y, z); if (p[2] < .5) return; const w = clamp(420 / p[2], 24, 90); cx.fillStyle = '#0d1011d0'; cx.fillRect(p[0] - w / 2 - 2, p[1] - 2, w + 4, 9); cx.fillStyle = hp > 40 ? UI.go : UI.out; cx.fillRect(p[0] - w / 2, p[1], w * hp / 100, 5); }
+  /* the hub goes on while you are in here: you may be the one who deals the cards for the others */
+  let pump = 0; function idle(dt) { if (!inHub()) return; Hub._.step(dt); if (on && (pump += dt) > .2) { pump = 0; Hub.share('ar', [md === 'wait' ? 1 : md === 'duel' ? 2 : 0]); } }
   function paint(ms) {
-    const dt = clamp((ms - last) / 1000, 0, .1), tm = ms / 1000; last = ms; if (keysDown.ArrowLeft) turnBy(-dt * 700, 0); if (keysDown.ArrowRight) turnBy(dt * 700, 0);
+    const dt = clamp((ms - last) / 1000, 0, .1), tm = ms / 1000; last = ms; idle(dt); if (keysDown.ArrowLeft) turnBy(-dt * 700, 0); if (keysDown.ArrowRight) turnBy(dt * 700, 0);
     if (D) match(dt); let wx = inp.x, wz = inp.z; for (const k in WASD) if (keysDown[k]) { wx += WASD[k][0]; wz += WASD[k][1]; } const l = Math.hypot(wx, wz), stop = D && (D.p !== 'live' && D.p !== 'end' || !hpMe()), v = stop || !l ? 0 : (W.slot === 'gun' ? 5.4 : 6.4) * (1 - W.zoom * .45) / Math.max(1, l), s = Math.sin(me.yaw), c = Math.cos(me.yaw), jump = inp.jump && !stop; inp.jump = 0;
     for (let q = dt; q > 0; q -= .017) { const e = Math.min(q, .017); walk(me, map(), (-c * wx - s * wz) * v, (s * wx - c * wz) * v, jump && q === dt, e); if (D && D.bot) Bot.step(e); } if (jump) Bang.click();
     for (const a of people.values()) follow(a, dt); if (D && !D.bot && !people.has(D.foe.peer)) follow(D.foe, dt); weapons(dt); if (!D) dummies(dt, tm); push(); aimCam();
@@ -356,17 +361,17 @@ const Arena = window.Arena = (() => {
     if (ar === 'leave') return close(); if (ar === 'bag' || ar === 'duel') show(ar); else if (ar === 'shut') { panel = ''; draw(true); if (!byTouch) lock(); } else if (ar === 'tab') { tab = v; draw(true); } else if (ar === 'level') { level = +v; draw(true); } else if (ar === 'aim') { keep({ aim: +v }); draw(true); }
     else if (ar === 'pick') { const q = [...bag, ...loans].find(q => q.id === id); if (!q) return; W[tab] = q; keep({ [tab]: id }); W.slot = tab; W.load = 0; W.draw = .3; push(true); draw(true); }
     else if (ar === 'drill') { if (drill) { drill = null; for (const d of DUMMY) { d.down = 0; d.hp = 100; } draw(true); } else startDrill(); b.blur(); if (!byTouch) lock(); }
-    else if (ar === 'wait') { if (!room) return; md = 'wait'; panel = ''; push(true); draw(true); look(); if (!byTouch) lock(); } else if (ar === 'stop') { md = 'range'; pair = null; push(true); draw(true); } else if (ar === 'bot') { begin(Bot.make(), true); if (!byTouch) lock(); }
+    else if (ar === 'wait') { if (!room) return; md = 'wait'; panel = ''; tell('duel', 1); push(true); draw(true); look(); if (!byTouch) lock(); } else if (ar === 'stop') { md = 'range'; pair = null; push(true); draw(true); } else if (ar === 'bot') { begin(Bot.make(), true); if (!byTouch) lock(); }
     else if (ar === 'range') end('range'); else if (ar === 'again') { if (D.bot) { const f = D.foe; end('range'); f.sh = f.sh0 = 0; begin(f, true); if (!byTouch) lock(); } else { end('wait'); look(); } }
   });
 
   /* ---------- coming and going ---------- */
   function open(o = {}) {
-    if (on) close(); on = true; onLeave = o.onLeave || null; code = String(o.code || '').toUpperCase(); D = pair = drill = null; md = 'range'; panel = ''; sig = sent = ''; people.clear(); myPeer = ''; calmDown(); last = performance.now(); readBag(); W.slot = 'gun'; for (const k in stats) stats[k] = 0; hits = []; lines = []; marks = []; note = null; byTouch = touch; Bits.l = []; toRange();
-    if (/^[A-Z]{4}$/.test(code) && Lobby) join(code); if (o.mode === 'duel') { if (code && Lobby) md = 'wait'; else panel = 'duel'; } draw(true);
+    if (on) close(); on = true; onLeave = o.onLeave || null; before = { fog: Gfx.cam.fog, range: Gfx.cam.range, sh: Gfx.cam.sh }; code = String(o.code || '').toUpperCase(); D = pair = drill = null; md = 'range'; panel = ''; sig = sent = ''; people.clear(); myPeer = ''; calmDown(); last = performance.now(); readBag(); W.slot = 'gun'; for (const k in stats) stats[k] = 0; hits = []; lines = []; marks = []; note = null; byTouch = touch; Bits.l = []; toRange();
+    if (/^[A-Z]{4}$/.test(code) && Lobby) join(code); if (o.mode === 'queue' && code && Lobby) md = 'wait'; else if (o.mode) panel = o.mode === 'range' ? '' : 'duel'; draw(true);
   }
   function close() {
-    if (!on) return; const r = room, f = onLeave; free(); on = false; room = null; token = 0; onLeave = null; D = pair = drill = null; people.clear(); Bits.l = []; root.hidden = true; root.innerHTML = ''; $('wait').hidden = true; if (r) r.leave().catch(() => { }); Gfx.cam.sun = null; Gfx.cam.dim = 1; if (f) f(); ui(true);
+    if (!on) return; const r = room, f = onLeave; free(); on = false; room = null; token = 0; onLeave = null; D = pair = drill = null; people.clear(); Bits.l = []; root.hidden = true; root.innerHTML = ''; $('wait').hidden = true; if (r) r.leave().catch(() => { }); Object.assign(Gfx.cam, before, { sun: null, dim: 1 }); if (f) f(); ui(true);
   }
   return { open, close, paint, ui: draw, MAPS, get on() { return on; }, get state() { return { room, code, md, me, W, D, people, bag, stats, drill, DUMMY, inp, hp: [hpMe(), hpFoe()], myPeer }; } };
 })();
@@ -374,3 +379,33 @@ const Arena = window.Arena = (() => {
 /* while the arena is open it draws the screen in place of the hub and the menus */
 render = (rest => ms => { if (!Arena.on) return rest(ms); cx.setTransform(DPR, 0, 0, DPR, 0, 0); cx.clearRect(0, 0, Gfx.w, Gfx.h); Arena.paint(ms); })(render);
 ui = (rest => force => Arena.on ? Arena.ui(force) : rest(force))(ui);
+
+/* ---------- the two buildings in the hub ---------- */
+if (typeof Hub !== 'undefined') {
+  const inside = kind => Hub.peers('ar').filter(q => Array.isArray(q.v) && (kind === 'duel') === (q.v[0] === 1 || q.v[0] === 2)), plural = (n, a) => n + (n === 1 ? ' person ' : ' people ') + a;
+  const building = (id, dark, mid, thing) => Hub.section(id, {
+    setup(p) {
+      p.solid(0, -4, 42, 36, 9);
+      p.thing({ id: 'door', x: 0, z: 15.4, r: 3, label: thing, use() {
+        const me = Hub.me; [me.x, me.z] = p.at(0, 0); me.vx = me.vz = 0; Hub.share('ar', [0]);
+        Arena.open({ code: Show.state.code, mode: id, onLeave() { if (!Show.on || !Hub.me) return; Hub.share('ar', null); const me = Hub.me; [me.x, me.z] = p.at(0, 16.5); me.y = 0; me.vx = me.vz = 0; me.ang = Hub.view.yaw = Math.atan2(p.s, p.c); } });
+      } });
+    },
+    still(p) {
+      const B = (...a) => p.draw('box', ...a); B(0, 4.5, -4, 42, 9, 36, dark); B(0, 9.1, -4, 43, .5, 37, mid); B(0, .3, -4, 42.6, .6, 36.6, '#1c2126'); for (let i = -5; i <= 5; i++) if (i) B(i * 3.8, 4.6, 14.1, .5, 8, .3, mid);
+      B(0, 2.1, 14.15, 6, 4.2, .4, '#14171b'); B(0, 2, 14.4, 5, 4, .1, p.colour, .35); B(0, 2, 14.47, .12, 4, .06, '#14171b'); for (const s of [-1, 1]) B(s * 2.8, 2.2, 14.6, .5, 4.4, .7, p.colour, .5); B(0, 4.5, 14.6, 6.1, .5, .7, p.colour, .5);
+      B(0, .02, 20, 5, .04, 11, '#2a2f36'); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) B(s * 2.4, .05, 16.4 + i * 2.4, .16, .05, 1.4, p.colour, .8);
+      if (id === 'range') for (const s of [-1, 1]) { for (const [r, c, z] of [[4.6, '#eef1f0', 14.4], [3.1, '#d83c34', 14.5], [1.6, '#eef1f0', 14.6], [.6, '#d83c34', 14.7]]) p.draw('cyl', s * 12, 4.7, z, r, .12, r, c, .3, 0, Math.PI / 2); for (const x of [9, 15]) { p.draw('cyl', s * x, .4, 20, .16, .8, .16, '#6b737d'); p.draw('rbox', s * x, .9, 20, .74, .6, .52, '#a98d5f'); p.draw('rbox', s * x, 1.7, 20, 1.24, 1, 1.06, '#b89a68'); p.draw('cyl', s * x, 1.7, 20.54, .6, .03, .6, '#d83c34', .2, 0, Math.PI / 2); } }
+      else for (const s of [-1, 1]) { B(s * 12, 4.7, 14.4, 5.4, 5.4, .3, '#14171b'); B(s * 12, 4.7, 14.6, 4.8, 4.8, .1, s < 0 ? '#4f9ae8' : '#ff8478', .45); p.draw('cyl', s * 12, .5, 20, 3.2, 1, 3.2, '#2a2f36'); p.draw('cyl', s * 12, 1.03, 20, 3.4, .1, 3.4, s < 0 ? '#4f9ae8' : '#ff8478', .5); }
+    },
+    draw(p, tm) {
+      if (id === 'range') { const [x, z] = p.at(0, 14.9); if (Hub.near(x, z, 50)) drawGun3D('rifle', '#8c1410', '#f07818', x, 6.4, z, 1.7, p.rot, 0, .5); return; }
+      [['karambit', '#ffc02a', '#e8306a'], ['bowie', '#50f0a0', '#3890f0']].forEach((g, i) => { const [x, z] = p.at(i ? 12 : -12, 20); if (Hub.near(x, z, 50) && Hub.inView(x, z, 3)) drawGun3D(...g, x, 2.7, z, 1, tm * .7 + i, 0, .5); });
+    },
+    words(p) { const l = inside(id), w = l.find(q => q.v[0] === 1); if (l.length) p.say(id === 'duel' && w ? w.n + ' wants a 1v1' : plural(l.length, 'inside'), 0, 5.3, 14.8, 16, UI.go); }
+  });
+  building('range', '#39424c', '#4a5560', 'Enter the practice range'); building('duel', '#352f42', '#4a4060', 'Enter the 1v1 arena');
+  Hub.wear('ar', { pose: () => ({ hide: true }) });
+  Hub.on('duel', (d, a) => { if (!Arena.on) toast(a.n + ' wants a 1v1 at the arena'); });
+  Hub.on('duelwon', (d, a) => { if (Array.isArray(d)) toast(a.n + ' beat ' + String(d[0]).slice(0, 14) + ' ' + (d[1] | 0) + ' to ' + (d[2] | 0)); });
+}
