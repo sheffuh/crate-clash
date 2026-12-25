@@ -56,6 +56,7 @@ if (Hub.plots.track) {
     st = { s: 'w', ok: 0, go: null, since: performance.now(), note: 0 }; tab = null; Hub.sheet(null); mode.buttons = []; const me = Hub.me, i = Math.max(0, field().filter(q => q.v.s === 'w' && !q.me).length);
     [me.x, me.z] = P.at(-26 + (i % 5) * 5, 31); me.y = 0; me.on = true; me.vx = me.vz = me.vy = 0; me.boost = me.brake = 0; me.ang = P.rot + Math.PI; Hub.view.yaw = me.ang; Hub.view.pitch = .4; tell();
   }
+  Items.on(() => { if (st && st.s === 'w' && Items.active('ride')) pickRide(); }); /* another ride picked in the menu while waiting for the start */
   function leave() { const me = Hub.me; mode = st = tab = null; me.rd = ''; me.boost = me.brake = 0; Hub.share(MY, null); Hub.share('ride', null); [me.x, me.z] = P.at(0, 32); me.y = 0; me.vx = me.vy = me.vz = 0; me.on = true; }
   const waiting = () => field().filter(q => q.v.s === 'w'), running = () => field().some(q => q.v.s === 'r');
   function panel() {

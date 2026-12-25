@@ -26,6 +26,9 @@
       leave() { mode = null; me.rd = ''; me.rise = me.boost = me.brake = 0; Hub.share('ride', null); me.x += Math.cos(me.ang) * (extra.r + .4); me.z -= Math.sin(me.ang) * (extra.r + .4); me.vx = me.vz = 0; me.on = false; Hub.collide(me); }
     });
   }
+  /* the menu (menu.js) can start a ride, and picking another one while riding swaps it on the spot */
+  Riding.hub = { on: () => !!mode, toggle: ride };
+  Items.on(() => { if (!mode) return; const it = Items.active('ride'), me = Hub.me; if (it && it.key === me.rd) return; const { x, y, z, ang } = me, { yaw: a, pitch } = Hub.view; Hub.release(mode); if (!it) return; Object.assign(me, { x, y, z, ang }); Object.assign(Hub.view, { yaw: a, pitch }); ride(); Hub.collide(me); });
   /* what others share is checked before it is drawn */
   Hub.wear('ride', { step(a, v, dt) { a.rd = Riding.clean(v); a.rdt = dt; }, draw(a, v, tm) { if (a.rd) Riding.paint(a, tm, a.rdt || .016); }, pose: a => a.rd ? { hide: true } : null });
   Hub.button({ id: 'ride', label: () => Items.active('ride') ? 'Ride (R)'.slice(0, touch ? 4 : 8) : 'Rides', key: 'KeyR', press: ride });
