@@ -61,6 +61,7 @@ const m = Hub.take({
   click(id, button) { }, key(code, down) { }, pointer(kind, e) { },   // return true to keep the event
   buttons: [{ id: 'fire', label: 'Fire', key: 'Space', press() { } }],   // Hub.held.fire is true while it is down. They work on phones
   pitch: [-1, 1], hideMe: true, bare: true, noStick: true, exit: 'Get off', noExit: true,
+  covers: true,   // only if your own panel hides the whole hub: the hub is then not drawn behind it
   leave() { }   // always called at the end, also when the player leaves the hub. Give back your state here
 });
 Hub.release(m);
