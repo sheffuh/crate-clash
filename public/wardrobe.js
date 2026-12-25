@@ -1,4 +1,4 @@
-/* Crate Clash wardrobe: hair, clothes, extras, glasses, capes, sneakers and backpacks from eleven hub cases, and the Character tab where they are put on.
+/* Crate Clash wardrobe: hair, clothes, extras, glasses, capes, sneakers and backpacks from twelve hub cases, and the Character tab where they are put on.
    Load after items.js and before shop.js, which sets the prices. The menu, the shop and the hub are only used once every file is in. The models and their numbers are in body.js: the numbers below are places in
    its lists: h HAIR, f FITS, x EXTRAS, e EYES, c CAPES, s KICKS, b BAGS. Never rename an item: saved ones are found by type and name.
    What is worn is folded into Me.h, which everyone already receives as the hat, so it shows in matches and in the hub. */
@@ -62,6 +62,10 @@ const Wardrobe = (() => {
   add('loud', 'Loud Packs', .95, ['#17181d', '#3cff9c', 11, '#ff3cac'], 'Streetwear backpacks with teeth, flames and drips.', [
     ['bag', 'Paint Drip', 0, { b: 11 }], ['bag', 'Checker Flash', 0, { b: 12 }], ['bag', 'Bolt Bag', 0, { b: 13 }], ['bag', 'Fang Grin', 1, { b: 14 }], ['bag', 'Flame Lick', 1, { b: 15 }], ['bag', 'Watching You', 1, { b: 16 }],
     ['bag', 'Deep Sea Bite', 2, { b: 17 }], ['bag', 'Winged Grin', 2, { b: 18 }], ['bag', 'Golden Jaws', 3, { b: 19 }], ['bag', 'Neon Fangs', 4, { b: 20 }]]);
+  /* original heroes in the spirit of the big comic worlds: no real names, emblems or logos */
+  add('heroes', 'Cape and Cowl', 1, ['#2f6fe0', '#ffd23c', 3, '#a3222e'], 'Superhero suits: flyers, sprinters, night watchers and a crew that trusts none of them.', [
+    ['outfit', 'Off the Books', 0, { f: 21 }], ['outfit', 'Rooftop Acrobat', 0, { f: 22 }], ['outfit', 'Redline Sprinter', 0, { f: 23 }], ['outfit', 'First Flight', 1, { f: 24 }], ['outfit', 'Old Guard', 1, { f: 25 }], ['outfit', 'Gargoyle', 1, { f: 26 }],
+    ['outfit', 'Star Envoy', 2, { f: 27 }], ['outfit', 'Daybreak', 2, { f: 28 }], ['outfit', 'Company Hero', 3, { f: 29 }], ['outfit', 'Forge Armor', 4, { f: 30 }]]);
 
   /* ---------- what I wear ---------- */
   const worn = g => { const it = Items.active(g); return it ? Items.of(it.key) : null; };

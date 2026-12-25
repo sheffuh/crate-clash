@@ -67,12 +67,13 @@ Coins buy cases outside matches. Everyone starts with 400, and you earn more by:
 - finishing challenges: three new ones each day, plus eight that can be done once
 - playing the daily trivia, five questions for 500 coins
 
-Besides the weapon crates and the Knife case, the shop sells 23 cases of other things:
+Besides the weapon crates and the Knife case, the shop sells 24 cases of other things:
 
 - **Rides:** Skateboard, Bavarian (sports cars), JDM, Motorcycle, Dragon rider and Fantasy mount
 - **Pets:** Alley Cats, Good Dogs, Mini Dragons and Fantasy Friends
 - **Smokes:** Cloud Chaser (vapes) and Blown Glass (bongs)
 - **Looks:** Shonen Heroes, Magical Girls, Blade and Shadow, Academy Days and Neon Idols, each with ten anime hairstyles, outfits and accessories
+- **Superheroes:** Cape and Cowl, ten superhero suits, some with masks, capes or armour. The heroes are made up
 - **Things to wear:** Shady Business (glasses), Caped Crew (capes), Court Legends (basketball high-tops), Street Runners (low runners), Packed Up (everyday backpacks) and Loud Packs (streetwear backpacks). The brands and designs are made up
 
 ## Your character
@@ -205,7 +206,7 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `public/main.js` | Matches, rooms, lobby and results |
 | `public/gfx.js`, `public/armory.js` | The renderer (light, sky, shadows, lamps, wind and the quality levels), and the gun and crate models |
 | `public/body.js` | The characters: body, poses and everything they wear |
-| `public/wardrobe.js` | The eleven cases of things to wear, and the menu's Character tab |
+| `public/wardrobe.js` | The twelve cases of things to wear, and the menu's Character tab |
 | `public/skins.js` | Skins, crates, prices and odds |
 | `public/games.js`, `games2.js`, `games3.js`, `trivia.js` | The minigames |
 | `public/rules.js` | The text on each minigame's rules card |
