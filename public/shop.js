@@ -10,12 +10,17 @@ const Shop = (() => {
   const RATE = 10, BACK = .7, WELCOME = 400; /* coins for one dollar of skin, share of a case's price its skins sell for on average, coins to start with */
   /* roll() decides the rarity from its first numbers, so hand it ones that land on k; skin, wear and value stay its own business */
   function pull(c, k, r) { let n = 0, q = 0; for (let i = 0; i < k; i++) q += ODDS[i] || 0; q += (ODDS[k] || 0) / 2; return roll(() => (n++, n === 1 ? 0 : n === 2 && k !== KNIFE ? q : r()), c, k === KNIFE ? 1 : 0); }
-  function open1(c, r = Math.random) { let q = r(), k = 0; while (k < 4 && q >= HARD[k]) q -= HARD[k++]; if (typeof c === 'string') return Items.roll(Items.caseOf(c), k, r); const d = pull(c, k, r), s = SKINS[d.s]; return { ...d, key: s[0] + '/' + s[1] }; }
+  const keyOf = s => SKINS[s][0] + '/' + SKINS[s][1], isKnives = c => c === KNIFE_CASE.id;
+  function open1(c, r = Math.random) {
+    if (isKnives(c)) { const d = KNIFE_CASE.roll(r); return { ...d, key: keyOf(d.s) }; }
+    let q = r(), k = 0; while (k < 4 && q >= HARD[k]) q -= HARD[k++]; if (typeof c === 'string') return Items.roll(Items.caseOf(c), k, r); const d = pull(c, k, r); return { ...d, key: keyOf(d.s) };
+  }
   const mean = CRATES.map((_, c) => HARD.reduce((s, p, k) => { const r = rng(hash(c, k, 5)); let t = 0; for (let i = 0; i < 300; i++) t += pull(c, k, r).v; return s + p * t / 300; }, 0));
   const price = mean.map(v => Math.round(v * RATE / BACK / 5) * 5);
   /* a case is a number for weapon cases and an id for the hub cases in items.js, which cost what their contents earn back in the same way */
   for (const c of Items.cases) price[c.id] = Math.round(HARD.reduce((s, p, k) => { while (k > 0 && !c.pool[k].length) k--; return s + p * c.pool[k].reduce((t, q) => t + Items.of(q).v, 0) / c.pool[k].length; }, 0) * RATE / BACK / 5) * 5;
-  const hub = c => typeof c === 'string' ? Items.caseOf(c) : null, title = c => (hub(c) || { name: CRATES[c] && CRATES[c][0] }).name + ' case', rare = d => Items.of(d.key) ? Items.RARE[d.k] : RAR[d.k][0], nameOf = d => Items.look(d).name, about = d => d.w == null ? rare(d) : WEAR[d.w][0] + ' ' + rare(d).toLowerCase();
+  price[KNIFE_CASE.id] = Math.round(KNIFE_CASE.mean() * RATE / BACK / 5) * 5; /* its own odds, the same rule for the price */
+  const hub = c => typeof c === 'string' ? Items.caseOf(c) : null, title = c => (isKnives(c) ? KNIFE_CASE : hub(c) || { name: CRATES[c] && CRATES[c][0] }).name + ' case', rare = d => Items.of(d.key) ? Items.RARE[d.k] : Items.look(d).rare, nameOf = d => Items.look(d).name, about = d => d.w == null ? rare(d) : WEAR[d.w][0] + ' ' + rare(d).toLowerCase();
   const worth = v => Math.max(1, Math.round(v * RATE));
   const inMatch = (() => { const k = knifeChance(2, 5, 4); return [...ODDS.map(o => o * (1 - k)), k]; })(); /* halfway through a four-player match */
   const pct = p => (p * 100).toFixed(p < .01 ? 2 : 1).replace(/\.?0+$/, '') + '%', num = n => n.toLocaleString('en-US');
@@ -60,21 +65,26 @@ const Shop = (() => {
   /* photos of the real 3D crates, taken with the game's own renderer between two frames */
   function photos() {
     if (art) return art; art = []; if (!Gfx.ok || !Armory.ready) return art; const c = Gfx.cam, old = { ...c, eye: [...c.eye], at: [...c.at] }, gl = $('gl');
-    try { for (const k of CRATES) { const land = gl.width > gl.height; Object.assign(c, { eye: [1.5, 1.95, 4.2], at: [0, .42, 0], need: 0, base: land ? .42 : .42 * gl.height / gl.width, top: '#262c30', bot: '#262c30', rays: 0, ox: 0, oy: 0, dim: 1, sky: null }); Gfx.setCam(); crate(0, 0, 0, k[2], 0, 0, 0, 1, '', k); Gfx.flush(0); const o = document.createElement('canvas'); o.width = 360; o.height = 240; const s = Math.min(gl.width, gl.height), h = s * 2 / 3; o.getContext('2d').drawImage(gl, (gl.width - s) / 2, (gl.height - h) / 2, s, h, 0, 0, 360, 240); art.push(o.toDataURL('image/jpeg', .9)); } }
+    try { for (const k of [...CRATES, KNIFE_CASE.kind]) { const land = gl.width > gl.height; Object.assign(c, { eye: [1.5, 1.95, 4.2], at: [0, .42, 0], need: 0, base: land ? .42 : .42 * gl.height / gl.width, top: '#262c30', bot: '#262c30', rays: 0, ox: 0, oy: 0, dim: 1, sky: null }); Gfx.setCam(); crate(0, 0, 0, k[2], 0, 0, 0, 1, '', k); Gfx.flush(0); const o = document.createElement('canvas'); o.width = 360; o.height = 240; const s = Math.min(gl.width, gl.height), h = s * 2 / 3; o.getContext('2d').drawImage(gl, (gl.width - s) / 2, (gl.height - h) / 2, s, h, 0, 0, 360, 240); art.push(o.toDataURL('image/jpeg', .9)); } art[KNIFE_CASE.id] = art.pop(); }
     catch (e) { console.error(e); } Object.assign(c, old); return art;
   }
-  const pic = c => hub(c) ? `<img class="case" alt="" src="${Items.caseIcon(c)}">` : art && art[c] ? `<img class="case" alt="" src="${art[c]}">` : `<span class="case" style="background:${CRATES[c][2]}"></span>`;
+  const pic = c => hub(c) ? `<img class="case" alt="" src="${Items.caseIcon(c)}">` : art && art[c] ? `<img class="case" alt="" src="${art[c]}">` : `<span class="case" style="background:${(isKnives(c) ? KNIFE_CASE.kind : CRATES[c])[2]}"></span>`;
   const gun = d => { const q = Items.look(d); return `<span class="gun${Items.of(d.key) ? ' photo' : ''}" style="--c:${q.colour}"><img alt="" src="${q.img}"></span>`; };
   const mine = () => Inventory.all().filter(it => it.s >= 0 || Items.of(it.key));
   function casesHTML() {
-    return `<ul class="cases">${CRATES.map((k, c) => `<li><button data-case="${c}">${pic(c)}<b>${k[0]} case</b>${amount(price[c])}</button></li>`).join('')}</ul>${Items.cases.length ? `<h3>For the central hub</h3><p class="lead">These never turn up in a match.</p><ul class="cases">${Items.cases.map(c => `<li><button data-case="${c.id}">${pic(c.id)}<b>${title(c.id)}</b>${amount(price[c.id])}</button></li>`).join('')}</ul>` : ''}`;
+    return `<ul class="cases">${CRATES.map((k, c) => `<li><button data-case="${c}">${pic(c)}<b>${k[0]} case</b>${amount(price[c])}</button></li>`).join('')}<li><button data-case="${KNIFE_CASE.id}">${pic(KNIFE_CASE.id)}<b>${title(KNIFE_CASE.id)}</b>${amount(price[KNIFE_CASE.id])}</button></li></ul>${Items.cases.length ? `<h3>For the central hub</h3><p class="lead">These never turn up in a match.</p><ul class="cases">${Items.cases.map(c => `<li><button data-case="${c.id}">${pic(c.id)}<b>${title(c.id)}</b>${amount(price[c.id])}</button></li>`).join('')}</ul>` : ''}`;
+  }
+  /* the odds and contents of the Knife case */
+  function knivesHTML() {
+    const K = KNIFE_CASE, row = (n, col, p) => `<tr style="--c:${col}"><th>${n}</th><td>${pct(p)}</td></tr>`;
+    return [`<table><thead><tr><th>Rarity</th><th>This case</th></tr></thead><tbody>${row(nameOf({ key: keyOf(K.cheap), k: 0 }) + ', Mil-spec', RAR[0][1], 1 - K.knife)}${row('Knife', RAR[KNIFE][1], K.knife - K.ruby)}${row('Ruby knife', SKINS[K.rubies[0]][3], K.ruby)}</tbody></table><p class="fine">One opening in ten is a knife. Every knife is as likely as the others of its kind.</p>`, [K.cheap, ...K.knives, ...K.rubies].map(s => ({ key: keyOf(s), k: SKINS[s][6] }))];
   }
   function caseHTML() {
-    const c = sel, p = price[c], short = p - S.coins, h = hub(c), own = h && new Set(Inventory.all().map(q => q.key)), odds = h ? RAR.map((_, k) => h.pool[k].length ? HARD[k] + (k < 4 && !h.pool[k + 1].length ? HARD[k + 1] : 0) : 0) : HARD;
-    return `<button class="back" data-shop="cases">All cases</button><div class="one"><div>${pic(c)}<h2>${title(c)}</h2>${h ? `<p class="lead">${h.blurb}</p>` : ''}
+    const c = sel, p = price[c], short = p - S.coins, h = hub(c), kc = isKnives(c) && knivesHTML(), own = h && new Set(Inventory.all().map(q => q.key)), odds = h ? RAR.map((_, k) => h.pool[k].length ? HARD[k] + (k < 4 && !h.pool[k + 1].length ? HARD[k + 1] : 0) : 0) : HARD;
+    return `<button class="back" data-shop="cases">All cases</button><div class="one"><div>${pic(c)}<h2>${title(c)}</h2>${h || kc ? `<p class="lead">${h ? h.blurb : 'A knife or nothing much. This case and its ruby knives never turn up in a match.'}</p>` : ''}
     <button class="big" data-shop="open" ${short > 0 ? 'disabled' : ''}>Open for ${num(p)} coins</button>${short > 0 ? `<p class="fine">You need ${num(short)} more coins. Sell a skin, finish a challenge or play the daily trivia.</p>` : ''}
-    <table><thead><tr><th>Rarity</th><th>This case</th>${h ? '' : '<th>In a match</th>'}</tr></thead><tbody>${RAR.map((r, k) => odds[k] ? `<tr style="--c:${r[1]}"><th>${h ? Items.RARE[k] : r[0]}</th><td>${pct(odds[k])}</td>${h ? '' : `<td>${pct(inMatch[k])}</td>`}</tr>` : '').join('')}</tbody></table>${h ? '' : '<p class="fine">Good skins are rarer here than in a match. The match column is halfway through a four-player match.</p>'}</div>
-    <div><h3>What can be inside</h3><ul class="inside">${(h ? h.pool.flat().map(key => Items.of(key)) : POOLS[c].flatMap((l, k) => l.map(s => ({ key: SKINS[s][0] + '/' + SKINS[s][1], k })))).reverse().map(d => `<li>${gun(d)}<b>${esc(nameOf(d))}</b><small>${rare(d)}${h ? ', ' + usd(d.v) + (own.has(d.key) ? ', owned' : '') : ''}</small></li>`).join('')}</ul></div></div>`;
+    ${kc ? kc[0] : `<table><thead><tr><th>Rarity</th><th>This case</th>${h ? '' : '<th>In a match</th>'}</tr></thead><tbody>${RAR.map((r, k) => odds[k] ? `<tr style="--c:${r[1]}"><th>${h ? Items.RARE[k] : r[0]}</th><td>${pct(odds[k])}</td>${h ? '' : `<td>${pct(inMatch[k])}</td>`}</tr>` : '').join('')}</tbody></table>${h ? '' : '<p class="fine">Good skins are rarer here than in a match. The match column is halfway through a four-player match.</p>'}`}</div>
+    <div><h3>What can be inside</h3><ul class="inside">${(h ? h.pool.flat().map(key => Items.of(key)) : kc ? kc[1] : POOLS[c].flatMap((l, k) => l.map(s => ({ key: SKINS[s][0] + '/' + SKINS[s][1], k })))).reverse().map(d => `<li>${gun(d)}<b>${esc(nameOf(d))}</b><small>${rare(d)}${h ? ', ' + usd(d.v) + (own.has(d.key) ? ', owned' : '') : ''}</small></li>`).join('')}</ul></div></div>`;
   }
   function spinHTML() { return `<div class="spin"><h2>${title(busy.c)}</h2><div class="reel"><div class="strip">${busy.L.map(gun).join('')}</div></div><button data-shop="skip">Skip</button></div>`; }
   function wonHTML() {
@@ -132,7 +142,7 @@ const Shop = (() => {
   let sureT = 0; const ask = k => { sure = k; clearTimeout(sureT); sureT = setTimeout(() => { if (sure === k) { sure = ''; if (box.open && !busy) draw(true); } }, 3000); draw(true); };
   box.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset, was = sure; if (d.shop !== 'low' && !d.sell) sure = '';
-    if (d.tab) { tab = d.tab; draw(); } else if (d.case) { sel = Items.caseOf(d.case) ? d.case : +d.case; tab = 'one'; draw(); }
+    if (d.tab) { tab = d.tab; draw(); } else if (d.case) { sel = Items.caseOf(d.case) || isKnives(d.case) ? d.case : +d.case; tab = 'one'; draw(); }
     else if (d.sell) { const it = mine().find(x => String(x.id) === d.sell); if (it && it.k >= 3 && was !== d.sell) return got ? (sure = d.sell, b.textContent = 'Really sell?') : ask(d.sell); sure = ''; if (sell(it ? it.id : d.sell)) Snd.coin(1); draw(true); }
     else if (d.claim) { load(); const x = list().find(q => q[0] === d.claim); if (x && done(x) && !S.got.includes(x[0])) { S.got.push(x[0]); S.coins += x[1]; save(); Snd.coin(2); } draw(true); }
     else if (d.shop === 'low') { if (was !== 'low') return ask('low'); sure = ''; let n = 0; for (const it of mine()) if (it.k === 0 && it.s >= 0) n += sell(it.id); if (n) { Snd.coin(2); toast('Sold for ' + num(n) + ' coins'); } draw(true); }
@@ -148,7 +158,7 @@ const Shop = (() => {
   document.addEventListener('click', e => { if (e.target.closest('[data-open=shop]')) show(); });
   load(); if (!G.g) ui(true);
   /* for the hub. earn(n) adds coins; spend(n) takes them and says whether there were enough; buyCase(c) pays for one case, a number for weapon
-      cases or the id of a hub case, and saves what was in it, returning { c, d: the item, id: its place in the inventory }, or null */
+      cases or the id of the Knife case or a hub case, and saves what was in it, returning { c, d: the item, id: its place in the inventory }, or null */
   const spend = n => { n = Math.ceil(n); load(); if (!(n >= 0) || S.coins < n) return false; S.coins -= n; save(); return true; };
   const buyCase = take;
   return { show, pic: c => (photos(), pic(c)), get coins() { return load().coins; }, worth, price, HARD, open1, take, title, earn, spend, buyCase };

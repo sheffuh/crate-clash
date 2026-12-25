@@ -46,7 +46,7 @@ const Items = (() => {
   }
   function look(q) {
     const d = of(q.key); if (d) return { name: d.name, img: icon(d.key), rare: RARE[d.k], colour: RAR[d.k][1], wear: '' };
-    const s = SKINS.findIndex(x => x[0] + '/' + x[1] === q.key), r = RAR[q.k] || RAR[0], w = WEAR[q.w]; return { name: q.key.slice(q.key.indexOf('/') + 1), img: s < 0 ? '' : iconURL(s), rare: r[0], colour: r[1], wear: w ? w[0] : '' };
+    const s = SKINS.findIndex(x => x[0] + '/' + x[1] === q.key), r = RAR[q.k] || RAR[0], w = WEAR[q.w]; return { name: q.key.slice(q.key.indexOf('/') + 1), img: s < 0 ? '' : iconURL(s), rare: s >= 0 && isRuby(SKINS[s]) ? 'Ruby knife' : r[0], colour: r[1], wear: w ? w[0] : '' };
   }
 
   /* ---------- what is in use, kept in this browser as { group: saved id } ---------- */

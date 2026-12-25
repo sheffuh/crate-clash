@@ -36,7 +36,7 @@ const Match = (() => {
   /* skins as they travel: [type/name, rarity, wear, value] */
   const pack = d => [d.key, d.k, d.w, d.v], worth = l => l.reduce((s, q) => s + q[3], 0);
   function clean(l) {
-    if (!Array.isArray(l)) return []; return l.slice(0, 20).map(q => { if (!Array.isArray(q)) return null; const s = SKINS.find(k => k[0] + '/' + k[1] === q[0]); if (!s) return null; const k = Number.isInteger(s[6]) ? s[6] : clamp(q[1] | 0, 0, RAR.length - 1), top = BASE[k] ? BASE[k][1] * 1.51 : 1e4; return [q[0], k, clamp(q[2] | 0, 0, WEAR.length - 1), Math.round(clamp(+q[3] || 0, 0, top) * 100) / 100]; }).filter(Boolean);
+    if (!Array.isArray(l)) return []; return l.slice(0, 20).map(q => { if (!Array.isArray(q)) return null; const s = SKINS.find(k => k[0] + '/' + k[1] === q[0]); if (!s) return null; const k = Number.isInteger(s[6]) ? s[6] : clamp(q[1] | 0, 0, RAR.length - 1), top = BASE[k] ? baseOf(s)[1] * 1.51 : 1e4; return [q[0], k, clamp(q[2] | 0, 0, WEAR.length - 1), Math.round(clamp(+q[3] || 0, 0, top) * 100) / 100]; }).filter(Boolean);
   }
   function tidy(tb, tables) {
     if (!tb || typeof tb !== 'object' || !Number.isInteger(tb.t) || !tables[tb.t] || (tb.s !== 0 && tb.s !== 1)) return null; const str = v => String(v || '').slice(0, 24);

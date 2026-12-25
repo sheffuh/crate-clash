@@ -10,7 +10,7 @@ const Admin = window.Admin = (() => {
   const hubItems = () => typeof Items === 'undefined' ? [] : Items.cases.flatMap(c => c.pool.flat()).map(k => Items.of(k));
   function make({ key: k, w }) { /* one real item from "type/Name", or null */
     const h = typeof Items === 'undefined' ? null : Items.of(k); if (h) return { key: k, k: h.k, w: null, v: h.v }; const s = SKINS.find(q => q[0] + '/' + q[1] === k); if (!s) return null;
-    w = clamp(w | 0, 0, WEAR.length - 1); const b = BASE[s[6]], v = (b[0] + b[1]) / 2 * (s[6] === KNIFE ? KNIFE_WEAR[w] : WEAR[w][1] * CRATES[+s[7][0]][1]); return { key: k, k: s[6], w, v: Math.round(v * 100) / 100 };
+    w = clamp(w | 0, 0, WEAR.length - 1); const b = baseOf(s), v = (b[0] + b[1]) / 2 * (s[6] === KNIFE ? KNIFE_WEAR[w] : WEAR[w][1] * CRATES[+s[7][0]][1]); return { key: k, k: s[6], w, v: Math.round(v * 100) / 100 };
   }
   const nameOf = k => k.slice(k.indexOf('/') + 1);
   function receive(c, l, mine) {
