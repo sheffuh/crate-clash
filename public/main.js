@@ -178,7 +178,7 @@ function hostTick() {
   } else if (g.ph !== 'play') {
     /* people coming back get their own seat; only then may newcomers take a seat no person has held */
     const out = ps.filter(p => !g.P.some(q => q.id === p.peer)), sit = (p, s) => { s.id = p.peer; s.n = String((p.sameTab ? myName() : p.presence.n) || 'Player').slice(0, 14); tag(p, s); };
-    const left = out.filter(p => { const u = tokOf(p), s = g.P.find(q => isBot(q) && u && q.u === u) || g.P.find(q => isBot(q) && p.by && q.by === p.by); if (s) { sit(p, s); toast(s.n + ' is back'); } return !s; });
+    const left = out.filter(p => { const u = tokOf(p), s = g.P.find(q => u && q.u === u && (isBot(q) || !ids.has(q.id))) || g.P.find(q => isBot(q) && p.by && q.by === p.by); if (s) { sit(p, s); toast(s.n + ' is back'); } return !s; });
     if (g.ph === 'res' || g.ph === 'open') for (const p of left) { const s = g.P.find(q => isBot(q) && !q.u); if (s) sit(p, s); }
   }
   const T0 = phT(), n = g.P.length;
