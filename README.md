@@ -83,10 +83,12 @@ The hub is a large 3D world where up to ten people walk around, show off skins a
 | Game lounge | Beer pong, with skin bets if both players want, and chess |
 | Garage and ride park | Choose a ride and take it over the ramps |
 | Race track | West of the hub: 3 laps for up to 10 drivers. Bots fill the grid to 5, and people without a ride get a loaner. All rides are equally fast there. Winning pays no coins |
-| Mini Brooklyn | A road around the outside of the hub to drive, with the bridge and the skyline |
+| Mini Brooklyn | A road around the outside of the hub to drive: brownstones, shops under the elevated train, the bridge, a park with a pond, and a seaside with a wheel to ride. Cars and people go about on their own, and cars wait if you stand in front of them |
 | Garden | Pets and the Cloud Lounge |
 
 You can also trade skins (both sides must confirm), add friends and invite them, react to openings with emoji, dance, and dap up another player.
+
+The hub has its own day of 14 minutes, from noon through sunset to night, and everybody sees the same sky. At night the streetlights and windows come on. A coloured beam stands over the entrance of every section, lit boards carry the names, and signposts on the plaza point the way.
 
 ### Menu and settings
 
@@ -115,6 +117,18 @@ The **Menu** button is in the top row of every screen, and the O key opens it in
 | V | Watch a live opening |
 
 On a phone, drag on the left side to walk and use the buttons on screen.
+
+## Graphics and speed
+
+The game has three quality levels and picks one by itself. Computers start on **High**, phones on **Medium** and devices without a graphics chip on **Low**. When frames stay slow for more than a second, the game goes down a level, then lowers the resolution. It goes back up when there is time to spare, and remembers the level for the next visit.
+
+| Level | What it shows |
+|---|---|
+| High | The sharpest picture and shadows, soft shine around bright things, up to six lamps lighting the scene around you |
+| Medium | Softer resolution and shadows, up to four lamps, no shine |
+| Low | Lowest resolution, plain surfaces, up to three lamps |
+
+In a crowd, the nearest people are drawn in full and those further back in a simpler way.
 
 ## What is saved, and where
 
@@ -155,7 +169,7 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `server.js` | Serves the game and passes messages between the people in a room |
 | `friends-server.js`, `swap.js`, `admin-server.js` | Who is online, trades and skin bets, admin powers |
 | `public/main.js` | Matches, rooms, lobby and results |
-| `public/gfx.js`, `public/armory.js` | The renderer, and the gun and crate models |
+| `public/gfx.js`, `public/armory.js` | The renderer (light, sky, shadows, lamps, wind and the quality levels), and the gun and crate models |
 | `public/body.js` | The characters: body, poses, hair, clothes and accessories |
 | `public/wardrobe.js` | The five Looks cases and the menu's Character tab |
 | `public/skins.js` | Skins, crates, prices and odds |
@@ -164,6 +178,7 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `public/shop.js`, `inventory.js`, `items.js` | Coins and cases, saved skins, and items for the hub |
 | `public/menu.js` | The menu, with its rides and settings tabs. The top of the file explains how to add a tab |
 | `public/hub.js`, `public/showroom.js` | The hub's map, and walking around in it |
+| `public/props.js`, `public/scenery.js` | Trees, flowers, streetlights, cars and signs; the hub's sky, birds and balloons |
 | `public/casino.js`, `poker.js`, `race.js`, `brooklyn.js`, `play.js`, `hoops.js`, `pong.js`, `chess.js`, `arena.js` | The places in the hub |
 
 The order of the script tags in `public/index.html` matters. To add something to the hub, read [HUB.md](HUB.md). Never rename a skin or item, because saved inventories find them by name.
@@ -175,5 +190,7 @@ The tests play the real game in a browser, so they need [Playwright](https://pla
 ```sh
 node test/release.js
 ```
+
+`node test/speed.js crowd` counts how much the game draws with ten and forty people in the hub, against limits set at the top of the file. Put `QUALITY=high`, `medium` or `low` in front of a test to fix the quality level.
 
 The comment at the top of most test files says what it checks and which options it takes.

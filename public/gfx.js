@@ -47,20 +47,21 @@ const Gfx = (() => {
   const cam = { eye: [0, 8, 16], at: [0, 1, 0], need: 8, base: .75, ox: 0, oy: 0, top: '#33b5c4', bot: '#c9f0de', rays: 1, dim: 1, sky: null };
 
   /* sh: shadow map size, taps: shadow samples, lamps: how many light the scene at once, fine: grain on the ground, bloom: bright things shine,
-     px: most pixels per screen point, detail: how early far parts get simpler (smaller is earlier) */
-  const LEVELS = { high: { sh: 2048, taps: 9, lamps: 6, fine: 1, bloom: 1, px: 2, detail: 16 }, medium: { sh: 1536, taps: 5, lamps: 4, fine: 1, bloom: 0, px: 1.75, detail: 13 }, low: { sh: 1024, taps: 1, lamps: 3, fine: 0, bloom: 0, px: 1.25, detail: 9 } }, ORDER = ['low', 'medium', 'high'];
+     px: most pixels per screen point, detail: how far away parts get simpler (smaller is nearer), crowd: how many people are drawn in full */
+  const LEVELS = { high: { sh: 2048, taps: 9, lamps: 6, fine: 1, bloom: 1, px: 2, detail: 16, crowd: 14 }, medium: { sh: 1536, taps: 4, lamps: 4, fine: 1, bloom: 0, px: 1.75, detail: 13, crowd: 9 }, low: { sh: 1024, taps: 4, lamps: 3, fine: 0, bloom: 0, px: 1.25, detail: 9, crowd: 6 } }, ORDER = ['low', 'medium', 'high'];
   let level = 'high', pick = 'auto', Q = LEVELS.high;
 
   const VS = `#version 300 es
 layout(location=0) in vec3 p; layout(location=1) in vec3 n;
 layout(location=2) in vec4 m0; layout(location=3) in vec4 m1; layout(location=4) in vec4 m2; layout(location=5) in vec4 m3; layout(location=6) in vec4 col;
-uniform mat4 VP, LVP; uniform float tm; out vec3 wp, wn, q; out vec4 vc, lp;
+uniform mat4 VP, LVP; uniform vec3 Ln; uniform float tm, skin; out vec3 wp, wn, q; out vec4 vc, lp;
 void main(){ vec4 w = mat4(m0,m1,m2,m3)*vec4(p,1.); vc=col; q=p;
  /* a glow below zero means leaves and grass: they move in the wind, more the higher they are */
  if(col.a<0.){ float y=max(w.y,0.), s=-col.a*(.026*min(y,9.)+.07*min(y,.7)); w.x+=(sin(tm*1.2+w.x*.3+w.z*.21)+.35*sin(tm*3.3+w.x*1.9+w.y))*s; w.z+=cos(tm*.9+w.z*.33+w.x*.17)*s*.7; vc.a=0.; }
  wp=w.xyz;
  wn = m0.xyz*n.x/max(dot(m0.xyz,m0.xyz),1e-6)+m1.xyz*n.y/max(dot(m1.xyz,m1.xyz),1e-6)+m2.xyz*n.z/max(dot(m2.xyz,m2.xyz),1e-6);
- lp=LVP*w; gl_Position=VP*w; }`;
+ /* the shadow is looked up a little above the surface, or the surface shades itself in stripes */
+ vec3 sn=normalize(wn); lp=LVP*vec4(w.xyz+sn*skin*(1.3-max(dot(sn,Ln),0.)),1.); gl_Position=VP*w; }`;
   /* the colour of the sky in a direction. Far things fade into it, so the haze and the sky always match */
   const SKY = `uniform vec3 top, bot, zen, hor, glow, L; uniform float world, t, dim, stars;
 float h2(vec2 p){ p=fract(p*vec2(.1031,.1137)); float a=dot(p,p.yx+33.33); return fract((p.x+p.y+a)*(a+7.31)); }
@@ -84,11 +85,11 @@ vec3 surface(vec3 c, inout vec3 n, float d, inout float shine){
  if(mat==9) return c*(.86+.2*vn(g*.5)+.26*(vn(g*24.)-.5)*near);
  return c; }
 void main(){ vec3 n=normalize(wn), v=eye-wp; float far=length(v), shine=1.; v/=far; vec3 base=mat==0||mat==8?vc.rgb:surface(vc.rgb,n,far,shine); float nl=max(dot(n,L),0.), nv=max(dot(n,v),0.); if(mat==7) nl=nl*.75+.25*(dot(n,L)*.5+.5);
- vec3 s=lp.xyz*.5+.5; float lit=0., b=.0009+.0026*(1.-nl);
- ${Q.taps === 1 ? 'lit=texture(sh,vec3(s.xy,s.z-b));' : Q.taps === 5 ? 'const vec2 k=vec2(1.2,.5)/1536.; lit=(texture(sh,vec3(s.xy+k.xy,s.z-b))+texture(sh,vec3(s.xy+vec2(-k.y,k.x),s.z-b))+texture(sh,vec3(s.xy-k.xy,s.z-b))+texture(sh,vec3(s.xy+vec2(k.y,-k.x),s.z-b)))*.25;' : 'for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++) lit+=texture(sh,vec3(s.xy+vec2(i,j)*1.1/1536.,s.z-b)); lit/=9.;'}
+ vec3 s=lp.xyz*.5+.5; float lit=0., b=.0006+.0009*(1.-nl);
+ ${Q.taps === 4 ? 'const vec2 k=vec2(1.3,.55)/' + Q.sh + '.; lit=(texture(sh,vec3(s.xy+k.xy,s.z-b))+texture(sh,vec3(s.xy+vec2(-k.y,k.x),s.z-b))+texture(sh,vec3(s.xy-k.xy,s.z-b))+texture(sh,vec3(s.xy+vec2(k.y,-k.x),s.z-b)))*.25;' : 'for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++) lit+=texture(sh,vec3(s.xy+vec2(i,j)*1.1/1536.,s.z-b)); lit/=9.;'}
  /* shadows fade out at the edge of their map */
  vec2 e=abs(lp.xy); lit=mix(lit,1.,s.z<1.?smoothstep(.82,1.,max(e.x,e.y)):1.);
- ${Q.fine ? 'if(mat==0&&n.y>.85&&vc.a<.05){ float k=smoothstep(50.,12.,far); base*=1.+(vn(wp.xz*.6)-.5)*.1+(vn(wp.xz*17.+wp.y*7.)-.5)*.07*k; }' : ''}
+ ${Q.fine ? 'if(mat==0&&n.y>.85&&vc.a<.05){ float k=smoothstep(50.,12.,far); base*=1.+(vn(wp.xz*.6)-.5)*.1+(vn(wp.xz*17.+wp.y*7.)-.5)*.045*k; }' : ''}
  vec3 al=base*base;
  /* soft light from the sky above and the ground below; walls darken a little where they meet the floor */
  vec3 up=mix(world>.5?zen:top,vec3(1.),.55), dn=mix(world>.5?hor:bot,vec3(1.),.25); vec3 am=mix(dn*.15+.025,up*.4,n.y*.5+.5)*amb; float side=1.-abs(n.y); am*=1.-.42*side*smoothstep(1.1,0.,abs(wp.y)); lit*=1.-.25*side*smoothstep(.5,0.,abs(wp.y));
@@ -222,7 +223,7 @@ void main(){ vec2 q=u*.5+.5; vec3 c=texture(im,q).rgb, b=texture(bl,q).rgb; c=1.
   }
   function setLevel(l) { if (!LEVELS[l] || l === level) return; level = l; if (ok) apply(); }
   /* what the player chose: auto, high, medium or low */
-  function setQuality(q) { pick = LEVELS[q] ? q : 'auto'; try { localStorage.setItem('clash-graphics', pick); } catch (e) { } setLevel(pick === 'auto' ? guess() : pick); }
+  function setQuality(q) { pick = LEVELS[q] ? q : 'auto'; try { localStorage.setItem('clash-graphics', pick); } catch (e) { } setLevel(pick === 'auto' ? guess() : pick); dispatchEvent(new Event('resize')); }
   /* a first level for this device: main.js corrects it from the time frames take, and that is remembered */
   function guess() {
     try { const was = localStorage.getItem('clash-graphics-auto'); if (LEVELS[was]) return was; } catch (e) { }
@@ -287,7 +288,8 @@ void main(){ vec2 q=u*.5+.5; vec3 c=texture(im,q).rgb, b=texture(bl,q).rgb; c=1.
     gl.uniform1i(u.nl_, m); gl.uniform4fv(u['lps[0]'], P); gl.uniform3fv(u['lcs[0]'], C);
   }
   /* small or far parts get a simpler shape: the eye cannot tell, and there are many of them */
-  const small = (w, m, i = 0) => { const e = cam.eye, x = m[i + 12] - e[0], y = m[i + 13] - e[1], z = m[i + 14] - e[2], q = Math.max(m[i] * m[i] + m[i + 1] * m[i + 1] + m[i + 2] * m[i + 2], m[i + 4] * m[i + 4] + m[i + 5] * m[i + 5] + m[i + 6] * m[i + 6], m[i + 8] * m[i + 8] + m[i + 9] * m[i + 9] + m[i + 10] * m[i + 10]) * w.size * w.size, d = x * x + y * y + z * z; seen = q * 360000 > d; return q * Q.detail * Q.detail < d; };
+  const small = (w, m, i = 0) => { const e = cam.eye, x = m[i + 12] - e[0], y = m[i + 13] - e[1], z = m[i + 14] - e[2], q = Math.max(m[i] * m[i] + m[i + 1] * m[i + 1] + m[i + 2] * m[i + 2], m[i + 4] * m[i + 4] + m[i + 5] * m[i + 5] + m[i + 6] * m[i + 6], m[i + 8] * m[i + 8] + m[i + 9] * m[i + 9] + m[i + 10] * m[i + 10]) * w.size * w.size, d = x * x + y * y + z * z; seen = q * 360000 > d; return coarse || q * Q.detail * Q.detail < d; };
+  let coarse = false; /* true: the simpler shapes at any distance, for people at the back of a crowd */
   let seen = true; /* false when the part last asked about is under about a pixel */
   function draw(name, mat, col, emis = 0) {
     if (!ok) return; let off = false; if (!rec) { const s = small(meshes[name], mat); if (!seen) return; if (s && meshes[name + '-']) name += '-'; off = far || cam.sh && Math.max(Math.abs(mat[12] - cam.sh[0]), Math.abs(mat[14] - cam.sh[1])) > 30 + meshes[name].size; }
@@ -334,7 +336,7 @@ void main(){ vec2 q=u*.5+.5; vec3 c=texture(im,q).rgb, b=texture(bl,q).rgb; c=1.
     gl.bindFramebuffer(gl.FRAMEBUFFER, shiny ? post.ms : null); gl.viewport(0, 0, pw, ph); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT);
     const paint = u => { gl.uniform3fv(u.top, top); gl.uniform3fv(u.bot, bot); gl.uniform3fv(u.L, L); gl.uniform1f(u.world, sky ? 1 : 0); gl.uniform1f(u.t, t); if (sky) for (const k of ['zen', 'hor', 'glow']) gl.uniform3fv(u[k], sky[k]); gl.uniform1f(u.dim, cam.dim); };
     gl.useProgram(progMain.p); let u = progMain.u; paint(u); shine(u);
-    gl.uniformMatrix4fv(u.VP, false, vp); gl.uniformMatrix4fv(u.LVP, false, LVP); gl.uniform3fv(u.eye, cam.eye); gl.uniform1f(u.tm, t);
+    gl.uniformMatrix4fv(u.VP, false, vp); gl.uniformMatrix4fv(u.LVP, false, LVP); gl.uniform3fv(u.eye, cam.eye); gl.uniform1f(u.tm, t); gl.uniform3fv(u.Ln, L); gl.uniform1f(u.skin, 3.2 * R / Q.sh);
     gl.uniform3fv(u.sun, (sky ? sky.light : [.72, .676, .615]).map(v => v * v * 2.7)); gl.uniform1f(u.amb, sky ? sky.amb * sky.amb : 1); gl.uniform1f(u.night, sky ? sky.night : 1);
     gl.uniform2fv(u.fog, cam.fog || [34, 95]); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shTex); gl.uniform1i(u.sh, 0);
     pass(u); for (const l of layers) l.main({ vp, LVP, eye: cam.eye, L, dim: cam.dim, shTex });
@@ -347,7 +349,7 @@ void main(){ vec2 q=u*.5+.5; vec3 c=texture(im,q).rgb, b=texture(bl,q).rgb; c=1.
     gl.depthMask(true); gl.disable(gl.BLEND); if (shiny) bloom();
     for (const k in meshes) meshes[k].c = meshes[k].gc = meshes[k].fc = 0; for (const l of layers) l.clear();
   }
-  return { layer(l) { layers.push(l); if (ok) l.setup(gl, prog); }, mesh, loft, get ok() { return ok; }, init, resize, draw, glow, bake, fuse, batch, get far() { return far; }, set far(v) { far = v; }, flush, setCam, project, light, ease, setQuality, shift, get quality() { return level; }, get qualityPick() { return pick; }, cam, get w() { return W; }, get h() { return H; } };
+  return { layer(l) { layers.push(l); if (ok) l.setup(gl, prog); }, mesh, loft, get ok() { return ok; }, init, resize, draw, glow, bake, fuse, batch, get far() { return far; }, set far(v) { far = v; }, flush, setCam, project, light, ease, setQuality, shift, get crowd() { return Q.crowd; }, set coarse(v) { coarse = v; }, get quality() { return level; }, get qualityPick() { return pick; }, cam, get w() { return W; }, get h() { return H; } };
 })();
 const T = Mat.trs;
 

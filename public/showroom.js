@@ -108,7 +108,7 @@ const Show = window.Show = (() => {
   const gun = (d, x, y, z, s, ry, em) => Hub.item(SKINS[d.s], x, y, z, s, ry, em);
   const seen = b => Hub.inView(b.x, b.z, 4), front = b => (Gfx.cam.eye[0] - b.x) * b.s + (Gfx.cam.eye[2] - b.z) * b.c > .5;
   /* dusk, unless something else has set a sky: see cam.sky in gfx.js */
-  const DUSK = { zen: [.1, .16, .36], hor: [.5, .43, .56], glow: [1, .6, .36], light: [1.06, .8, .6], amb: 1, stars: .6, night: .85 };
+  const DUSK = { zen: [.1, .16, .36], hor: [.5, .43, .56], glow: [1, .6, .36], light: [1.06, .86, .7], amb: 1, stars: .6, night: .85 };
   function aim() {
     const mode = Hub.mode; Object.assign(Gfx.cam, { need: 2.6, base: .92, ox: 0, oy: 0, top: '#26344e', bot: '#56607a', rays: 0, dim: 1, sun: [.5, .7, .34], sh: [me.x, me.z], sky: Gfx.cam.sky || DUSK }); if (mode && mode.aim) { mode.aim(me, view); Gfx.setCam(); return; }
     /* the camera trails a little behind, more so up and down, and moves back at a run. It takes the same time at any frame rate */
@@ -127,9 +127,14 @@ const Show = window.Show = (() => {
       const [x, y] = WALL[i - 1]; P('box', x, y, .21, 1.5, 1, .04, '#59636d', .4); P('box', x, y - .47, .24, 1.5, .06, .05, col, .8); if (near) { const [X, Z] = at(b, x - .02, .42); gun(d, X, y + .04, Z, .37, b.rot, 1.3); }
     });
   }
+  /* with many people about only the nearest are drawn in full: a.lod 1 is simpler shapes, 2 a plain body without pets and things in hand */
+  function crowd(all) {
+    const e = Gfx.cam.eye, n = Gfx.crowd; for (const a of all) a.off = a === me ? -1 : Math.hypot(a.x - e[0], a.z - e[2]) + (Hub.inView(a.x, a.z, 5, a.y) ? 0 : 500);
+    let i = 0; [...all].sort((a, b) => a.off - b.off).forEach(a => { i += a.rd ? 2 : 1; /* a ride costs more than a person */ const was = a.lod || 0, k = i <= n && a.off < 45 || a === me ? 0 : i < n * 2.2 && a.off < 70 ? 1 : 2; if (k === was) a.wait = 0; else if ((a.wait = (a.wait || 0) + 1) > 12) { a.lod = k; a.wait = 0; } }); /* a moment's wait, so nobody flickers between two looks */
+  }
   function person(a, tm, seed) {
     const close = Math.hypot(a.x - Gfx.cam.eye[0], a.y + 1 - Gfx.cam.eye[1], a.z - Gfx.cam.eye[2]) < 1.8, mode = Hub.mode; if (a === me ? mode && mode.hideMe : close) return; if (!Hub.inView(a.x, a.z, 5, a.y) || !Hub.near(a.x, a.z, 130)) return; Gfx.far = !Hub.near(a.x, a.z, 32);
-    Hub._.worn(a, 'draw'); const pose = Hub._.worn(a, 'pose') || {}; if (pose.hide) { Gfx.far = false; return; } const run = Math.min(1, Math.hypot(a.vx || 0, a.vz || 0) / 5); drawChar(a.x, a.y + (pose.lift || 0), a.z, a.ang, a.c, a.h, tm + seed, { run: a.on ? run : 0, air: !a.on, show: a.fx, hold: a.hd && !pose.empty ? 1 : 0, ...pose }, .92); Gfx.far = false; if (!a.hd || pose.empty || !Hub.near(a.x, a.z, 40)) return; const s = Math.sin(a.ang), c = Math.cos(a.ang);
+    Gfx.coarse = a.lod > 0; Gfx.far = Gfx.far || a.lod > 1; Hub._.worn(a, 'draw'); const pose = Hub._.worn(a, 'pose') || {}; if (pose.hide) { Gfx.far = Gfx.coarse = false; return; } const run = Math.min(1, Math.hypot(a.vx || 0, a.vz || 0) / 5); drawChar(a.x, a.y + (pose.lift || 0), a.z, a.ang, a.c, a.h, tm + seed, { run: a.on ? run : 0, air: !a.on, show: a.fx, hold: a.hd && !pose.empty ? 1 : 0, ...pose, far: a.lod > 1 }, .92); Gfx.far = Gfx.coarse = false; if (a.lod > 1 || !a.hd || pose.empty || !Hub.near(a.x, a.z, 40)) return; const s = Math.sin(a.ang), c = Math.cos(a.ang);
     if (a.fx) { gun(a.hd, a.x, a.y + 2.8 + Math.sin(tm * 3) * .06, a.z, .72, tm * 1.7, .8); Gfx.glow('beam', T(a.x, a.y + 2.4, a.z, 1.7, 4.4, 1.7), RAR[a.hd.k][1], .06 + .035 * a.hd.k); }
     else gun(a.hd, a.x - c * .33 + s * .48, a.y + (pose.sit ? pose.lift + .34 : .88), a.z + s * .33 + c * .48, .46, a.ang - Math.PI / 2, .2);
   }
@@ -152,7 +157,7 @@ const Show = window.Show = (() => {
   }
   function paint(ms) {
     const dt = clamp((ms - last) / 1000, 0, .1), tm = calm.matches ? 1 : ms / 1000; last = ms; for (let q = dt; q > 0; q -= .02) walkAbout(Math.min(q, .02)); for (const a of people.values()) follow(a, dt); Hub._.step(dt); if (!on) return; push(); if (Hub.mode && Hub.mode.covers) return; /* a panel hides the whole hub, so drawing it would only drain the battery */ aim();
-    const all = [...people.values(), me], own = new Map(all.map(a => [a.s, a])); Hub._.draw(tm); STANDS.forEach((b, i) => stand1(b, own.get(i), tm)); all.forEach((a, i) => person(a, calm.matches ? 1 : ms / 1000, i)); Hub._.words(tm); if (!Hub.mode || !Hub.mode.bare) words(all); Bits.draw(); Gfx.flush(tm); Gfx.cam.sun = null;
+    const all = [...people.values(), me], own = new Map(all.map(a => [a.s, a])); Hub._.draw(tm); STANDS.forEach((b, i) => stand1(b, own.get(i), tm)); crowd(all); all.forEach((a, i) => person(a, calm.matches ? 1 : ms / 1000, i)); Hub._.words(tm); if (!Hub.mode || !Hub.mode.bare) words(all); Bits.draw(); Gfx.flush(tm); Gfx.cam.sun = null;
     if (touch && !(Hub.mode && Hub.mode.noStick)) { const H2 = Gfx.h, j = joy || [84, H2 - 96]; cx.globalAlpha = joy ? .75 : .45; disc(cx, j[0], j[1], 52, INK); disc(cx, j[0] + jx * 34, j[1] + jz * 34, 25, CREAM); cx.globalAlpha = 1; }
   }
 

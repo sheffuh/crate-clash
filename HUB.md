@@ -103,6 +103,27 @@ Clocks differ between players, so send "started, 3 seconds long", not a time of 
 - Use `still` for what does not move, and few `ball`, `cyl` and `rbox`; `box` is by far the cheapest
 - Guns and crates are costly: at most about ten in sight. Check `Hub.near(x, z, 25)` and `Hub.inView(x, z, radius)` for small things
 - Heights up to 45 are allowed for flying
+- Everything together should stay under 400,000 triangles and 250 draw calls with ten people. `node test/speed.js crowd` counts it. Each shape name in sight is one draw call, colours are free
+- Bodies, pets and rides get simpler with distance and in crowds: `a.lod` is 0 near, 1 for simpler shapes and 2 for a plain body. `Gfx.crowd` people are drawn in full
+
+## Light and looks
+
+- `Gfx.light(x, y, z, colour, reach, strength)` is a lamp that lights the ground, walls and people. Inside `still` it stays on. Only the nearest few count at a time
+- `Gfx.cam.sky = { zen, hor, glow, light, amb, stars, night }` sets the sky and the light of an open place, `Gfx.cam.sun` where the sun is. Set `sky` to null for rooms
+- `'box@brick'` and `'cyl@grass'` are shapes with a surface. The surfaces are in `MATS` in `public/gfx.js`
+- A glow below zero, about -1, makes leaves and grass move in the wind. A glow above .15 shines softly around itself on the High level
+- `Gfx.sign(text, x, y, z, turn, height, colour, widest)` writes in the world, behind walls that are in front of it
+- `Gfx.ease(k)` is the share to move towards a goal this frame, the same speed at any frame rate. Use it instead of a fixed number in `lerp`
+
+## Scenery, surfaces and the time of day
+
+- `'box@brick'` is a box with a brick surface; `cyl@` works too. Surfaces: grass, tar, tile, brick, water, wood, leaf, glass (its glow counts only at night), sand, stone.
+- `Props` (props.js) draws ready-made things inside a `still`: `tree(x, z, size, kind)`, `bush`, `flower`, `tuft`, `lamp`, `car(frame, colour)`. These take world coordinates, so turn yours with `p.at(x, z)`.
+- `Props.board(text, x, y, z, turn, height, colour, widest, half thickness)` puts words on a board. Call it every frame. There is room for 64 different texts in the whole game.
+- `Props.squares(size)` keeps scattered scenery in squares and draws only those in view.
+- A glow below zero makes a part sway in the wind. Each new shape name costs a draw call, so change the colour rather than the shape.
+- `Hub.hour = 0..1` holds the time of day still (0 noon, .5 sunset, .72 midnight), and `null` lets it run. `Hub.quiet = true` takes the traffic off the avenue; tests use both.
+- Keep new solids out of `Hub.PATHS` and the gate roads. `Hub.lawn(x, z, pad)` is true on open grass.
 
 ## Rides, items and the button bar
 
