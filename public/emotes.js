@@ -22,11 +22,11 @@
     const hip = HIP + p.y;
     return { hip, Up: T(p.x, hip, p.z, 1, 1, 1, p.turn, p.lean, p.roll), arms: [Body.arm(1, p.lx, p.ly, p.lz), Body.arm(-1, p.rx, p.ry, p.rz)], legs: [Body.leg(1, p.x, hip, p.z, p.ax, p.ay, p.az, p.af), Body.leg(-1, p.x, hip, p.z, p.bx, p.by, p.bz, p.bf)] };
   }
-  function body(x, y, z, ang, c, hat, tm, pose, k = 1) {
+  function body(x, y, z, ang, c, hat, tm, pose, k = 1, id = null) { /* id: whose cape it is */
     const p = mix(pose, k), r = rig(p), S = .92;
     let B = T(x, y + p.py * S, z, S, S, S, ang); if (p.spin) B = Mat.mul(Mat.mul(B, T(0, .75, 0, 1, 1, 1, 0, p.spin)), T(0, -.75, 0));
     if (!Hub.near(x, z, 40)) return void drawChar(x, y, z, ang, c, hat, tm, { far: true, cheer: p.ry > .5 }, S);
-    r.wind = .2; const U = Body.draw(B, r, c, hat, tm); drawHead(Mat.mul(U, T(0, Body.HEAD, 0, 1, 1, 1, p.ht, p.hx, p.hr)), c, hat, tm, { cheer: p.face > .5 }); return Body.grip(U, r.arms[1]);
+    r.wind = .2; r.id = id; const U = Body.draw(B, r, c, hat, tm); drawHead(Mat.mul(U, T(0, Body.HEAD, 0, 1, 1, 1, p.ht, p.hx, p.hr)), c, hat, tm, { cheer: p.face > .5 }); return Body.grip(U, r.arms[1]);
   }
 
   /* ---------- the emotes: at(t in seconds) gives a pose. len: how long a move lasts, dances go on until you stop. go: walking speed while dancing ---------- */
@@ -62,7 +62,7 @@
   const began = new WeakMap(), since = (a, v) => { const k = v[0] + '/' + v[1]; let b = began.get(a); if (!b || b.k !== k) began.set(a, b = { k, t: sec() }); return sec() - b.t; };
   Hub.wear('em', {
     step(a, v) { if (valid(v)) since(a, v); }, pose: (a, v) => valid(v) ? { hide: true } : null,
-    draw(a, v, tm) { const e = valid(v); if (!e) return; const t = since(a, v), still = calm.matches, k = still ? 1 : min(1, t / .18, e.len ? max(0, e.len - t) / .18 : 1); const hand = body(a.x, a.y, a.z, a.ang, a.c, a.h, tm, e.at(still ? e.pic : e.len ? min(t, e.len) : tm), k); if (!a.fx && (a === Hub.me || Hub.near(a.x, a.z, 40))) Hub.carry(a, hand); }
+    draw(a, v, tm) { const e = valid(v); if (!e) return; const t = since(a, v), still = calm.matches, k = still ? 1 : min(1, t / .18, e.len ? max(0, e.len - t) / .18 : 1); const hand = body(a.x, a.y, a.z, a.ang, a.c, a.h, tm, e.at(still ? e.pic : e.len ? min(t, e.len) : tm), k, a); if (!a.fx && (a === Hub.me || Hub.near(a.x, a.z, 40))) Hub.carry(a, hand); }
   });
 
   /* ---------- doing one ---------- */
@@ -154,10 +154,10 @@
   Hub.wear('dap', {
     pose(a, v) { if (agreed(v)) return dapState(a, v) ? { hide: true } : null; return asking(a, v) ? { hide: true } : null; },
     draw(a, v, tm) {
-      if (!agreed(v)) { if (asking(a, v)) { body(a.x, a.y, a.z, a.ang, a.c, a.h, tm, { rx: -.26, ry: .4 + .04 * sin(tm * 5), rz: .62, turn: .12, face: 1 }); const to = v[1] === Hub.id; if (to && !Hub.mode || to && mode) Hub.say(nick(a) + ' wants to dap you up', a.x, a.y + 2.65, a.z, Gfx.w < 700 ? 13 : 16, UI.go); } return; }
-      const d = dapState(a, v); if (!d) return; const len = d.u < 0 ? 99 : LENS[d.pair.tier]; if (d.u > len + 1) return body(a.x, a.y, a.z, a.ang, a.c, a.h, tm, {}, 0);
+      if (!agreed(v)) { if (asking(a, v)) { body(a.x, a.y, a.z, a.ang, a.c, a.h, tm, { rx: -.26, ry: .4 + .04 * sin(tm * 5), rz: .62, turn: .12, face: 1 }, 1, a); const to = v[1] === Hub.id; if (to && !Hub.mode || to && mode) Hub.say(nick(a) + ' wants to dap you up', a.x, a.y + 2.65, a.z, Gfx.w < 700 ? 13 : 16, UI.go); } return; }
+      const d = dapState(a, v); if (!d) return; const len = d.u < 0 ? 99 : LENS[d.pair.tier]; if (d.u > len + 1) return body(a.x, a.y, a.z, a.ang, a.c, a.h, tm, {}, 0, a);
       const k = ease(0, .35, d.t), q = d.p[2] - a.ang, still = calm.matches ? d.u < 0 ? { pair: d.pair, t: .72, u: -1 } : { pair: d.pair, u: STILLS[d.pair.tier] } : d, pose = reach(dapNow(still, v)), x = lerp(a.x, d.p[0], k), z = lerp(a.z, d.p[1], k);
-      body(x, a.y, z, a.ang + atan2(sin(q), cos(q)) * k + (pose.yaw || 0), a.c, a.h, tm, pose, min(1, max(0, d.t) / .3, max(0, len - d.u) / .2)); if (d.u < 0 || calm.matches) return;
+      body(x, a.y, z, a.ang + atan2(sin(q), cos(q)) * k + (pose.yaw || 0), a.c, a.h, tm, pose, min(1, max(0, d.t) / .3, max(0, len - d.u) / .2), a); if (d.u < 0 || calm.matches) return;
       /* power gathers around both before the biggest one, and a spin leaves a golden trail */
       if (d.pair.tier === 3 && d.u < 1.9) { const c = COLORS[a.c][1], g = ease(0, .8, d.u) * (1 - ease(1.2, 1.9, d.u)), w = 1 + .14 * sin(d.t * 47 + d.side); Gfx.glow('ball', T(x, a.y + .9, z, 2.1 * w, 3 * w, 2.1 * w), c, .4 * g); Gfx.glow('cone', T(x, a.y + 1.7, z, 1.9 * w, 3.6 * w, 1.9 * w), c, .4 * g); for (let i = 0; i < 9; i++) { const f = (d.t * 1.5 + i / 9) % 1, r = .5 + i % 3 * .22; Gfx.draw('box', T(x + sin(i * 2.4) * r, a.y + f * 2.8, z + cos(i * 2.4) * r, .06, .3, .06), c, 1); } }
       if (d.pair.tier === 2 && d.u > .9 && d.u < 1.6) for (let i = 0; i < 2; i++) Gfx.glow('ring', T(x, a.y + .6 + i * .55, z, 1.7, 1, 1.7, 0, .15, .1), '#ffd257', .8 * bump(.9, 1.6, d.u));
