@@ -1,0 +1,10 @@
+/* Arcade basketball (hoops.js) */
+.hooptop{position:fixed;left:12px;top:10px}.hooptop button{font-size:17px;background:#1c2124e6}.hooptop button:hover{background:var(--raise2)}
+.hoopbox{position:fixed;left:14px;top:66px;bottom:14px;width:min(420px,calc(100% - 28px));height:fit-content;max-height:calc(100% - 80px);margin:auto 0;padding:20px;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px;scrollbar-width:thin}
+.hoopbox>.big{width:100%;margin-top:16px}.hoopbox>.big+button{width:100%;margin-top:8px}.hoopbox details{margin-top:12px}.hoopbox summary{cursor:pointer;font-weight:600;min-height:32px}.hoopbox details p{font-size:15px;color:var(--soft);margin:0 0 8px}
+.hoopteams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}.hoopteams section{border-top:4px solid var(--t);background:var(--raise);border-radius:4px;padding:8px 10px;display:flex;flex-direction:column}
+.hoopteams h3{margin:0 0 4px;font:700 20px/1.2 var(--head);display:flex;justify-content:space-between}.hoopteams ul{flex:1}.hoopteams li{display:flex;justify-content:space-between;gap:8px;padding:2px 0;font-size:15px}.hoopteams li>:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hoopteams li>:nth-child(2){flex:none}.hoopteams .me{color:var(--go2);font-weight:600}.hoopteams em{font-style:normal;color:var(--soft);font-size:13px}.hoopteams button{margin-top:8px;font-size:16px;padding:4px}
+.hoopkeys{position:fixed;left:14px;bottom:18px;margin:0;padding:6px 12px;background:#111416c0;border-radius:4px;font-size:14px;color:var(--soft)}
+.hoopbtns{position:fixed;right:16px;bottom:22px;display:flex;gap:12px;align-items:flex-end}.hoopbtns button{width:84px;height:84px;border-radius:50%;padding:0;font-size:18px;line-height:1.05;touch-action:none;background:#1c2124e0}.hoopbtns .shoot{width:104px;height:104px;font-size:21px;background:var(--go);border-color:var(--go);color:var(--on-go)}.hoopbtns .down{filter:brightness(1.35)}
+[data-ph=hoops] #bag{display:none}
+@media(max-width:640px){.hoopbox{padding:14px}.hoopbtns{right:10px}}
