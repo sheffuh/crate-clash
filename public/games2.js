@@ -47,7 +47,7 @@
         const dx = S.cx(a.go) - a.x, wait = Math.abs(dx) > S.dw * .38 && a.z < q.z + 1.3, sp = .8 + a.sk * .19; return { x: clamp(dx * 1.4, -1, 1) * sp, z: wait ? 0 : -sp, p: q.bar && a.on && a.z > q.bar && a.z < q.bar + 1.5 };
       },
       draw(t, S) {
-        sky('#0d141f', '#2d4a66'); const f = S.me || S.eye || [...S.A].sort((p, q) => q.score - p.score)[0]; S.cz += (clamp(f.z, S.end0 - 1, 2) - S.cz) * .14; const z0 = S.cz, w = S.hw * 2;
+        sky('#0d141f', '#2d4a66'); const f = S.me || S.eye || [...S.A].sort((p, q) => q.score - p.score)[0]; S.cz += (clamp(f.z, S.end0 - 1, 2) - S.cz) * Gfx.ease(.14); const z0 = S.cz, w = S.hw * 2;
         Object.assign(Gfx.cam, { eye: [0, 9.6, z0 + 10.5], at: [0, 0, z0 - 4.2], need: S.hw + 1.2, base: .82 }); low();
         for (let z = 6; z > -72; z -= 3) { if (z > z0 + 14 || z < z0 - 46) continue; Gfx.draw('box', T(0, -.5, z - 1.5, w, 1, 3), (z / 3 & 1) ? STEEL : '#65728a'); for (const s of [-1, 1]) Gfx.draw('box', T(s * (S.hw + .2), -.1, z - 1.5, .4, 1.1, 3), (z / 3 & 1) ? SUN : INK); }
         for (let i = 0; i < 16; i++) { const z = -i * 6 + 8, s = i & 1 ? 1 : -1; if (z > z0 + 4 || z < z0 - 50) continue; Gfx.draw('rbox', T(s * (S.hw + 6 + i * 7 % 5), -4 + i * 5 % 4, z, 4, 4, 4, i), ['#2c3444', '#353f52', '#4a3a2c', '#24474c'][i % 4]); }

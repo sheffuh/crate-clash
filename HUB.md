@@ -102,6 +102,17 @@ Clocks differ between players, so send "started, 3 seconds long", not a time of 
 - Use `still` for what does not move, and few `ball`, `cyl` and `rbox`; `box` is by far the cheapest
 - Guns and crates are costly: at most about ten in sight. Check `Hub.near(x, z, 25)` and `Hub.inView(x, z, radius)` for small things
 - Heights up to 45 are allowed for flying
+- Everything together should stay under 400,000 triangles and 250 draw calls with ten people. `node test/speed.js crowd` counts it. Each shape name in sight is one draw call, colours are free
+- Bodies, pets and rides get simpler with distance and in crowds: `a.lod` is 0 near, 1 for simpler shapes and 2 for a plain body. `Gfx.crowd` people are drawn in full
+
+## Light and looks
+
+- `Gfx.light(x, y, z, colour, reach, strength)` is a lamp that lights the ground, walls and people. Inside `still` it stays on. Only the nearest few count at a time
+- `Gfx.cam.sky = { zen, hor, glow, light, amb, stars, night }` sets the sky and the light of an open place, `Gfx.cam.sun` where the sun is. Set `sky` to null for rooms
+- `'box@brick'` and `'cyl@grass'` are shapes with a surface. The surfaces are in `MATS` in `public/gfx.js`
+- A glow below zero, about -1, makes leaves and grass move in the wind. A glow above .15 shines softly around itself on the High level
+- `Gfx.sign(text, x, y, z, turn, height, colour, widest)` writes in the world, behind walls that are in front of it
+- `Gfx.ease(k)` is the share to move towards a goal this frame, the same speed at any frame rate. Use it instead of a fixed number in `lerp`
 
 ## Scenery, surfaces and the time of day
 

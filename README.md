@@ -104,6 +104,18 @@ The hub has its own day of 14 minutes, from noon through sunset to night, and ev
 
 On a phone, drag on the left side to walk and use the buttons on screen.
 
+## Graphics and speed
+
+The game has three quality levels and picks one by itself. Computers start on **High**, phones on **Medium** and devices without a graphics chip on **Low**. When frames stay slow for more than a second, the game goes down a level, then lowers the resolution. It goes back up when there is time to spare, and remembers the level for the next visit.
+
+| Level | What it shows |
+|---|---|
+| High | The sharpest picture and shadows, soft shine around bright things, up to six lamps lighting the scene around you |
+| Medium | Softer resolution and shadows, up to four lamps, no shine |
+| Low | Lowest resolution, plain surfaces, up to three lamps |
+
+In a crowd, the nearest people are drawn in full and those further back in a simpler way.
+
 ## What is saved, and where
 
 There are no accounts and no database. Your inventory, coins, challenges and friends list are saved in your own browser. They don't move to another device, and clearing the site's data deletes them. Rooms exist only in the server's memory.
@@ -143,7 +155,7 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `server.js` | Serves the game and passes messages between the people in a room |
 | `friends-server.js`, `swap.js`, `admin-server.js` | Who is online, trades and skin bets, admin powers |
 | `public/main.js` | Matches, rooms, lobby and results |
-| `public/gfx.js`, `public/armory.js` | The renderer, and the gun and crate models |
+| `public/gfx.js`, `public/armory.js` | The renderer (light, sky, shadows, lamps, wind and the quality levels), and the gun and crate models |
 | `public/skins.js` | Skins, crates, prices and odds |
 | `public/games.js`, `games2.js`, `games3.js`, `trivia.js` | The minigames |
 | `public/rules.js` | The text on each minigame's rules card |
@@ -161,5 +173,7 @@ The tests play the real game in a browser, so they need [Playwright](https://pla
 ```sh
 node test/release.js
 ```
+
+`node test/speed.js crowd` counts how much the game draws with ten and forty people in the hub, against limits set at the top of the file. Put `QUALITY=high`, `medium` or `low` in front of a test to fix the quality level.
 
 The comment at the top of most test files says what it checks and which options it takes.

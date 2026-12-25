@@ -1,6 +1,6 @@
 /* node test/speed.js [draw|crowd|load|net]: how heavy the game is, in counts that do not depend on this computer. Run it alone.
    draw  the hub with ten people: triangles, draw calls and data sent to the graphics card per frame, and the page's own work
-   crowd only the last part of draw: ten people at the garage, on foot and on the heaviest rides. About a minute
+   crowd only the last part of draw: ten people at the garage, on foot and on the heaviest rides, then forty. About a minute
    load  the size of the page, and how long it takes to open on a slow phone connection
    net   what ten people cost the server: traffic, processor and memory
    A number after a dash is over its limit in LIMITS. There is no graphics card here, so frames per second are not measured. */
@@ -41,9 +41,9 @@ async function draw() {
     const keep = {}; for (const r of out.sort((a, b) => b.tris - a.tris)) if (!keep[r.group]) keep[r.group] = r; const types = {}; for (const r of out) if (!types[r.type]) types[r.type] = r; return { list: Object.values(types), keep };
   });
   if (extra.list.length) { console.log('\nHeaviest item of each kind (estimate)'); for (const r of extra.list) console.log(`  ${r.type.padEnd(12)} ${r.k.padEnd(28)} ${Math.round(r.tris)} triangles, ${r.parts} parts`); }
-  await A.evaluate(() => { FR.stop = true; }); await wait(100);
+  await A.evaluate(() => { if (Gfx.setQuality) { Gfx.setQuality('medium'); } FR.stop = true; }); await wait(100); /* what a phone starts with */
   const look = (n, x, z, yaw, group, rides) => A.evaluate(([n, x, z, yaw, group]) => {
-    const { me, people } = Show.state; Object.assign(me, { x, z, y: 0, vx: 0, vy: 0, vz: 0 }); Hub.view.yaw = yaw; Hub.view.pitch = .3; let i = 0; for (const a of people.values()) { const k = i++, r = 3 + (k % 3) * 2, t = yaw + ((k % 5) - 2) * .22, p = group ? [x + Math.sin(t) * r, 0, z + Math.cos(t) * r, yaw + Math.PI, .1, 0, 1] : [Math.sin(k) * 20, 0, Math.cos(k) * 20, 0, 0, 0, 1]; a.net = p; a.t = performance.now(); a.x = p[0]; a.y = 0; a.z = p[2]; a.ang = p[3]; }
+    const { me, people } = Show.state; Object.assign(me, { x, z, y: 0, vx: 0, vy: 0, vz: 0 }); Hub.view.yaw = yaw; Hub.view.pitch = .3; let i = 0; for (const a of people.values()) { const k = i++, r = 3 + (people.size > 9 ? (k / 5 | 0) * 2.2 : k % 3 * 2), t = yaw + ((k % 5) - 2) * .22, p = group ? [x + Math.sin(t) * r, 0, z + Math.cos(t) * r, yaw + Math.PI, .1, 0, 1] : [Math.sin(k) * 20, 0, Math.cos(k) * 20, 0, 0, 0, 1]; a.net = p; a.t = performance.now(); a.x = p[0]; a.y = 0; a.z = p[2]; a.ang = p[3]; }
     const T0 = [], add = {}; let base; for (let q = 0; q < n; q++) { for (const a of people.values()) a.t = performance.now(); if (q === (n > 3 ? 2 : n - 1)) base = { ...GPU }; if (n > 3 || q < n - 1 || 1) T0.push(FR.one()); } const f = n > 3 ? n - 2 : 1; for (const k of ['tris', 'shadow', 'calls', 'upload']) add[k] = (GPU[k] - base[k]) / f; const s = [...T0].sort((a, b) => a - b); return { ...add, js: s[s.length >> 1] };
   }, [n, x, z, yaw, group]);
   const hubby = await A.evaluate(() => typeof Hub !== 'undefined'); if (!hubby) { /* the hall before the hub */
@@ -55,6 +55,8 @@ async function draw() {
   console.log('\nAt ' + top.n + ', the heaviest place'); await time('on foot'); if (process.env.SHOTS) { await A.screenshot({ path: process.env.SHOTS + '/speed-foot.png' }); }
   const K = extra.keep, share = o => Promise.all(bots.map(q => q.set(o))); if (K.pet) { await share({ xpt: K.pet.k }); await wait(400); await time('with pets'); }
   for (const r of extra.list.filter(r => r.group === 'ride')) { await share({ xride: r.k, xpt: K.pet ? K.pet.k : null }); await wait(400); await time('all on ' + r.k.split('/')[1] + (K.pet ? ' and pets' : '')); if (process.env.SHOTS) await A.screenshot({ path: process.env.SHOTS + '/speed-' + r.type + '.png' }); }
+  /* a full public hub: copies of the nine others, half of them on rides */
+  await A.evaluate(() => { const P = Show.state.people, l = [...P]; for (let i = 0; i < 30; i++) { const [k, a] = l[i % l.length], c = { ...a, id: 'copy' + i, c: i % 10, h: i % 7, sh: { ...a.sh } }; if (i % 2) delete c.sh.ride; P.set('copy' + i, c); } }); await time('forty people, half on rides');
   await b.close();
 }
 
