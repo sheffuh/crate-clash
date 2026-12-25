@@ -10,6 +10,9 @@
 #showbag li button{width:100%;font-size:15px}#showbag [data-show=hold]{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 6px;padding:6px 8px;text-align:left;border-bottom:3px solid var(--c)}#showbag [data-show=hold][aria-pressed=true]{border-color:var(--go2);background:var(--raise2)}
 #showbag img{grid-column:1/-1;width:100%;height:auto;display:block}#showbag b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #showbag [data-show=pick]{background:none;color:var(--soft)}#showbag [data-show=pick][aria-pressed=true]{color:var(--go2);border-color:var(--go)}
+/* the row of buttons is long, so the keys go above it unless there is room for both */
+@media(max-width:1400px){.showkeys{bottom:84px}}
+.showacts .short{display:none}@media(max-width:640px){.showacts .long{display:none}.showacts .short{display:inline}}
 /* clothes, rides and pets, and the big view */
 #showbag header{display:flex;align-items:center;gap:8px;margin-bottom:10px}#showbag h2{margin:0 auto 0 0}#showbag header button{min-height:40px;padding:4px 12px;font-size:16px}#showbag .seg button{font-size:16px}#showbag .fine{margin:10px 0 0}#showbag h3{margin:16px 0 0;font:700 20px/1.2 var(--head)}#showbag .lead{margin:16px 0}
 #showbag [data-show=wear]{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 6px;padding:6px 8px;text-align:left;border-bottom:3px solid var(--c)}#showbag [data-show=wear][aria-pressed=true]{border-color:var(--go2);background:var(--raise2)}#showbag [data-show=wear] small{grid-column:1/-1;font-size:13px;color:var(--soft)}#showbag [data-show=wear][aria-pressed=true] small{color:var(--go2)}
