@@ -1,0 +1,38 @@
+/* node test/live.js 1|2|3 (independent parts, give each its own PORT): live case openings and reactions with three people: buying, the same reel on every page, watching from afar,
+   arriving late, selling, bad data, two people at one place, limits on reactions, and reactions during the opening of a match */
+const { open, page } = require('./run.js'); let bad = 0; const ok = (c, l) => { console.log(c ? 'ok  ' : 'FAIL', l); if (!c) bad++; }, dir = process.env.SHOTS, part = process.argv[2] || '1';
+(async () => {
+  const { b, c } = await open({ w: +process.env.W || 740, h: +process.env.H || 420 }), P = [], ms = t => P[0].waitForTimeout(t), shot = async (p, n) => { if (dir) await p.screenshot({ path: `${dir}/${n}.png` }); };
+  if (!dir) await c.addInitScript(() => { window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 90); }); /* drawing in software is slow, so draw less often */
+  for (const n of ['Ann', 'Bo', 'Cy']) { const q = await page(c, n); await q.fill('#nick', n); P.push(q); } const [A, B, C] = P;
+  const fl = p => p.evaluate(() => Reactions.flying); let a, d, code; const join = p => p.evaluate(c => { enter(c, false); }, code).then(() => p.waitForFunction(() => Show.on));
+  if (part !== '3') {
+  await A.click('[data-show=go]'); await A.waitForFunction(() => Show.state.code); code = await A.evaluate(() => Show.state.code); await join(B);
+  await A.evaluate(() => { Shop.earn(5000); [Hub.me.x, Hub.me.z] = Hub.plots.stage.at(0, 9.1); }); await B.evaluate(() => { Hub.me.x = 60; Hub.me.z = 60; }); await ms(600); await shot(A, 'stage');
+  }
+  if (part === '1') {
+  const idle = await B.evaluate(() => $('react').hidden); await A.keyboard.press('e'); await ms(500); await shot(A, 'choose'); ok(await A.evaluate(() => document.querySelectorAll('.livepick button:not(:disabled)').length === CRATES.length + Items.cases.length), 'every case of the shop is offered');
+  const coins = await A.evaluate(() => [Shop.coins, Shop.price[4], Inventory.all().length]); await A.click('[data-hub="#4"]'); await ms(300); ok(await A.evaluate(([a, p, n]) => Shop.coins === a - p && Inventory.all().length === n + 1, coins), 'paid and saved before the reel stops');
+  await B.waitForFunction(() => LiveCases.now.length === 1); const strip = p => p.evaluate(() => JSON.stringify(LiveCases.now[0].r.L.map(d => [d.key, d.v]))); ok(await strip(A) === await strip(B), 'both pages spin the same reel');
+  ok(idle && await B.isVisible('[data-id=watch]'), 'someone far away can choose to watch'); await B.keyboard.press('v'); await ms(1200); ok(await B.evaluate(() => Hub.mode && Hub.mode.id === 'watch' && !$('react').hidden), 'V watches from afar'); await shot(A, 'spin'); await shot(B, 'watch');
+  await A.click('[data-react="2"]'); await B.keyboard.press('1'); const sees = (p, l) => p.waitForFunction(l => l.every(n => Reactions.flying.some(f => f.n === n)), l, { timeout: 2500 }).then(() => true, () => false); ok((await Promise.all([sees(A, ['Bo']), sees(B, ['Ann'])])).every(Boolean), 'reactions reach each other'); await shot(A, 'react');
+  await B.evaluate(() => { window.done = 0; for (let i = 0; i < 40; i++) done += Reactions.send(i % 8) ? 1 : 0; }); ok(await B.evaluate(() => done <= 4), 'a burst is cut to four');
+  await A.waitForFunction(() => LiveCases.now[0].done, null, { timeout: 15000 }); await ms(1500); ok(await A.evaluate(() => { const o = LiveCases.now[0]; return Inventory.all().some(i => i.key === o.d.key && i.v === o.d.v); }), 'the item shown is the one saved'); await shot(A, 'won'); await shot(B, 'won-b');
+  await join(C); await C.waitForFunction(() => LiveCases.now.length === 1); await ms(900); ok(await C.evaluate(() => LiveCases.now[0].done), 'a late arrival sees the result, not a new spin');
+  const n = await A.evaluate(() => { const k = LiveCases.now[0].d.k; return [Shop.coins, Inventory.all().length, k]; }); await A.click('[data-hub=sell]'); if (n[2] >= 3) await A.click('[data-hub=sell]'); await ms(200); ok(await A.evaluate(([c, l]) => Shop.coins > c && Inventory.all().length === l - 1, n), 'selling right there');
+  await C.evaluate(() => { [Hub.me.x, Hub.me.z] = [0, 14]; }); await A.click('[data-hub=again]'); ok(await C.waitForFunction(() => LiveCases.now[0] && LiveCases.now[0].turn === 2 && !LiveCases.now[0].done, null, { timeout: 5000 }).then(() => true, () => false), 'another one spins right after');
+  } else if (part === '2') {
+  await join(C); await A.evaluate(() => LiveCases.open(4, 0)); await C.waitForFunction(() => LiveCases.now.length === 1); await B.evaluate(() => { [Hub.me.x, Hub.me.z] = [9, 14]; });
+  /* two at one place, and a hub case with an id */
+  await C.evaluate(() => { Shop.earn(90000); LiveCases.open(Items.cases[0].id, LiveCases.now[0].pad); }); await ms(700); const pads = p => p.evaluate(() => LiveCases.now.map(o => o.n + o.pad).join().replace('You', 'X').length && LiveCases.now.map(o => o.pad).join()); ok(await pads(A) === await pads(B) && new Set((await pads(A)).split(',')).size === 2, 'two openers get two places, the same on every page'); await C.waitForFunction(() => LiveCases.now.every(o => o.done), null, { timeout: 15000 }); await ms(1300); await shot(C, 'hubcase'); await shot(B, 'two');
+  await A.click('[data-show=exit]'); await C.click('[data-show=exit]'); ok(await B.waitForFunction(() => !LiveCases.now.length, null, { timeout: 4000 }).then(() => true, () => false), 'stepping down frees the place');
+  await C.evaluate(() => { for (const v of [[1, 99, ['x', 1, 1, 1], 1, 0, 0], 'no', [1, 'none', [], 0], [1, 0, ['rifle/Timberline', 9, 'z', 1e99], -5, 0, 77], null]) Hub.share('live', v === null ? 5 : v); Hub.emit('react', 'x'); Hub.emit('react', 999); }); await ms(500); ok(await A.evaluate(() => !LiveCases.now.length && Show.on), 'nonsense from others is ignored'); await C.evaluate(() => Hub.share('live', null));
+  await B.evaluate(() => { if (Hub.mode) Hub.release(); [Hub.me.x, Hub.me.z] = [0, 12]; Shop.earn(5000); LiveCases.open(0, 0); }); await ms(400); await B.click('[data-show=exit]'); await ms(300); ok(await B.evaluate(() => /inventory/.test($('toast').textContent)), 'stepping down early says what was won');
+  } else {
+  await A.click('[data-do=create]'); await A.waitForFunction(() => G.g && G.code); const m = await A.evaluate(() => G.code); for (const p of [B, C]) await p.evaluate(c => { enter(c, false); }, m); await A.waitForFunction(() => G.g.P.filter(p => !isBot(p)).length === 3, null, { timeout: 9000 });
+  ok(await A.evaluate(() => $('react').hidden), 'no reactions in the match lobby'); await A.click('[data-do=start]'); await A.waitForFunction(() => G.g.ph === 'open'); await ms(1500); ok(await C.isVisible('#react'), 'the bar shows while crates open'); await A.evaluate(() => { window.saw = new Map(); setInterval(() => { for (const f of Reactions.flying) saw.set(f.n + f.e, f.side); }, 40); }); await B.keyboard.press('4'); await C.click('[data-react="4"]'); await B.keyboard.press('2'); await ms(400); d = await fl(B);
+  a = await A.evaluate(() => [...saw]); ok(a.map(q => q[0]).sort().join() === ['Bo😂', 'Bo🤑', 'Cy👏'].sort().join() && a.every(q => !q[1]), 'the host sees them over the right players ' + a.join(' ')); ok(d.some(f => f.n === 'Cy') && d.some(f => f.n === 'You'), 'and so do the others'); await shot(A, 'match'); await ms(2600); ok(!(await fl(A)).length, 'they fade, and are not played twice');
+  await A.evaluate(() => { setPh('intro', {}); }); await ms(400); ok(await A.evaluate(() => $('react').hidden && !document.body.classList.contains('reacting')), 'the bar goes away after the opening');
+  }
+  console.log(bad ? bad + ' FAILED' : 'ALL OK'); await b.close(); process.exit(bad ? 1 : 0);
+})().catch(e => { console.log('FAIL', e.message); process.exit(1); });
