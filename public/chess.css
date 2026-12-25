@@ -1,0 +1,8 @@
+/* the chess panel (chess.js): beside the board on a wide screen, above it on a phone */
+.hubhud:has(.chess){left:14px;top:72px;transform:none;width:250px;text-align:left;padding:12px 14px}
+.chess p{margin:0}.chess .say{font:700 20px/1.15 var(--head);margin-top:8px}.chess .fine{margin:6px 0 0}
+.chess .who{display:flex;align-items:center;gap:8px;min-height:30px;padding:2px 6px;border-left:3px solid transparent}.chess .who.on{border-color:var(--go);background:#ffffff12}
+.chess .who i{width:14px;height:14px;border-radius:50%;border:2px solid #8b9396;flex:none}.chess .light{background:#f0e4c8}.chess .dark{background:#26272e}
+.chess .who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chess .took{margin-left:auto;font-size:13px;letter-spacing:-2px;color:var(--soft);white-space:nowrap}
+.chess .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chess .row button{flex:1;min-height:44px}
+@media(max-width:820px) and (orientation:portrait){.hubhud:has(.chess){left:12px;right:12px;top:64px;width:auto}}
