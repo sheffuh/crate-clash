@@ -70,7 +70,7 @@ Hub.release(m);
 vehicles, balls and bullets. `Hub.sheet(title, html, click)` opens a panel. `Hub.onLeave(f)` runs when the player leaves the hub.
 
 `Hub.button({ id, label, key: 'KeyG', press, show })` adds a button beside "My skins" for while people walk around. Taken keys:
-WASD and arrows, Shift, Space, E, F, M, Z, X. `Hub.mode` is set while the player is seated, riding or playing something.
+WASD and arrows, Shift, Space, E, F, M, Z, X, and from `emotes.js` G, H and the number keys. `Hub.mode` is set while the player is seated, riding or playing something.
 
 To animate a whole body yourself, return `{ hide: true }` from `pose` and draw your own in `draw` (see `Hub.wear` below).
 
@@ -105,5 +105,5 @@ Clocks differ between players, so send "started, 3 seconds long", not a time of 
 
 - `public/items.js` explains how to add cases with things that are not weapon skins, `public/riding.js` how to make something that can be ridden or flown
 - `public/smoke-hub.js` is the vapes, the bongs and their lounge. A `pose` with `hand` from 0 to 1 raises the arm on the +x side to the mouth. When several parts pose the same person, their poses are combined and `hide` wins
-- `Hub.action({ id, label, key: 'KeyR', show(), use() })` adds a button that is always there while walking. R is taken by rides
+- `Hub.button` adds a button beside My skins while walking. Its R key is taken by rides
 - `Hub.wear('ride', ...)` in `garage.js` draws whatever people ride. A person on a ride has `a.rd`, its key
