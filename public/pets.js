@@ -139,7 +139,8 @@ const Pets = (() => {
     if (high) { const h = Math.max(g, a.y) + high + (o.ride ? .6 : 0); s.y += (h - s.y) * Math.min(1, dt * 5); }
     else { if (!s.air && s.joy > .5) { s.vy = 3.4; s.air = true; } if (g < s.y - .3) s.air = true; if (g > s.y) { s.y = !s.air && g - s.y < .6 ? lerp(s.y, g, Math.min(1, dt * 16)) : g; if (s.air) { s.air = false; s.vy = 0; } } else if (s.air) { s.vy -= 20 * dt; s.y += s.vy * dt; if (s.y <= g && s.vy <= 0) { s.y = g; s.vy = 0; s.air = false; } } else s.y = g; }
   }
-  const FAR = 15, GONE = 55;
+  /* phones leave out the small parts sooner */
+  const phone = matchMedia('(pointer:coarse)').matches, FAR = phone ? 9 : 15, GONE = phone ? 36 : 55;
   function draw(a, tm) {
     const s = mem.get(a); if (!s) return; const e = Gfx.cam.eye, d = Math.hypot(s.x - e[0], s.y - e[1], s.z - e[2]); if (d > GONE || d < .9) return; const p = Gfx.project(s.x, s.y + .4, s.z); if (p[2] < .3 && d > 3 || p[2] > 0 && d > 6 && (p[0] < -.25 * Gfx.w || p[0] > 1.25 * Gfx.w)) return; /* not on screen */
     s.far = d > FAR; const n = 1 - s.new * s.new, bob = s.fly ? Math.sin(tm * 2.6 + s.seed) * .07 : 0; const k = Math.max(.05, n); show(s.id, T(s.x, s.y + bob, s.z, k, k, k, s.ang), tm + s.seed, s);
