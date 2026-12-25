@@ -40,7 +40,7 @@ const Menu = (() => {
   function draw() {
     if (!dlg.open) return; const t = find(cur), old = $('menubox'), same = old && old.dataset.tab === cur, top = same ? old.scrollTop : 0, a = dlg.contains(document.activeElement) ? document.activeElement : null, had = a && a.dataset.menu !== undefined && ['menu', 'id'].map(k => a.dataset[k]), was = a && a.dataset.tabto;
     dlg.innerHTML = `<header><h2 id="menuh">Menu</h2><button data-tabto="" autofocus>Close</button></header><div class="seg" role="group" aria-label="Part of the menu">${tabs.map(q => `<button data-tabto="${q.id}" aria-pressed="${q === t}">${esc(q.name)}</button>`).join('')}</div><div id="menubox" data-tab="${cur}">${t.html()}</div>`;
-    const box = $('menubox'); box.scrollTop = top; if (had) { const e = [...box.querySelectorAll('[data-menu]')].find(b => b.dataset.menu === had[0] && b.dataset.id === had[1]); if (e) e.focus({ preventScroll: true }); } else if (was) { const e = dlg.querySelector(`[data-tabto="${was}"]`); if (e) e.focus(); }
+    const box = $('menubox'); box.scrollTop = top; if (had) { const e = [...box.querySelectorAll('[data-menu]')].find(b => b.dataset.menu === had[0] && b.dataset.id === had[1]) || dlg.querySelector(`[data-tabto="${cur}"]`); if (e) e.focus({ preventScroll: true }); } else if (was) { const e = dlg.querySelector(`[data-tabto="${was}"]`); if (e) e.focus(); }
     shut = t; if (t.open) t.open(box);
   }
   function show(id) {
@@ -80,9 +80,9 @@ const Menu = (() => {
     id: 'settings', name: 'Settings', at: 9,
     html() {
       const fine = matchMedia('(any-pointer:fine)').matches || !touch, finger = touch || navigator.maxTouchPoints > 0, part = (h, s) => `<h3>${h}</h3>${SLIDE.map(([k, n, d]) => slider(k + s, n, d)).join('')}`, l = [fine && part('Mouse sensitivity', 'Mouse'), finger && part('Touch sensitivity', 'Touch')].filter(Boolean);
-      return `${(touch ? l.reverse() : l).join('')}<h3>Other</h3><label class="tick"><input type="checkbox" data-menu="invert"${Settings.get('invert') ? ' checked' : ''}>Invert looking up and down</label><label class="tick"><input type="checkbox" data-menu="sound"${Snd.on ? ' checked' : ''}>Sound</label><div class="menuacts"><button data-menu="reset">Reset sensitivity</button></div><p class="fine">Saved in this browser. 1.00x is the normal speed.</p>`;
+      return `${(touch ? l.reverse() : l).join('')}${Gfx.setQuality ? `<h3>Graphics</h3><div class="seg" role="group" aria-label="Graphics">${['auto', 'high', 'medium', 'low'].map(q => `<button data-menu="quality" data-id="${q}" aria-pressed="${Gfx.qualityPick === q}">${q[0].toUpperCase() + q.slice(1)}</button>`).join('')}</div>` : ''}<h3>Other</h3><label class="tick"><input type="checkbox" data-menu="invert"${Settings.get('invert') ? ' checked' : ''}>Invert looking up and down</label><label class="tick"><input type="checkbox" data-menu="sound"${Snd.on ? ' checked' : ''}>Sound</label><div class="menuacts"><button data-menu="reset">Reset sensitivity</button></div><p class="fine">Saved in this browser. 1.00x is the normal speed.</p>`;
     },
-    click(id) { if (id === 'reset') Settings.reset(); },
+    click(id, b) { if (id === 'reset') Settings.reset(); else if (id === 'quality') Gfx.setQuality(b.dataset.id); },
     input(id, el) {
       if (id === 'sound') { if (el.checked !== Snd.on) muteUI(Snd.toggle()); return; } if (id === 'invert') return Settings.set(id, el.checked);
       Settings.set(id, el.value); const v = Settings.get(id); el.setAttribute('aria-valuetext', say(v)); el.closest('.slide').querySelector('output').textContent = num(v);
