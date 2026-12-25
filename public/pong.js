@@ -30,6 +30,19 @@ const Pong = (() => {
     if (hit >= 0) path.push([SLOTS[hit][0], TOP + .12, SLOTS[hit][1]]); return { hit, bounced: bounced && hit >= 0, path };
   }
 
+  /* where a throw comes down, for the aiming guide: { kind: 'cup' it goes in, 'rim' it clips a cup, 'table' or 'floor'; slot, bounced, at: [x, y, z], path up to there } */
+  function land(v, cups) {
+    const f = fly(v, cups), path = fly(v, 0).path, rim = TOP + CUP_H, on = p => p[0] > -WIDE / 2 && p[0] < WIDE / 2 && p[2] < LEN / 2, cut = (i, y) => { const a = path[i - 1], b = path[i], k = a[1] === b[1] ? 1 : (a[1] - y) / (a[1] - b[1]); return [a[0] + (b[0] - a[0]) * k, y, a[2] + (b[2] - a[2]) * k]; };
+    if (f.hit >= 0) { const at = [SLOTS[f.hit][0], rim, SLOTS[f.hit][1]]; return { kind: 'cup', slot: f.hit, bounced: f.bounced, at, path: [...f.path.slice(0, -1).filter(p => p[1] > rim || p[2] < at[2] - .4), at] }; }
+    for (let i = 1; i < path.length; i++) {
+      const b = path[i], a = path[i - 1], z = b[2]; if (z > 1.8) for (const k of list(cups)) { const c = SLOTS[k], q = a[1] > rim && b[1] <= rim ? cut(i, rim) : b, d = Math.hypot(q[0] - c[0], q[2] - c[1]); if (q[1] <= rim + .001 && d < RIM + BALL) return { kind: 'rim', slot: k, bounced: false, at: q, path: [...path.slice(0, i), q] }; }
+      /* a ball that turns back up has bounced; the first bounce of a low throw before the cups is on purpose */
+      if (i > 1 && b[1] > a[1] && a[1] <= path[i - 2][1] && a[1] < TOP + .2 && !(a[2] < 1.4 && v[1] < 0)) return { kind: 'table', slot: -1, bounced: false, at: [a[0], TOP, a[2]], path: path.slice(0, i) };
+      if (b[1] < TOP && !on(b)) return { kind: 'floor', slot: -1, bounced: false, at: cut(i, TOP), path: [...path.slice(0, i), cut(i, TOP)] };
+    }
+    const e = path[path.length - 1]; return { kind: 'floor', slot: -1, bounced: false, at: e, path };
+  }
+
   /* cups: each seat's own cups as bits, t whose throw, left balls this turn, got cups this turn, reb the last-chance throws */
   const start = first => ({ cups: [63, 63], t: first, left: 2, got: 0, reb: false, n: 0, end: null, last: null });
   const read = str => { const m = /^(-?\d{1,4}),(-?\d{1,4}),(-?\d{1,4})$/.exec(str); return m ? [m[1] / 100, m[2] / 100, m[3] / 100] : null; };
@@ -53,6 +66,6 @@ const Pong = (() => {
     const g = () => (rand() + rand() + rand() + rand() - 2) * 1.73, off = [1, .62, .34][skill]; return aim(a + g() * .034 * off, clampP(lo + g() * .062 * off), false);
   }
   const clampP = v => v < 0 ? 0 : v > 1 ? 1 : v;
-  return { LEN, WIDE, TOP, CUP_H, RIM, BALL, FROM, start, play, over: s => s.end, aim, read, fly, list, num, at, bot };
+  return { LEN, WIDE, TOP, CUP_H, RIM, BALL, FROM, start, play, over: s => s.end, aim, read, fly, land, list, num, at, bot };
 })();
 if (typeof module !== 'undefined') module.exports = Pong;

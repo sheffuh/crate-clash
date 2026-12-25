@@ -29,7 +29,8 @@ const PongRoom = window.PongRoom = (() => {
   /* what a table is showing right now: the last throw flies before its result is shown */
   function show(q) { const g = q.game; if (!g) return null; let o = shows.get(g); if (!o) shows.set(g, o = { n: g.l.length, a: null }); if (g.s.n !== o.k) { if (o.k !== undefined && g.s.last && g.l.length > o.n) { o.a = { ...g.s.last, t: performance.now(), hop: 0 }; } o.k = g.s.n; o.n = g.l.length; } if (o.a) { const e = (performance.now() - o.a.t) / 1000; o.a.e = e; if (e > o.a.path.length / 60 + 1) { o.a = null; sig = ''; } } return o; }
   const flying = q => { const o = show(q); return !!(o && o.a); }, myThrow = () => { const m = seat(); return !!m && M.playing() && !M.leaving && M.game.turn === m.s && !flying(M.slot[m.t]) && (!!m.b || Hub.online); };
-  const sway = (tm = performance.now() / 1000) => [Math.sin(tm * 1.7) * .008 + Math.sin(tm * 2.9) * .004, Math.sin(tm * 2.3) * .012];
+  /* the hand drifts about a cup's width, so with the whole flight shown the moment of the throw still matters: about two in three go in without watching it */
+  const sway = (tm = performance.now() / 1000) => [Math.sin(tm * 1.7) * .016 + Math.sin(tm * 2.9) * .008, Math.sin(tm * 2.3) * .024];
   function toss() { if (!myThrow()) return; const [a, p] = sway(); if (M.move(Pong.aim(aimA + a, clamp(aimP + p, 0, 1), low))) { Snd.dash(); drag = null; panel(true); } }
 
   /* ---------- the room ---------- */
@@ -55,7 +56,7 @@ const PongRoom = window.PongRoom = (() => {
       for (const i of Pong.list(m)) { const [x, z] = Pong.at(i); let up = 0; if (before && land > 0 && a.took.includes(i)) { up = land * land * 2.6; if (land > .75) continue; } cup(X + x * sg, Z + z * sg, s ? BLUE : RED, up, 0); }
     }
     if (a) {
-      const n = a.path.length, f = Math.min(n - 1, a.e * 60), i = Math.floor(f), k = f - i, p = a.path[i], r = a.path[Math.min(n - 1, i + 1)], sg = side(a.by), at = [0, 1, 2].map(j => lerp(p[j], r[j], k)); if (!(a.took.length && f >= n - 1)) D('ball', X + at[0] * sg, at[1], Z + at[2] * sg, .15, .15, .15, '#ffffff', .4);
+      const n = a.path.length, f = Math.min(n - 1, a.e * 60), i = Math.floor(f), k = f - i, p = a.path[i], r = a.path[Math.min(n - 1, i + 1)], sg = side(a.by), at = [0, 1, 2].map(j => lerp(p[j], r[j], k)); if (!(a.took.length && f >= n - 1)) { D('ball', X + at[0] * sg, at[1], Z + at[2] * sg, .15, .15, .15, '#ffffff', .4); for (let j = 1; j < 6; j++) { const b = a.path[i - j * 2]; if (b) D('ball', X + b[0] * sg, b[1], Z + b[2] * sg, .13 - j * .02, .13 - j * .02, .13 - j * .02, '#ffffff', .5); } } /* with a short tail, so that the eye can follow it */
       if (i > a.hop) { for (let j = Math.max(1, a.hop); j < i; j++) if (a.path[j][1] < a.path[j - 1][1] && a.path[j + 1] && a.path[j + 1][1] > a.path[j][1] + .004 && t === table()) Snd.tick(); a.hop = i; }
       if (f >= n - 1 && !a.done) { a.done = 1; const near = t === table(); if (a.took.length) { const [x, z] = W(X + a.path[n - 1][0] * sg, Z + a.path[n - 1][2] * sg); Bits.burst(x, H + .5, z, 12, ['#e8a92c', '#ffffff', a.by ? RED : BLUE], 3); if (near) Snd.coin(a.took.length); } if (near) flash = { t: performance.now(), s: a.took.length > 1 ? 'Bounce! Two cups' : a.took.length ? a.back ? 'Both in! Throw again' : 'Sunk it!' : 'Miss', s2: a.over ? 'Overtime, three cups each' : g.s.reb && !g.end && a.took.length ? 'Last cup! ' + NAMES[g.turn] + ' throws until a miss' : '' }; }
     } else if (g && !g.end) { const s = g.turn, sg = side(s), y = 1.5 + Math.sin(tm * 3) * .03; if (!(seat() && seat().t === t && seat().s === s)) D('ball', X + .3 * sg, y, Z - 3.1 * sg, .15, .15, .15, '#ffffff', .4); }
@@ -65,20 +66,32 @@ const PongRoom = window.PongRoom = (() => {
   /* ---------- camera and text on top ---------- */
   const wide = () => Gfx.w > 760;
   function camera() {
-    const t = Math.max(0, table()), [X, Z] = TABLES[t], m = seat(), sg = m ? side(m.s) : 1, e = m ? W(X, Z - 5.7 * sg) : W(X + (t ? -3.6 : 3.6), Z - 7), a = m ? W(X, Z + 1.7 * sg) : W(X, Z), tall = tallView();
-    Object.assign(Gfx.cam, { eye: [e[0], m ? 3.1 : 4, e[1]], at: [a[0], m ? .9 : 1, a[1]], need: m ? 1.75 : 3.6, base: m ? .56 : .66, ox: wide() ? -330 / Gfx.w : 0, oy: wide() ? 0 : .34, dim: 1 });
+    const t = Math.max(0, table()), [X, Z] = TABLES[t], m = seat(), sg = m ? side(m.s) : 1, e = m ? W(X, Z - 7 * sg) : W(X + (t ? -3.6 : 3.6), Z - 7), a = m ? W(X, Z + .9 * sg) : W(X, Z); /* one end is a metre from the wall, so no further back */
+    Object.assign(Gfx.cam, { eye: [e[0], m ? 4.3 : 4, e[1]], at: [a[0], m ? .9 : 1, a[1]], need: m ? 1.85 : 3.6, base: m ? .55 : .66, ox: wide() ? -330 / Gfx.w : 0, oy: wide() ? 0 : .34, dim: 1 });
   }
   function words() {
     const eye = local(Gfx.cam.eye[0], Gfx.cam.eye[2]), mine = mode ? table() : -1, now = performance.now();
     const S = (s, x, y, z, size, col) => { const p = P(x, y, z); if (p[2] > .5) txt(cx, s, p[0], p[1], size, col, 1); };
     if (Math.hypot(...eye) < 24 && mine < 0) { if (eye[1] < HALF) S('Beer pong', 0, 2.45, HALF - .3, 26, '#ffffff'); M.slot.forEach((q, t) => { const [X, Z] = TABLES[t], g = q.game, n = q.seats.map((p, s) => p ? p.n : g && s !== undefined && q.seats[1 - s] && q.seats[1 - s].tb.b ? 'Bot' : ''); S(g ? `${n[0] || '?'} ${Pong.num(g.s.cups[0])} : ${Pong.num(g.s.cups[1])} ${n[1] || '?'}` : n[0] || n[1] ? (n[0] || n[1]) + ' wants a game' : 'Free table', X, 3.05, Z, 17, UI.text); if (q.bet && g) { const v = Match.worth(q.bet[0]) + Match.worth(q.bet[1]); if (v) S(usd(v) + ' at stake', X, 2.25, Z, 15, UI.go); } }); }
     if (mine < 0) return; const mid = P(TABLES[mine][0], 1, TABLES[mine][1])[0], top = Gfx.h * (wide() ? .13 : .16), g = M.slot[mine].game;
-    if (g && wide()) for (const s of [0, 1]) { const p = P(TABLES[mine][0], 1.75, TABLES[mine][1] - side(s) * 2.6); if (p[2] > .5 && !(seat() && seat().s === s)) txt(cx, Pong.num(g.s.cups[s]) + ' left', p[0], p[1], 17, UI.text, 1); }
+    if (g && wide() && !myThrow()) for (const s of [0, 1]) { const p = P(TABLES[mine][0], 1.75, TABLES[mine][1] - side(s) * 2.6); if (p[2] > .5 && !(seat() && seat().s === s)) txt(cx, Pong.num(g.s.cups[s]) + ' left', p[0], p[1], 17, UI.text, 1); }
     if (flash && now - flash.t < 1700) { const k = (now - flash.t) / 1700; cx.globalAlpha = Math.min(1, (1 - k) * 4); txt(cx, flash.s, mid, top, wide() ? 44 : 32, flash.s === 'Miss' ? UI.text : UI.go, UI.dark); if (flash.s2) txt(cx, flash.s2, mid, top + 40, 20, UI.text, 1); cx.globalAlpha = 1; }
-    if (!myThrow()) return; const [sa, sp] = sway(), v = Pong.read(Pong.aim(aimA + sa, clamp(aimP + sp, 0, 1), low)), [X, Z] = TABLES[mine], sg = side(seat().s); let [x, y, z] = Pong.FROM, vy = v[1], n = 0; D('ball', X, y, Z + z * sg, .15, .15, .15, '#ffffff', .4);
-    /* the first half of the flight is shown; the rest is up to you */
-    cx.fillStyle = '#ffffff'; for (let i = 0; i < 200 && z < -.35; i++) { x += v[0] / 60; vy -= 9.8 / 60; y += vy / 60; z += v[2] / 60; if (y < Pong.TOP + .07) { y = Pong.TOP + .07; vy = -vy * .82; } if (i % 3) continue; const p = P(X + x * sg, y, Z + z * sg); if (p[2] < .5) continue; cx.globalAlpha = .9 - n++ * .055; cx.beginPath(); cx.arc(p[0], p[1], Math.max(2, 22 / p[2]), 0, TAU); cx.fill(); } cx.globalAlpha = 1;
-    const bw = Math.min(260, Gfx.w * .55), by = Gfx.h * (wide() ? .93 : .55); card(cx, mid - bw / 2, by - 9, bw, 18, '#1c2124'); cx.fillStyle = UI.go; cx.fillRect(mid - bw / 2 + 3, by - 6, (bw - 6) * clamp(aimP + sp, 0, 1), 12); txt(cx, 'Power ' + Math.round(aimP * 100), mid, by - 24, 16, UI.text, 1);
+    if (!myThrow()) return; const [sa, sp] = sway(), m = seat(), f = Pong.land(Pong.read(Pong.aim(aimA + sa, clamp(aimP + sp, 0, 1), low)), g.s.cups[1 - m.s]), [X, Z] = TABLES[mine], sg = side(m.s); D('ball', X, Pong.FROM[1], Z + Pong.FROM[2] * sg, .15, .15, .15, '#ffffff', .4);
+    /* the whole way to where the ball comes down, its shadow on the table, and a ring there: green in a cup, yellow on a rim, white on the table, red off it */
+    const Q = (x, y, z) => P(X + x * sg, y, Z + z * sg), col = { cup: UI.go, rim: '#ffc83d', table: '#ffffff', floor: '#ff6b61' }[f.kind], line = (l, w, c, a) => { cx.beginPath(); l.forEach((p, i) => cx[i ? 'lineTo' : 'moveTo'](p[0], p[1])); cx.globalAlpha = a; cx.lineWidth = w; cx.strokeStyle = c; cx.stroke(); };
+    cx.save(); cx.lineCap = cx.lineJoin = 'round'; const [lx, ly, lz] = f.at, way = f.path.map(p => Q(...p)).filter(p => p[2] > .5), from = Math.max(-Pong.LEN / 2, Pong.FROM[2]), k = (from - Pong.FROM[2]) / (lz - Pong.FROM[2]);
+    line([Q(lx * k, Pong.TOP, from), Q(lx, Pong.TOP, Math.min(lz, Pong.LEN / 2))], 4, '#07130d', .4); line(way, 6, UI.dark, .45); line(way, 3, col, .95);
+    const ring = (r, w, c, a) => line(Array.from({ length: 33 }, (_, i) => Q(lx + Math.cos(i / 16 * Math.PI) * r, ly, lz + Math.sin(i / 16 * Math.PI) * r)), w, c, a), r = f.kind === 'cup' ? .2 : .13; ring(r, 8, UI.dark, .6); ring(r, 4, col, 1); cx.restore();
+    above(f, g.s.cups[1 - m.s], m.s ? RED : BLUE, col);
+    const bw = Math.min(260, Gfx.w * .55), by = Gfx.h * (wide() ? .95 : .57); card(cx, mid - bw / 2, by - 12, bw, 24, '#1c2124'); cx.fillStyle = '#4f8a2c'; cx.fillRect(mid - bw / 2 + 3, by - 9, (bw - 6) * clamp(aimP + sp, 0, 1), 18); txt(cx, 'Power ' + Math.round(aimP * 100), mid, by, 14, UI.text, 1);
+  }
+
+  /* the other side's cups from straight above, with the spot the ball is heading for */
+  function above(f, m, cup, col) {
+    const u = wide() ? 104 : 74, w = u * 1.3, h = u * 1.42, x = wide() ? 14 : 12, y = wide() ? 66 : 64, at = (a, b) => [x + w / 2 - a * u, y + h - 24 - (b - 1.85) * u], dot = (p, r, c, a = 1) => { cx.globalAlpha = a; cx.fillStyle = c; cx.beginPath(); cx.arc(p[0], p[1], r, 0, TAU); cx.fill(); };
+    cx.save(); card(cx, x, y, w, h, '#1f5b43'); for (const i of Pong.list(m)) { const p = at(...Pong.at(i)), hit = i === f.slot && f.kind === 'cup'; dot(p, Pong.RIM * u, hit ? col : '#f4efe6'); dot(p, Pong.RIM * u - 3, cup); }
+    const p = at(f.at[0], f.at[2]), q = [clamp(p[0], x + 8, x + w - 8), clamp(p[1], y + 8, y + h - 24)], r = Math.max(4, Pong.BALL * u); dot(q, r + 2, UI.dark); dot(q, r, col); cx.globalAlpha = 1;
+    txt(cx, f.kind === 'cup' ? f.bounced && Pong.num(m) > 1 ? 'Two cups' : 'In the cup' : f.kind === 'rim' ? 'On the rim' : f.at[2] < 1.9 ? 'Too short' : f.at[2] > 2.9 ? 'Too far' : f.kind === 'floor' ? 'Off the table' : 'Misses', x + w / 2, y + h - 10, 13, col, 1); cx.restore();
   }
 
   /* ---------- throwing ---------- */
@@ -102,7 +115,7 @@ const PongRoom = window.PongRoom = (() => {
       : `<p>Waiting for someone to take the other end. While you wait, play a bot for fun.</p><div class="btns">${['Easy', 'Normal', 'Hard'].map((n, i) => `<button data-bp="bot" data-v="${i + 1}">${n} bot</button>`).join('')}</div>`}<div class="btns"><button data-bp="leave">Leave table</button></div>`;
     const r = M.result, wait = flying(q); if (g.end && !wait) { const e = g.end, why = { R: e.w === m.s ? foe + ' gave up' : 'You gave up', T: 'Time ran out', A: foe + ' left' }[e.how] || (e.how === 'V' ? 'The game was called off' : ''); return `<h2>${e.w < 0 ? 'A draw' : e.w === m.s ? 'You win' : 'You lose'}</h2><p>${why}</p>${cups(0, who[0]) + cups(1, who[1])}${r && r.got.length ? betBox('You won', r.got, '') : ''}${r && r.lost.length ? betBox('You lost', r.lost, '') : ''}${r && r.how === 'draw' && m.w.length ? '<p>Your skins are back in your inventory.</p>' : ''}<div class="btns"><button class="big" data-bp="again">Play again</button><button data-bp="leave">Leave table</button></div>`; }
     const my = g.turn === m.s; return `<h2>${my ? 'Your throw' : m.b ? 'Bot to throw' : foe + ' to throw'}</h2>${cups(0, who[0]) + cups(1, who[1])}<p class="now">${M.missing > 2500 ? foe + ' lost connection. You win if they are not back within a minute.' : (g.s.reb ? my ? 'Last chance: throw until you miss. ' : 'Last chance for them. ' : my ? g.s.left + (g.s.left === 1 ? ' ball left. ' : ' balls left. ') : '') + '<span id="bpt"></span>'}</p>
-      <div class="btns"><button data-bp="low" aria-pressed="${low}">${low ? 'Bounce shot on' : 'Bounce shot'}</button><button class="big" data-bp="throw" ${my && !wait ? '' : 'disabled'}>Throw</button></div><p class="fine">${touch ? 'Drag up or down for power, sideways to aim, then tap Throw.' : 'Drag or use the arrow keys to aim. Space throws, B is a bounce shot.'} A bounce shot is harder and takes two cups.</p>
+      <div class="btns"><button data-bp="low" aria-pressed="${low}">${low ? 'Bounce shot on' : 'Bounce shot'}</button><button class="big" data-bp="throw" ${my && !wait ? '' : 'disabled'}>Throw</button></div><p class="fine">${touch ? 'Drag up or down for power, sideways to aim, then tap Throw.' : 'Drag or use the arrow keys to aim. Space throws, B is a bounce shot.'} Your hand drifts, so throw while the ring is green. Bounce shots take two cups.</p>
       ${m.w.length ? betBox('At stake', [...M.bet[0], ...M.bet[1]], '') : ''}<div class="btns"><button data-bp="quit">${said === 'quit' ? 'Really give up?' : m.b ? 'Leave table' : 'Give up'}</button></div>`;
   }
   function panel(force) {
