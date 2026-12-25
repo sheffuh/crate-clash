@@ -7,6 +7,7 @@ const Hub = window.Hub = (() => {
      +z points at its entrance (towards the middle of the hub), and 0,0 is its centre */
   const LAND = {
     casino: ['Casino', 0, -78, 52, 46, 0, '#d9a52a', 'Bet your skins'], poker: ['Poker room', 40, -84, 24, 30, 0, '#3f9a6a', 'Take a seat'], court: ['Basketball court', 77, -77, 46, 46, 0, '#e8742a', 'Up to 5 on 5'],
+    soccer: ['Street soccer', -87.5, 37.75, 21, 33, Math.PI / 2, '#3fc46a', 'Up to 5 on 5'],
     range: ['Practice range', 78, 0, 46, 52, -Math.PI / 2, '#57b04a', 'Try your guns on targets'], park: ['Ride park', 77, 77, 50, 50, Math.PI, '#36a7c9', 'Ramps and open ground'],
     garage: ['Garage', 0, 78, 52, 46, Math.PI, '#7d8fd0', 'Boards, bikes, cars and mounts'], lounge: ['Game lounge', -77, 77, 46, 46, Math.PI, '#c94f4f', 'Beer pong and chess'],
     duel: ['1v1 arena', -78, 0, 46, 52, Math.PI / 2, '#b04fd0', 'Settle it with a friend'], garden: ['Garden', -77, -77, 46, 46, 0, '#4fae7a', 'Pets and a place to relax'],
@@ -123,7 +124,7 @@ const Hub = window.Hub = (() => {
 
   /* ---------- the land itself ---------- */
   /* paths from the road to the plots that no straight road reaches: [x, z at the plot, x, z at the road, whose it is] */
-  const PATHS = [['garden', -72, -53, -35, -33.5], ['court', 72, -53, 35, -33.5], ['lounge', -72, 53, -35, 33.5], ['park', 72, 51, 35, 33.5], ['poker', 40, -68, 40, -27.5], ['play', -40, 68, -40, 27.5]].map(([id, x0, z0, x1, z1]) => { const l = Math.hypot(x1 - x0, z1 - z0); return { id, x0, z0, x1, z1, l, u: (x1 - x0) / l, v: (z1 - z0) / l, a: Math.atan2(x1 - x0, z1 - z0), w: 6 }; });
+  const PATHS = [['garden', -72, -53, -35, -33.5], ['court', 72, -53, 35, -33.5], ['lounge', -72, 53, -35, 33.5], ['park', 72, 51, 35, 33.5], ['poker', 40, -68, 40, -27.5], ['play', -40, 68, -40, 27.5], ['soccer', -70, 37.75, -39, 21]].map(([id, x0, z0, x1, z1]) => { const l = Math.hypot(x1 - x0, z1 - z0); return { id, x0, z0, x1, z1, l, u: (x1 - x0) / l, v: (z1 - z0) / l, a: Math.atan2(x1 - x0, z1 - z0), w: 6 }; });
   const pathGap = (x, z) => Math.min(...PATHS.map(p => { const t = clamp((x - p.x0) * p.u + (z - p.z0) * p.v, 0, p.l); return Math.hypot(x - p.x0 - p.u * t, z - p.z0 - p.v * t) - p.w / 2; }));
   const onPlot = (x, z, pad) => Object.values(plots).some(p => p.w > 10 && inPlot(p, x, z, pad)), avenue = (x, z, pad) => Math.min(Math.abs(x), Math.abs(z)) < 4.6 + pad;
   /* open grass inside the wall, at least pad from anything */
@@ -141,7 +142,7 @@ const Hub = window.Hub = (() => {
   /* flower beds between the stands and the road */
   const BEDS = [...Array(12)].map((_, i) => { const a = (Math.floor(i / 3) * 90 + [15, 33.5, 56.5][i % 3]) * Math.PI / 180; return [Math.sin(a) * 31.4, Math.cos(a) * 31.4, a]; });
   /* signposts where the plaza meets the road: each arm points at a section */
-  const POSTS = [['garden', 'casino', 'poker', 'court'], ['court', 'range', 'park'], ['play', 'garage', 'park', 'lounge'], ['lounge', 'duel', 'garden']].map((l, i) => { const a = [Math.PI, Math.PI / 2, 0, -Math.PI / 2][i], x = Math.sin(a) * 33 + Math.cos(a) * 6, z = Math.cos(a) * 33 - Math.sin(a) * 6; return { x, z, arms: l.map((id, k) => { const p = plots[id], g = p.at(0, p.d / 2), d = Math.atan2(-(g[1] - z), g[0] - x); return { id, y: 4.1 - k * .62, a: d, x: x + Math.cos(d) * 1.45, z: z - Math.sin(d) * 1.45 }; }) }; });
+  const POSTS = [['garden', 'casino', 'poker', 'court'], ['court', 'range', 'park'], ['play', 'garage', 'park', 'lounge'], ['lounge', 'soccer', 'duel', 'garden']].map((l, i) => { const a = [Math.PI, Math.PI / 2, 0, -Math.PI / 2][i], x = Math.sin(a) * 33 + Math.cos(a) * 6, z = Math.cos(a) * 33 - Math.sin(a) * 6; return { x, z, arms: l.map((id, k) => { const p = plots[id], g = p.at(0, p.d / 2), d = Math.atan2(-(g[1] - z), g[0] - x); return { id, y: 4.1 - k * .62, a: d, x: x + Math.cos(d) * 1.45, z: z - Math.sin(d) * 1.45 }; }) }; });
   /* the wall round the middle, in two pieces a side */
   const WALLS = GATES.flatMap(([x, z, u, v]) => { const c = u ? z : x, e = INNER + 1, g = GATE_W / 2; return [[-e, c - g], [c + g, e]].map(([a, b]) => u ? [x + u * .5, (a + b) / 2, 1, b - a] : [(a + b) / 2, z + v * .5, b - a, 1]); });
   for (const [x, z, w, d] of WALLS) solids.push({ x, z, s: 0, c: 1, w: w / 2, d: d / 2, r: Math.hypot(w, d) / 2, y0: 0, y1: 3.3, off: false });
