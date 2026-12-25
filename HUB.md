@@ -16,9 +16,9 @@ Code at the top of your file runs when the page loads. `Hub.me`, `Hub.view` and 
 | `range` | east | 46 x 52 | practice range |
 | `park` | south east | 50 x 50 | ramps, open ground to ride on |
 | `garage` | south | 52 x 46 | boards, cars, bikes, mounts, dragons |
-| `lounge` | south west | 46 x 46 | cup pong and chess |
+| `lounge` | south west | 46 x 46 | beer pong at x below 2, chess at x above 2 |
 | `duel` | west | 46 x 52 | 1v1 |
-| `garden` | north west | 46 x 46 | pets, vapes, bongs |
+| `garden` | north west | 46 x 46 | pets at x below 0, vapes and bongs at x above 0 |
 | `stage` | middle | 24 x 24 | live case openings |
 | `trivia`, `shop` | booths on the plaza | 7 x 5 | daily trivia, case shop |
 
@@ -63,6 +63,11 @@ Hub.release(m);
 
 `Hub.ground(x, z, y)`, `Hub.collide({ x, y, z }, radius, height)` and `Hub.sight(from, to)` do floors, walls and lines of sight for
 vehicles, balls and bullets. `Hub.sheet(title, html, click)` opens a panel. `Hub.onLeave(f)` runs when the player leaves the hub.
+
+`Hub.button({ id, label, key: 'KeyG', press, show })` adds a button beside "My skins" for while people walk around. Taken keys:
+WASD and arrows, Shift, Space, E, F, M, Z, X. `Hub.mode` is set while the player is seated, riding or playing something.
+
+To animate a whole body yourself, return `{ hide: true }` from `pose` and draw your own in `draw` (see `Hub.wear` below).
 
 ## Sharing with the others
 

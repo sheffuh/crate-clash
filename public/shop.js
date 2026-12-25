@@ -7,7 +7,7 @@ const Shop = (() => {
   /* ---------- odds and prices ---------- */
   /* chance of each rarity in a shop case. Every rarity above Mil-spec is rarer than in any match */
   const HARD = [.745, .18, .056, .015, .004];
-  const RATE = 10, BACK = .7, WELCOME = 300; /* coins for one dollar of skin, share of a case's price its skins sell for on average, coins to start with */
+  const RATE = 10, BACK = .7, WELCOME = 400; /* coins for one dollar of skin, share of a case's price its skins sell for on average, coins to start with */
   /* roll() decides the rarity from its first numbers, so hand it ones that land on k; skin, wear and value stay its own business */
   function pull(c, k, r) { let n = 0, q = 0; for (let i = 0; i < k; i++) q += ODDS[i] || 0; q += (ODDS[k] || 0) / 2; return roll(() => (n++, n === 1 ? 0 : n === 2 && k !== KNIFE ? q : r()), c, k === KNIFE ? 1 : 0); }
   function open1(c, r = Math.random) { let q = r(), k = 0; while (k < 4 && q >= HARD[k]) q -= HARD[k++]; if (typeof c === 'string') return Items.roll(Items.caseOf(c), k, r); const d = pull(c, k, r), s = SKINS[d.s]; return { ...d, key: s[0] + '/' + s[1] }; }

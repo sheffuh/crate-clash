@@ -356,7 +356,7 @@ function lobbyHTML() {
   ${window.Friends ? Friends.lobby() : ''}
   <ul class="seats${g.P.length > 6 ? ' many' : ''}">${g.P.map(p => `<li>${face(p)}<b>${esc(p.n)}</b>${p.id === G.id ? '<em>you</em>' : isBot(p) ? '<em>bot</em>' : ''}</li>`).join('')}</ul>
   <div class="row2"><div><span class="lb">Rounds</span>${opts('R', [[3, '3'], [5, '5'], [7, '7'], [10, '10']], c.R, d)}</div><div><span class="lb">Bot skill</span>${opts('sk', [[0, 'Easy'], [1, 'Fair'], [2, 'Hard']], c.sk, d)}</div></div>
-  <span class="lb">Crates</span>${opts('stk', [[0, 'Rising'], [1, 'Mixed'], ...CRATES.map((q, i) => [i + 2, q[0]])], c.stk, d)}<p class="fine">Knives are worth about $215, enough to bring anyone back into the match. They get likelier every round.</p>
+  <span class="lb">Crates</span>${opts('stk', [[0, 'Rising'], [1, 'Mixed'], ...CRATES.map((q, i) => [i + 2, q[0]])], c.stk, d)}<p class="fine">Knives are worth about $165, enough to bring anyone back into the match. They get likelier every round.</p>
   <span class="lb">Fill with bots to</span>${opts('fill', [[0, 'None'], [2, '2'], [4, '4'], [6, '6'], [8, '8'], [10, '10']], c.fill, d)}
   <details ${poolOpen ? 'open' : ''} id="pool"><summary>Minigames (${GAMES.filter((_, i) => c.pool >> i & 1).length} of ${GAMES.length})</summary><div class="pool">${GAMES.map((m, i) => `<button data-pool="${i}" aria-pressed="${!!(c.pool >> i & 1)}" ${d ? 'disabled' : ''}>${m.name}<small>${m.kind}</small></button>`).join('')}</div></details>
   <div class="acts">${G.host ? `<button class="big" data-do="start" ${g.P.length < 2 ? 'disabled' : ''}>Start match</button>` : '<p class="lead">Waiting for the host to start.</p>'}<button class="big alt" data-do="leave">Leave</button></div><p id="msg" role="status">${esc(msg)}</p>`;
