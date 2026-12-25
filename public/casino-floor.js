@@ -19,7 +19,7 @@ const Floor = (() => {
       const z = { crash: 2.6, roulette: 2.2, wheel: 2, blackjack: 2.1 }; for (const [id, name] of GAMES4) q[id].thing({ id, x: 0, z: z[id], r: 3.4, label: 'Play ' + name.toLowerCase(), use: () => Casino.show(id) });
     },
     still(p) {
-      const D = p.draw; D('box', 0, .02, 0, 52, .04, 46, '#471a22'); D('box', 0, .05, 6, 5, .03, 33, '#7a2630'); for (const s of [-1, 1]) D('box', s * 2.6, .06, 6, .14, .03, 33, GOLD, .3);
+      const D = p.draw; D('box', 0, .05, 6, 5, .03, 33, '#7a2630'); for (const s of [-1, 1]) D('box', s * 2.6, .06, 6, .14, .03, 33, GOLD, .3);
       D('box', 0, 3.5, -22.6, 52, 7, .8, '#5a3340', .3); D('box', 0, 6.7, -22.1, 52, .16, .2, GOLD, .6); D('box', 0, .3, -22.1, 52, .6, .2, '#171216');
       for (const s of [-1, 1]) { D('box', s * 25.6, 3.5, 0, .8, 7, 46, '#5a3340', .3); D('box', s * 25.1, 6.7, 0, .2, .16, 46, GOLD, .6); D('box', s * 15.5, .55, 22.6, 20.2, 1.1, .8, '#2a2026'); D('box', s * 15.5, 1.14, 22.6, 20.2, .08, .9, GOLD, .4); D('box', s * 5.6, 3, 22.6, 1.2, 6, 1.2, '#3a2a30'); for (const z of [-14, 8]) D('box', s * 25.05, 3.6, z, .12, 2.4, .5, '#ffd88a', 1); }
       D('box', 0, 6.4, 22.6, 12.6, 1.4, 1, '#2a2026'); D('box', 0, 7.2, 22.6, 12.8, .14, 1.2, GOLD, .7); D('box', 0, 5.65, 22.6, 12.8, .1, 1.2, GOLD, .7);

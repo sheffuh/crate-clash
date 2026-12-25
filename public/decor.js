@@ -66,9 +66,9 @@ void main(){ vec4 t=texture(tx,uv); if(t.a<.3) discard; vec3 c=t.rgb/t.a, li=vec
     Decor0.paint = () => { if (!gl || !Gfx.ok || !Armory.ready) return; if (made < order.length) { for (let k = 0; k < 3 && made < order.length; k++) small(made++); if (made === order.length) finish(sheets[0]); } else if (!sheets[1].ready && !busy) { busy = true; adverts(++turn); } };
     async function adverts(me) {
       const nap = ms => new Promise(f => setTimeout(f, ms)), s = sheets[1]; try { if (document.fonts) await Promise.race([Promise.all([document.fonts.load('700 40px "Barlow Condensed"'), document.fonts.load('italic 700 40px "Barlow Condensed"')]), nap(2500)]); } catch (e) { }
-      for (const id of Adverts.WIDE) {
-        await nap(Gfx.quality === 'high' ? 24 : 70); if (me !== turn || !Gfx.ok || gl.isContextLost()) return; const im = Adverts.photo(id);
-        for (const kind of ['wide', 'tall']) { const p = PICS[kind + ':' + id]; if (!p) continue; const x = Math.round(p.r[0] * s.w) - 1, y = Math.round(p.r[1] * s.h) - 1, w = Math.round(p.r[2] * s.w) + 2, h = Math.round(p.r[3] * s.h) + 2, tall = kind === 'tall', c = canvas(w, h); c.save(); c.scale(w / (tall ? 70 : 260), h / 100); try { Adverts.paint(c, id, tall, im, ART[id] ? icon(id, 96) : null); } catch (e) { console.error(e); } c.restore(); send(s.tex, Math.max(0, x), Math.max(0, y)); }
+      let took = 20; for (const id of Adverts.WIDE) { /* resting four times as long as the last one took, so a slow phone stays playable */
+        await nap(Math.max(24, took * 4)); if (me !== turn || !Gfx.ok || gl.isContextLost()) return; const t0 = performance.now(), im = Adverts.photo(id);
+        for (const kind of ['wide', 'tall']) { const p = PICS[kind + ':' + id]; if (!p) continue; const x = Math.round(p.r[0] * s.w) - 1, y = Math.round(p.r[1] * s.h) - 1, w = Math.round(p.r[2] * s.w) + 2, h = Math.round(p.r[3] * s.h) + 2, tall = kind === 'tall', c = canvas(w, h); c.save(); c.scale(w / (tall ? 70 : 260), h / 100); try { Adverts.paint(c, id, tall, im, ART[id] ? icon(id, 96) : null); } catch (e) { console.error(e); } c.restore(); send(s.tex, Math.max(0, x), Math.max(0, y)); } took = performance.now() - t0;
       }
       finish(s); busy = false;
     }

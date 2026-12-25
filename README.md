@@ -210,7 +210,7 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `public/hub.js`, `public/showroom.js` | The hub's map, and walking around in it |
 | `public/props.js`, `public/scenery.js` | Trees, flowers, streetlights, cars and signs; the hub's sky, birds and balloons |
 | `public/buildings.js` | The buildings: walls, roofs, doorways, lamps and what makes each inside its own |
-| `public/decor.js` | Walls, hedges, billboards and the pictures on the signs. `node test/decor.js` checks that nothing blocks the way |
+| `public/decor.js` | Walls, hedges, billboards and the pictures on the signs. `node test/decor.js` checks that nothing blocks the way, and `node test/floors.js` that no floor in the hub flickers |
 | `public/displays.js` | The glass cases and towers with real skins in them, and which of them are near enough to draw in 3D |
 | `public/adverts.js` | The adverts: one line for each place, with its slogan, colours and picture |
 | `public/casino.js`, `poker.js`, `race.js`, `brooklyn.js`, `play.js`, `hoops.js`, `soccer.js`, `pong.js`, `chess.js`, `arena.js` | The places in the hub |

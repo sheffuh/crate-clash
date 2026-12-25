@@ -137,6 +137,7 @@ Everyone on the website shares one public hub (`Show.open` is true there), so th
 - `Hub.hour = 0..1` holds the time of day still (0 noon, .5 sunset, .72 midnight), and `null` lets it run. `Hub.quiet = true` takes the traffic off the avenue; tests use both.
 - `Decor` (decor.js) builds walls and decorations: `wall`, `half` (a half wall with plants), `hedge`, `column`, `bench`, `planter`, `cabinet`, and `frame(F, picture, x, y, z, width)` for something on the +z side of a wall. The picture is `'wide'` or `'tall'` for an advert that is chosen by itself, `'wide:casino'` for a certain one, or a number for a real skin in a glass case (`displays.js`). Each leaves itself out when it would touch a wall, a road or a thing people use; `Decor.skipped` lists those. All small pictures cost one draw together, and all adverts one more. `column` is a glass tower with two skins. Its place is after all sections, so it sees what they built.
 - After adding anything solid, run `node test/decor.js`. It walks and drives to every section.
+- The floor of every plot is drawn in `public/hub.js`, with its top at .04. Give it the colour you want there, and keep carpets and markings above that height. Two floors at one height flicker: `node test/floors.js` finds them.
 - Keep new solids out of `Hub.PATHS` and the gate roads. `Hub.lawn(x, z, pad)` is true on open grass.
 
 ## Adverts
