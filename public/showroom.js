@@ -29,15 +29,16 @@ const Show = window.Show = (() => {
 
   /* ---------- coming and going ---------- */
   const keep = c => { try { c ? sessionStorage.ccShow = c : delete sessionStorage.ccShow; } catch { } };
-  function begin() {
-    if (G.g || G.room || G.joining) leave(); G.pend = ''; on = true; readBag(); held = shown()[0] || null; flex = 0; open = false; down = 0; slot = -1; sent = sig = ''; people.clear(); drop0();
+  function begin(stay) {
+    if (!stay && (G.g || G.room || G.joining)) leave(); G.pend = ''; on = true; readBag(); held = shown()[0] || null; flex = 0; open = false; down = 0; slot = -1; sent = sig = ''; people.clear(); drop0();
     me = { n: myName(), c: Me.c, h: Me.h, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ang: 0, on: true, dk: shown(), hd: held, fx: 0, s: 0 }; Gfx.cam.dim = 1;
   }
   const drop0 = () => { for (const k in keys) keys[k] = 0; ptr.clear(); joy = null; jx = jz = jump = 0; };
   /* start at your own stand, looking at it */
   function sit(k) { slot = me.s = k; const b = STANDS[k];[me.x, me.z] = at(b, 2.4, 5); me.ang = yaw = Math.atan2(b.x - me.x, b.z - me.z); me.y = me.vy = 0; pitch = .3; }
-  async function go(c) {
-    const fresh = !c; begin(); sit(0); draw(true); if (netState !== 'on') return toast('Not connected, so only you are here');
+  /* keep: hold on to the match room while walking around, see friends.js */
+  async function go(c, keep) {
+    const fresh = !c; begin(keep); sit(0); draw(true); if (netState !== 'on') return toast('Not connected, so only you are here');
     if (!c) { c = ''; while (c.length < 4) c += 'BCDFGHJKLMNPQRSTVWXZ'[Math.random() * 20 | 0]; }
     const tk = joining = {}; try { const r = await Lobby.join('clash-' + c.toLowerCase()); if (joining !== tk) { r.leave().catch(() => { }); return; } joining = 0; attach(r, c, !fresh); } catch { if (joining === tk) { joining = 0; keep(''); toast('Could not open the lobby to friends. Only you are here.'); draw(true); } }
   }
@@ -179,7 +180,7 @@ const Show = window.Show = (() => {
   /* reloaded in a lobby: go back in once the rooms are ready */
   let back = ''; try { back = sessionStorage.ccShow || ''; } catch { }
   if (/^[A-Z]{4}$/.test(back)) { const t = setInterval(() => { if (netState === 'wait') return; clearInterval(t); if (netState === 'on' && !G.g && !G.joining && !on) go(back); }, 100); setTimeout(() => clearInterval(t), 8000); }
-  return { adopt, go, paint, ui: draw, leave: out, get on() { return on; }, get state() { return { code, slot, me, people, bag }; } };
+  return { adopt, go, paint, ui: draw, leave: out, get on() { return on; }, get state() { return { code, slot, me, people, bag, room }; } };
 })();
 
 /* while the lobby is open it draws and handles the screen in place of the menus */
