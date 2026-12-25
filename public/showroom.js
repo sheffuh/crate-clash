@@ -189,6 +189,8 @@ const Show = window.Show = (() => {
   /* a button that is replaced while a finger is on it would lose the press, so new contents wait until it is let go */
   let pressed = 0, owed = false; root.addEventListener('pointerdown', e => { if (e.target.closest('button:not([data-hold])')) pressed = performance.now(); }, true);
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { if (!pressed) return; pressed = 0; if (owed) setTimeout(() => { if (owed) draw(true); }); }, true);
+  /* after a press with a mouse or finger the keys belong to the game again: Space jumps and doesn't press the button once more */
+  root.addEventListener('click', e => { if (e.detail) setTimeout(() => { const b = document.activeElement; if (b && b.tagName === 'BUTTON' && root.contains(b)) b.blur(); }); });
   function draw(force) {
     if (!on) return; if (pressed && performance.now() - pressed < 1500) { owed = owed || !!force; return; } pressed = 0; owed = false; const off = !!room && !room.connected(); down = off ? down || performance.now() : 0; $('wait').hidden = !(down && performance.now() - down > 1500); if (!$('wait').hidden) $('wait').textContent = 'Connection lost. Reconnecting...';
     const s = [code, people.size, info() && info().n, open, flex, touch, !!joining, me.hd && me.hd.id, Hub._.live.thing && Hub.text(Hub._.live.thing.label), Hub.mode && Hub.mode.hud && Hub.mode.hud(), Hub._.buttons.map(b => (!b.show || b.show()) && Hub.text(b.label))].join(); if (!force && s === sig) return; sig = s; $('panel').hidden = $('hud').hidden = $('quit').hidden = true; document.body.dataset.ph = 'show'; root.hidden = false;
