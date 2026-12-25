@@ -207,10 +207,11 @@ void main(){ float k=smoothstep(-.7,1.,u.y); vec3 c=mix(bot,top,k); vec2 q=vec2(
     gl.uniform3fv(u.top, top); gl.uniform3fv(u.bot, bot); gl.uniform1f(u.t, t); gl.uniform1f(u.asp, W / H); gl.uniform1f(u.rays, cam.rays); gl.uniform1f(u.dim, cam.dim);
     gl.bindVertexArray(meshes.box.vao); gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.useProgram(progGlow.p); gl.uniformMatrix4fv(progGlow.u.VP, false, vp); gl.uniform3fv(progGlow.u.eye, cam.eye); pass('gc', 'g');
+    for (const l of layers) if (l.after) l.after({ vp, eye: cam.eye, dim: cam.dim }); /* see-through things, such as smoke */
     gl.depthMask(true); gl.disable(gl.BLEND);
     for (const k in meshes) meshes[k].c = meshes[k].gc = meshes[k].fc = 0; for (const l of layers) l.clear();
   }
-  return { layer: l => layers.push(l), mesh, loft, get ok() { return ok; }, init, resize, draw, glow, bake, batch, get far() { return far; }, set far(v) { far = v; }, flush, setCam, project, cam, get w() { return W; }, get h() { return H; } };
+  return { layer(l) { layers.push(l); if (ok) l.setup(gl, prog); }, mesh, loft, get ok() { return ok; }, init, resize, draw, glow, bake, batch, get far() { return far; }, set far(v) { far = v; }, flush, setCam, project, cam, get w() { return W; }, get h() { return H; } };
 })();
 const T = Mat.trs;
 
@@ -218,7 +219,7 @@ const T = Mat.trs;
 const COLORS = [['Coral', '#ff5a4e'], ['Lemon', '#ffc91f'], ['Sky', '#2f8fff'], ['Violet', '#9a4dff'], ['Orange', '#ff8a1f'], ['Bubblegum', '#ff6fb5'], ['Teal', '#0fa3a3'], ['Snow', '#f3ece0'], ['Lime', '#7ddc3c'], ['Cocoa', '#a5673a']];
 const HATS = ['None', 'Crown', 'Party', 'Cap', 'Antenna', 'Horns', 'Phones'];
 const shade = (h, k) => { const c = hexRGB(h); return k < 0 ? c.map(v => v * (1 + k)) : c.map(v => v + (1 - v) * k); };
-/* A crate-headed racer. st: run 0..1, air, sad, cheer */
+/* A crate-headed racer. st: run 0..1, air, sad, cheer, hand 0..1 (the arm on +x up to the mouth) */
 function drawChar(x, y, z, ang, ci, hat, tm, st = {}, sc = 1) {
   const col = COLORS[ci % COLORS.length][1], dk = shade(col, -.32), lt = shade(col, .35), D = Gfx.draw;
   const run = st.run || 0, ph = tm * 13, bob = st.air ? 0 : Math.abs(Math.sin(ph)) * .1 * run + Math.sin(tm * 2.4 + ci) * .018;
@@ -228,7 +229,9 @@ function drawChar(x, y, z, ang, ci, hat, tm, st = {}, sc = 1) {
   P('rbox', -.17, .15, Math.sin(ph) * .2 * run, .24, .32, .3, 0, 0, 0, '#3a2145'); P('rbox', .17, .15, -Math.sin(ph) * .2 * run, .24, .32, .3, 0, 0, 0, '#3a2145');
   P('rbox', 0, .46 + bob, 0, .62, .46, .46, 0, 0, 0, dk);
   const up = st.cheer || st.air ? 2.5 : 0;
-  P('rbox', -.4, .5 + bob + (up ? .16 : 0), 0, .17, .42, .2, 0, sw, -.35 - up * .9, lt); P('rbox', .4, .5 + bob + (up ? .16 : 0), 0, .17, .42, .2, 0, -sw, .35 + up * .9, lt);
+  P('rbox', -.4, .5 + bob + (up ? .16 : 0), 0, .17, .42, .2, 0, sw, -.35 - up * .9, lt);
+  if (st.hand) { const q = -st.hand * 1.95; P('rbox', .4 - st.hand * .06, .66 + bob - .17 * Math.cos(q), -.17 * Math.sin(q), .17, .42, .2, 0, q, .35 - st.hand * .75, lt); }
+  else P('rbox', .4, .5 + bob + (up ? .16 : 0), 0, .17, .42, .2, 0, -sw, .35 + up * .9, lt);
   const hy = 1.08 + bob * 1.6 - (st.sad ? .1 : 0), hx = st.sad ? .3 : -.04;
   const Hd = Mat.mul(B, T(0, hy, 0, 1, 1, 1, 0, hx, 0)), Q = (m, a, b, c, d, e, f, ry, rx, rz, co, em) => D(m, Mat.mul(Hd, T(a, b, c, d, e, f, ry, rx, rz)), co, em);
   Q('rbox', 0, 0, 0, 1.02, .84, .88, 0, 0, 0, col);

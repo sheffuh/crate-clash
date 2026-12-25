@@ -103,7 +103,7 @@ const Hub = window.Hub = (() => {
   function sheet(title, html, click, closed) { const o = live.sheet; live.sheet = title === null ? null : { title, html, click, closed }; if (o && o.closed) o.closed(); if (who) who.redraw(); }
   /* draws something with every person who shares that key: draw(a, value, tm), and pose(a, value) may return { hide, lift, run, air, tilt, roll }. step(a, value, dt) runs every frame, seen or not */
   function wear(key, o) { wears[key] = o; }
-  const worn = (a, f) => { const sh = a === who.me ? mine : a.sh; if (!sh) return; for (const k in wears) if (k in sh && wears[k][f]) try { const r = wears[k][f](a, sh[k], calm.matches ? 1 : performance.now() / 1000); if (f === 'pose' && r) return r; } catch (e) { console.error(e); } };
+  const worn = (a, f) => { const sh = a === who.me ? mine : a.sh; let all; if (!sh) return; for (const k in wears) if (k in sh && wears[k][f]) try { const r = wears[k][f](a, sh[k], calm.matches ? 1 : performance.now() / 1000); if (f === 'pose' && r) all = { ...r, ...all }; } catch (e) { console.error(e); } return all; };
   /* items that are not guns: draw(item row from SKINS, x, y, z, size, turn, glow) */
   function model(type, f) { models[type] = f; }
   function item(row, x, y, z, s, ry, em) { models[row[0]] ? models[row[0]](row, x, y, z, s, ry, em) : drawGun3D(row[0], row[2], row[3], x, y, z, s, ry, 0, em); }

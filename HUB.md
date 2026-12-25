@@ -99,5 +99,6 @@ Clocks differ between players, so send "started, 3 seconds long", not a time of 
 ## Rides, items and the button bar
 
 - `public/items.js` explains how to add cases with things that are not weapon skins, `public/riding.js` how to make something that can be ridden or flown
+- `public/smoke-hub.js` is the vapes, the bongs and their lounge. A `pose` with `hand` from 0 to 1 raises the arm on the +x side to the mouth. When several parts pose the same person, their poses are combined and `hide` wins
 - `Hub.action({ id, label, key: 'KeyR', show(), use() })` adds a button that is always there while walking. R is taken by rides
 - `Hub.wear('ride', ...)` in `garage.js` draws whatever people ride. A person on a ride has `a.rd`, its key
