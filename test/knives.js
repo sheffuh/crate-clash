@@ -5,9 +5,9 @@ const { open, page } = require('./run.js'), dir = process.env.SHOTS; let bad = 0
   const o = await p.evaluate(() => {
     const K = KNIFE_CASE, N = 200000, r = rng(4242), seen = new Set(), ruby = [1e9, 0]; let knife = 0, red = 0, other = 0, sum = 0;
     for (let i = 0; i < N; i++) { const d = Shop.open1(K.id, r), s = SKINS[d.s]; seen.add(d.key); sum += Shop.worth(d.v); if (isRuby(s)) { red++; ruby[0] = Math.min(ruby[0], d.v); ruby[1] = Math.max(ruby[1], d.v); } if (d.k === KNIFE) knife++; else if (s[1] !== 'Gravel') other++; }
-    const low = Math.min(...SKINS.flatMap(s => [...s[7]].map(c => s[6] === KNIFE ? 1e9 : BASE[s[6]][0] * CRATES[c][1]))), g = SKINS[K.cheap];
+    const low = Math.min(...SKINS.flatMap(s => cratesOf(s).map(c => s[6] === KNIFE ? 1e9 : BASE[s[6]][0] * CRATES[c][1]))), g = SKINS[K.cheap];
     return { knife: knife / N, red: red / N, other, kinds: seen.size, back: sum / N / Shop.price[K.id], price: Shop.price[K.id], dear: Math.max(...CRATES.map((_, i) => Shop.price[i]), ...Items.cases.map(c => Shop.price[c.id])), ruby, top: BASE[KNIFE][1] * Math.max(...KNIFE_WEAR), cheapest: BASE[g[6]][0] * CRATES[0][1] === low && g[7].includes('0'),
-      types: new Set(K.rubies.map(i => SKINS[i][0])).size, blades: new Set(SKINS.filter(s => s[6] === KNIFE).map(s => s[0])).size, inMatch: POOLS.flat(2).some(i => isRuby(SKINS[i])), keys: new Set(SKINS.map(s => s[0] + '/' + s[1])).size === SKINS.length, looks: new Set(SKINS.map(s => s[2] + s[3])).size === SKINS.length,
+      types: new Set(K.rubies.map(i => SKINS[i][0])).size, blades: new Set(SKINS.filter(s => s[6] === KNIFE && !isGlove(s)).map(s => s[0])).size, inMatch: POOLS.flat(2).some(i => isRuby(SKINS[i])), keys: new Set(SKINS.map(s => s[0] + '/' + s[1])).size === SKINS.length, looks: new Set(SKINS.map(s => s[2] + s[3])).size === SKINS.length,
       paid: [280, 300, 5000].some(v => isRuby(SKINS[Stakes.skinWorth(v).s])) };
   });
   console.log(JSON.stringify(o)); ok(Math.abs(o.knife - .05) < .002 && Math.abs(o.red - .005) < .0007, `one opening in twenty is a knife (${(o.knife * 100).toFixed(2)}%), one in two hundred a ruby (${(o.red * 100).toFixed(2)}%)`); ok(!o.other && o.cheapest, 'everything else is Gravel, the cheapest skin'); ok(o.kinds === 21, 'all 20 knives can come out');

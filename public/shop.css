@@ -31,3 +31,5 @@
 .won.lots{max-width:1040px}#shop .lots ul{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:18px 0}.lots li{display:grid;gap:5px;align-content:start}.lots .gun{width:100%;margin:0 0 4px!important;border-bottom-width:5px!important}.lots li button{margin-top:4px}.lots em{font-style:normal;color:var(--soft);padding:10px 0}
 @media(max-width:640px){#shop .lots ul{grid-template-columns:1fr 1fr}}
 .fast{width:100%;min-height:42px;margin:0 0 10px;color:var(--soft)}.fast[aria-pressed=true]{color:var(--text);border-color:var(--go)}
+/* a weapon case with gloves in place of knives */
+.cases b small{display:block;margin-top:5px;font:600 13px/1 var(--body);color:#ffcf40}

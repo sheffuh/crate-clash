@@ -9,6 +9,7 @@
        items: [['cat', 'Tabby', 0, { any: 'data' }], ...] });                               type, name, rarity 0 to 4, your own data
    Never rename an item once it has shipped: saved ones are found by type and name. Then:
      Items.of(key)             { key, type, name, k, v, group, case, ...your data }, or null for a weapon skin
+     Items.part(key)           the same, and also { ..., group: 'gloves', g } for a pair of gloves, which is a weapon case skin that is worn
      Items.look(saved)         { name, img, rare, colour, wear } for a skin or an item, for any screen that lists both
      Items.active(group)       the saved item in use, or null     Items.use(group, id | null)     Items.on(fn) runs after every change
      Items.paint(key, matrix, tm, st)   draws it with its feet or wheels at the matrix's origin, facing +z */
@@ -22,6 +23,9 @@ const Items = (() => {
     c.items.forEach(([t, name, k, data]) => { const d = { ...data, key: t + '/' + name, type: t, name, k, group: types[t].group, case: c.id }; const n = c.pool[k].length; d.v = Math.round(WORTH[k] * c.mul * (1 + .12 * n)); if (defs.has(d.key)) throw Error('two items are called ' + d.key); defs.set(d.key, d); c.pool[k].push(d.key); });
   }
   const of = key => defs.get(key) || null, caseOf = id => cases.find(c => c.id === id) || null;
+  /* like of(), but also for gloves, which are weapon case skins that are worn: { key, type, name, k, group: 'gloves', g: their place in Body.GLOVES } */
+  const gloves = new Map(SKINS.filter(isGlove).map(s => [s[0] + '/' + s[1], { key: s[0] + '/' + s[1], type: s[0], name: s[1], k: s[6], group: 'gloves', g: Body.GLOVES.findIndex(q => q && q.type === s[0] && q.name === s[1]) }]));
+  const part = key => of(key) || gloves.get(key) || null;
   /* an opened item, from the shop's odds. A rarity the case does not have passes its chance to the one below */
   function roll(c, k, r = Math.random) { while (k > 0 && !c.pool[k].length) k--; const p = c.pool[k], d = defs.get(p[r() * p.length | 0]); return { s: -1, key: d.key, k: d.k, w: null, v: d.v }; }
 
@@ -48,14 +52,14 @@ const Items = (() => {
   }
   function look(q) {
     const d = of(q.key); if (d) return { name: d.name, img: icon(d.key), rare: RARE[d.k], colour: RAR[d.k][1], wear: '' };
-    const s = SKINS.findIndex(x => x[0] + '/' + x[1] === q.key), r = RAR[q.k] || RAR[0], w = WEAR[q.w]; return { name: q.key.slice(q.key.indexOf('/') + 1), img: s < 0 ? '' : iconURL(s), rare: s >= 0 && isRuby(SKINS[s]) ? 'Ruby knife' : r[0], colour: r[1], wear: w ? w[0] : '' };
+    const s = SKINS.findIndex(x => x[0] + '/' + x[1] === q.key), r = RAR[q.k] || RAR[0], w = WEAR[q.w]; return { name: q.key.slice(q.key.indexOf('/') + 1), img: s < 0 ? '' : iconURL(s), rare: s < 0 ? r[0] : rareOf(SKINS[s]), colour: r[1], wear: w ? w[0] : '' };
   }
 
   /* ---------- what is in use, kept in this browser as { group: saved id } ---------- */
   let mem = null; const load = () => { if (mem) return mem; try { mem = JSON.parse(localStorage.ccUse || '{}'); } catch { } return mem = mem && typeof mem === 'object' && !Array.isArray(mem) ? mem : {}; };
-  function active(g) { const id = load()[g]; if (!id) return null; const it = Inventory.all().find(q => q.id === id), d = it && of(it.key); return d && d.group === g ? it : null; }
+  function active(g) { const id = load()[g]; if (!id) return null; const it = Inventory.all().find(q => q.id === id), d = it && part(it.key); return d && d.group === g ? it : null; }
   function use(g, id) { mem = { ...load(), [g]: id || undefined }; try { localStorage.ccUse = JSON.stringify(mem); } catch { } for (const f of [...fns]) f(g); }
   addEventListener('storage', e => { if (e.key === 'ccUse') { mem = null; for (const f of [...fns]) f(''); } });
-  const mine = g => Inventory.all().filter(q => { const d = of(q.key); return d && (!g || d.group === g); });
-  return { RARE, groups, cases, types, photo, group, type, addCase, caseOf, of, roll, paint, plain, icon, caseIcon, look, active, use, mine, on: f => { fns.add(f); return () => fns.delete(f); } };
+  const mine = g => Inventory.all().filter(q => g ? (part(q.key) || {}).group === g : of(q.key));
+  return { RARE, groups, cases, types, photo, group, type, addCase, caseOf, of, part, roll, paint, plain, icon, caseIcon, look, active, use, mine, on: f => { fns.add(f); return () => fns.delete(f); } };
 })();

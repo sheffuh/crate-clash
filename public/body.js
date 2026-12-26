@@ -1,8 +1,8 @@
 /* Crate Clash characters: a crate for a head on a body with arms and legs, and what they wear. Load after gfx.js.
    drawChar(x, y, z, ang, colour, look, tm, st, size) draws one, standing on x, y, z. A body posed elsewhere (emotes.js) hands Body.draw a rig.
    A look is one whole number, so it travels wherever the hat used to: the hat in the lowest 3 bits, then 6 bits each for hair,
-   outfit, extra, glasses, cape, sneakers and backpack (45 bits, so past the first four use division, not >>). Each is a place in the
-   lists below, 0 for none. Only ever add to the end of HAIR, FITS, EXTRAS, EYES, CAPES, KICKS and BAGS.
+   outfit, extra, glasses, cape, sneakers, backpack and gloves (51 bits, so past the first four use division, not >>). Each is a place in the
+   lists below, 0 for none. Only ever add to the end of HAIR, FITS, EXTRAS, EYES, CAPES, KICKS, BAGS and GLOVES.
    Someone who chose a skin, head or pattern has a look of two numbers as text, "worn.body": after the dot 6 bits each for skin, head shape,
    pattern and the pattern's colour, places in SKINTONES, HEADS, PRINTS and PAINTS, which also only ever grow at the end. Without it, the skin is
    the player's colour, which keeps showing in plain clothes, name tags and stands. Read a look with Body.read, change it with Body.wear and Body.shape.
@@ -399,18 +399,20 @@ const Body = (() => {
     if (L.print) D(print(L.head, L.print), H, PAINTS[L.paint][1]); Gfx.far = was;
   }
 
+  /* gloves are weapon case skins, so skins.js fills this: { type, name, c1, c2, pat, c3 } */
+  const GLOVES = [null];
   /* where each slot sits in a look: its list and what one step of it is worth */
-  const SLOTS = [HAIR, FITS, EXTRAS, EYES, CAPES, KICKS, BAGS].map((l, i) => [l, 2 ** (3 + i * 6)]), MAX = 2 ** (3 + 6 * SLOTS.length), cache = new Map();
-  /* hat, hair, outfit, extra, glasses, cape, sneakers, backpack */
+  const SLOTS = [HAIR, FITS, EXTRAS, EYES, CAPES, KICKS, BAGS, GLOVES].map((l, i) => [l, 2 ** (3 + i * 6)]), MAX = 2 ** (3 + 6 * SLOTS.length), cache = new Map();
+  /* hat, hair, outfit, extra, glasses, cape, sneakers, backpack, gloves */
   const pack = (hat, ...l) => l.reduce((t, v, i) => t + (v || 0) * SLOTS[i][1], hat || 0), slot = (v, k) => Math.floor(v / k) % 64;
   const LOOKS = [SKINTONES, HEADS, PRINTS, PAINTS], whole = (v, m) => Number.isInteger(v) && v > 0 && v < m ? v : 0;
   /* a look in its two halves: what is worn, and the body underneath */
-  const halves = v => { if (typeof v !== 'string') return [v, 0]; const m = /^(\d{1,14})\.(\d{1,8})$/.exec(v); return m ? [+m[1], +m[2]] : [0, 0]; }, join = (w, b) => b ? w + '.' + b : w;
+  const halves = v => { if (typeof v !== 'string') return [v, 0]; const m = /^(\d{1,16})\.(\d{1,8})$/.exec(v); return m ? [+m[1], +m[2]] : [0, 0]; }, join = (w, b) => b ? w + '.' + b : w;
   const tidy = v => { v = whole(v, MAX); return pack(min(v % 8, HATS.length - 1), ...SLOTS.map(([l, k]) => { const n = slot(v, k); return n < l.length ? n : 0; })); }, body = v => { v = whole(v, 2 ** 24); return LOOKS.reduce((t, l, i) => { const n = v >> i * 6 & 63; return t + (n < l.length ? n << i * 6 : 0); }, 0); };
   const clean = v => { const [w, b] = halves(v); return join(tidy(w), body(b)); };
   /* the same look with other things on (a packed number), or with one part of the body changed: 0 skin, 1 head, 2 pattern, 3 its colour */
   const wear = (v, w) => clean(join(w, halves(clean(v))[1])), shaped = (v, i, n) => { const [w, b] = halves(clean(v)); return clean(join(w, b - (b >> i * 6 & 63) * 64 ** i + n * 64 ** i)); }, worn = v => halves(clean(v))[0];
-  function read(v) { let l = cache.get(v); if (!l) { const [q, b] = halves(clean(v)), [hair, fit, extra, eyes, cape, kicks, bag] = SLOTS.map(([l, k]) => l[slot(q, k)]); l = { hat: q % 8, hair, fit, extra, eyes, cape, kicks, bag, skin: b & 63, head: b >> 6 & 63, print: b >> 12 & 63, paint: b >> 18 & 63 }; if (cache.size > 500) cache.clear(); cache.set(v, l); } return l; }
+  function read(v) { let l = cache.get(v); if (!l) { const [q, b] = halves(clean(v)), [hair, fit, extra, eyes, cape, kicks, bag, gloves] = SLOTS.map(([l, k]) => l[slot(q, k)]); l = { hat: q % 8, hair, fit, extra, eyes, cape, kicks, bag, gloves, skin: b & 63, head: b >> 6 & 63, print: b >> 12 & 63, paint: b >> 18 & 63 }; if (cache.size > 500) cache.clear(); cache.set(v, l); } return l; }
   /* the colour of someone's skin and crate: their own choice, or the player's colour */
   const skinOf = (L, ci) => L.skin ? SKINTONES[L.skin][1] : paintOf(ci);
   /* a list of colours fades from one to the next */
@@ -619,7 +621,7 @@ const Body = (() => {
     if (st.sit !== 3) { if (L.cape) q(0, st.sit ? .15 : -.02, -.24, .6, st.sit ? .5 : .85, .06, .12, tint(L.cape.c, tm)); if (L.bag) q(0, .2, L.cape ? -.36 : -.27, .36, .42, .18, 0, tint(L.bag[0][1], tm)); }
     if (st.sit) q(0, -.1, .22, .4, .22, .5, .5, F && F.leg ? tint(F.leg, tm) : '#2e3440'); else q(0, -.36, sw * .06, wide ? .52 : .34, .68, wide ? .36 : .22 + abs(sw) * .22, 0, wide ? tint(wide[1], tm) : F ? tint(F.shin, tm) : '#2e3440');
   }
-  return { far, HIP, SH, ARM, LEG, HEAD, HS, SIT, HAIR, FITS, EXTRAS, EYES, CAPES, KICKS, BAGS, SKINTONES, HEADS, PRINTS, PAINTS, MAX, crateHead, skinOf, wear, shaped, worn, kicks, joint, arm, leg, grip, draw, dress, clean, pack, read, tint };
+  return { far, HIP, SH, ARM, LEG, HEAD, HS, SIT, HAIR, FITS, EXTRAS, EYES, CAPES, KICKS, BAGS, GLOVES, SKINTONES, HEADS, PRINTS, PAINTS, MAX, crateHead, skinOf, wear, shaped, worn, kicks, joint, arm, leg, grip, draw, dress, clean, pack, read, tint };
 })();
 const cleanLook = Body.clean;
 

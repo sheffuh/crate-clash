@@ -10,7 +10,7 @@ const Admin = window.Admin = (() => {
   const hubItems = () => typeof Items === 'undefined' ? [] : Items.cases.flatMap(c => c.pool.flat()).map(k => Items.of(k));
   function make({ key: k, w }) { /* one real item from "type/Name", or null */
     const h = typeof Items === 'undefined' ? null : Items.of(k); if (h) return { key: k, k: h.k, w: null, v: h.v }; const s = SKINS.find(q => q[0] + '/' + q[1] === k); if (!s) return null;
-    w = clamp(w | 0, 0, WEAR.length - 1); const b = baseOf(s), v = (b[0] + b[1]) / 2 * (s[6] === KNIFE ? KNIFE_WEAR[w] : WEAR[w][1] * CRATES[+s[7][0]][1]); return { key: k, k: s[6], w, v: Math.round(v * 100) / 100 };
+    w = clamp(w | 0, 0, WEAR.length - 1); const b = baseOf(s), v = (b[0] + b[1]) / 2 * (s[6] === KNIFE ? KNIFE_WEAR[w] : WEAR[w][1] * CRATES[cratesOf(s)[0]][1]); return { key: k, k: s[6], w, v: Math.round(v * 100) / 100 };
   }
   const nameOf = k => k.slice(k.indexOf('/') + 1);
   function receive(c, l, mine) {
@@ -59,7 +59,7 @@ const Admin = window.Admin = (() => {
     if (on) { const p = people().get($('adwho').value), sure = dlg.querySelector('[data-ad=kick]'); sure.disabled = !(p && p.id); dlg.querySelector('[data-ad=start]').disabled = !(G.g && G.g.ph === 'lobby'); dlg.querySelector('[data-ad=skip]').disabled = !(G.g && G.g.ph !== 'lobby'); }
   }
   function fill() {
-    const f = $('adfind').value.trim().toLowerCase(), was = $('ads').value, all = [...SKINS.map(s => ({ key: s[0] + '/' + s[1], k: s[6], r: RAR[s[6]][0] })), ...hubItems().map(d => ({ key: d.key, k: d.k, r: Items.RARE[d.k] }))].filter(q => !f || (q.key + ' ' + q.r).toLowerCase().includes(f)).sort((a, b) => b.k - a.k);
+    const f = $('adfind').value.trim().toLowerCase(), was = $('ads').value, all = [...SKINS.map(s => ({ key: s[0] + '/' + s[1], k: s[6], r: rareOf(s) })), ...hubItems().map(d => ({ key: d.key, k: d.k, r: Items.RARE[d.k] }))].filter(q => !f || (q.key + ' ' + q.r).toLowerCase().includes(f)).sort((a, b) => b.k - a.k);
     $('ads').innerHTML = all.map(q => `<option value="${esc(q.key)}">${esc(nameOf(q.key))}, ${esc(q.key.split('/')[0])}, ${q.r}</option>`).join(''); $('ads').value = was; if ($('ads').selectedIndex < 0) $('ads').selectedIndex = 0;
   }
   function give(c, l) { const p = people().get($('adwho').value); if (!p) return note('They are not here any more.'); if ($('adwho').value === 'me') { receive(c, l, true); return note('Given.'); } note(''); order({ do: 'gift', ...(p.id ? { room: p.rooms[0], id: p.id } : { to: p.to }), c, l }); }
