@@ -13,10 +13,24 @@
      x y z: shift of the hips. turn lean roll: of the upper body. ht hx hr: turn, nod and tilt of the head.
      lx ly lz, rx ry rz: hands, measured from the hips, so they follow the upper body.
      ax ay az af, bx by bz bf: left and right foot on the ground, and how far the toes point down.
+     fl fr: what the fingers of the left and right hand do, a gesture of fingers.js.
      spin py: the whole body turned head over heels, and raised. face: 1 is a cheering mouth */
   const REST = { x: 0, y: 0, z: 0, turn: 0, lean: 0, roll: 0, ht: 0, hx: -.04, hr: 0, lx: .37, ly: -.15, lz: .06, rx: -.37, ry: -.15, rz: .06, ax: .17, ay: 0, az: 0, af: 0, bx: -.17, by: 0, bz: 0, bf: 0, spin: 0, py: 0, face: 0 };
   const { HIP } = Body, KEYS = Object.keys(REST);
   const mix = (p, k) => { const o = {}; for (const n of KEYS) o[n] = lerp(REST[n], n in p ? p[n] : REST[n], k); return o; };
+  /* the fingers of each emote, as [left, right] */
+  const { mix: blend, alive } = Fingers, FINGERS = {
+    griddy: t => { const g = ease(0, .8, t / .27 % 16 - 11.6) * (1 - ease(0, .5, t / .27 % 16 - 15.4)), h = blend(blend('loose', 'open', .5 + .5 * sin(t * 11.6)), [.75, .8, 0, 0, .3, .8, 0], g); return [h, h]; },
+    floss: () => ['fist', 'fist'], running: () => ['fist', 'fist'], squat: t => { const h = blend('fist', 'loose', .5 + .5 * sin(t * 15.7)); return [h, h]; },
+    moonwalk: t => { const h = q => blend('flat', 'loose', .5 + .5 * sin(t * 5.7 + q)); return [h(0), h(PI)]; },
+    /* stiff, one step at a time */
+    robot: t => { const i = floor(t / .5); return [['flat', 'claw', 'flat', 'fist'][i % 4], ['claw', 'flat', 'fist', 'flat'][i % 4]]; },
+    disco: t => ['loose', blend('point', 'fist', .5 - .5 * cos(t / .5 * PI))],
+    /* the left hand walks over the frets, the right one strums */
+    guitar: t => [[0, 1, 2, 3].map(i => .42 + .3 * sin(t * 9 + i * 1.9)).concat(.3, .2, 0), blend('pinch', 'claw', .35 + .35 * sin(t * 13))],
+    worm: () => ['flat', 'flat'], dab: t => { const h = blend('rest', 'flat', ease(.1, .3, t)); return [h, h]; }, wave: t => ['rest', [0, 1, 2, 3].map(i => .1 + .1 * sin(t * 11 - i * .7)).concat(.8, 0, .15)], clap: () => ['flat', 'flat'],
+    flip: t => { const h = t > .3 && t < 1 ? 'fist' : t > 1 ? 'open' : 'loose'; return [h, h]; }, laugh: () => ['point', 'grab'], salute: () => ['fist', 'flat'], bow: () => ['open', 'flat']
+  };
   /* k: 0 stands still, 1 is the pose */
   function rig(p) {
     const hip = HIP + p.y;
@@ -26,7 +40,7 @@
     const p = mix(pose, k), r = rig(p), S = .92;
     let B = T(x, y + p.py * S, z, S, S, S, ang); if (p.spin) B = Mat.mul(Mat.mul(B, T(0, .75, 0, 1, 1, 1, 0, p.spin)), T(0, -.75, 0));
     if (!Hub.near(x, z, 40)) return void drawChar(x, y, z, ang, c, hat, tm, { far: true, cheer: p.ry > .5 }, S);
-    r.wind = .2; r.id = id; if (id && id.hd && !id.fx && SKINS[id.hd.s]) r.item = SKINS[id.hd.s][0]; const U = Body.draw(B, r, c, hat, tm); drawHead(Mat.mul(U, T(0, Body.HEAD, 0, 1, 1, 1, p.ht, p.hx, p.hr)), c, hat, tm, { cheer: p.face > .5 }); return Body.grip(U, r.arms[1]);
+    r.wind = .2; r.id = id; r.fingers = [pose.fl, pose.fr].map((g, i) => k > .3 && g || alive(Fingers.get('rest'), tm + i * 3)); if (id && id.hd && !id.fx && SKINS[id.hd.s]) r.item = SKINS[id.hd.s][0]; const U = Body.draw(B, r, c, hat, tm); drawHead(Mat.mul(U, T(0, Body.HEAD, 0, 1, 1, 1, p.ht, p.hx, p.hr)), c, hat, tm, { cheer: p.face > .5 }); return Body.grip(U, r.arms[1]);
   }
 
   /* ---------- the emotes: at(t in seconds) gives a pose. len: how long a move lasts, dances go on until you stop. go: walking speed while dancing ---------- */
@@ -55,6 +69,7 @@
     { id: 'salute', name: 'Salute', len: 2, pic: 1, at(t) { const k = ease(.1, .3, t) * (1 - ease(1.6, 1.85, t)); return { lean: -.04 * k, hx: -.06, lx: lerp(.37, .42, k), ly: -.12, lz: 0, rx: lerp(-.37, -.56, k), ry: lerp(-.15, .9, k), rz: lerp(.06, .46, k), ax: .17 - .05 * k, bx: -.17 + .05 * k }; } },
     { id: 'bow', name: 'Bow', len: 2.2, pic: 1, at(t) { const k = ease(.1, .6, t) * (1 - ease(1.4, 2, t)); return { lean: .75 * k, z: -.1 * k, hx: .25 * k, rx: lerp(-.37, .12, k), ry: lerp(-.15, .12, k), rz: lerp(.06, .4, k), lx: lerp(.37, .82, k), ly: lerp(-.15, .3, k), lz: lerp(.06, -.2, k), bz: -.2 * k }; } }
   ];
+  const at = (e, t) => { const p = e.at(t), f = FINGERS[e.id]; if (f) [p.fl, p.fr] = f(t); return p; };
   const BY = new Map(EMOTES.map(e => [e.id, e])), sec = () => performance.now() / 1000;
   const valid = v => Array.isArray(v) && typeof v[0] === 'string' ? BY.get(v[0]) : null;
 
@@ -62,7 +77,7 @@
   const began = new WeakMap(), since = (a, v) => { const k = v[0] + '/' + v[1]; let b = began.get(a); if (!b || b.k !== k) began.set(a, b = { k, t: sec() }); return sec() - b.t; };
   Hub.wear('em', {
     step(a, v) { if (valid(v)) since(a, v); }, pose: (a, v) => valid(v) ? { hide: true } : null,
-    draw(a, v, tm) { const e = valid(v); if (!e) return; const t = since(a, v), still = calm.matches, k = still ? 1 : min(1, t / .18, e.len ? max(0, e.len - t) / .18 : 1); const hand = body(a.x, a.y, a.z, a.ang, a.c, a.h, tm, e.at(still ? e.pic : e.len ? min(t, e.len) : tm), k, a); if (!a.fx && (a === Hub.me || Hub.near(a.x, a.z, 40))) Hub.carry(a, hand); }
+    draw(a, v, tm) { const e = valid(v); if (!e) return; const t = since(a, v), still = calm.matches, k = still ? 1 : min(1, t / .18, e.len ? max(0, e.len - t) / .18 : 1); const hand = body(a.x, a.y, a.z, a.ang, a.c, a.h, tm, at(e, still ? e.pic : e.len ? min(t, e.len) : tm), k, a); if (!a.fx && (a === Hub.me || Hub.near(a.x, a.z, 40))) Hub.carry(a, hand); }
   });
 
   /* ---------- doing one ---------- */
@@ -124,6 +139,8 @@
     /* the right hand winds up beside the head, meets theirs in the middle, stays there through the hug, and lets go */
     const mid = GAP / .92, hz = mid - .3 * hug - (fist ? 0 : bump(2.35, 2.75, t) * .35), o = { z: .3 * hug, turn: -.3 * up + .14 * on * (1 - off) + .2 * hug, lean: .1 * on * (1 - off), roll: -.12 * hug, hx: -.05 + .12 * shake * 10 * .3, hr: .1 * hug, face: on, bz: .1 * on * (1 - off), az: -.08 * on * (1 - off) };
     o.hand = on * (1 - off); o.hz = hz - pull; o.hy = 1 + shake - .1 * hug + .02 * last; o.rx = lerp(-.37, -.7, up); o.ry = lerp(-.15, .72, up); o.rz = lerp(.06, -.05, up);
+    /* an open hand closes round theirs, and ends in a fist or a snap */
+    o.fr = t < .8 ? 'open' : t < 2.25 ? 'clasp' : fist ? 'fist' : t < 2.55 ? 'snap' : 'point'; o.fl = hug > .1 ? 'flat' : 'loose';
     o.lx = lerp(.5, .5, hug); o.ly = lerp(-.1, .3 + pat, hug); o.lz = lerp(.06, .92, hug); return o;
   }
   /* the other endings. u: seconds since both results were in. HITS: when the hands meet, for each tier */
@@ -131,18 +148,18 @@
   /* nobody's hands meet: both swing past, stumble, and scratch their heads */
   function dapMiss(u) {
     const go = ease(0, .22, u), past = ease(.12, .34, u) * (1 - ease(.6, .95, u)), oops = ease(.8, 1.1, u) * (1 - ease(1.75, 2, u)), s = sin(u * 16) * oops;
-    return { turn: lerp(-.3, .75 * past, go), lean: .5 * past, z: .16 * past, y: -.05 * past, hx: .1 * past + .22 * oops, ht: -.3 * oops, bz: .3 * past, ay: .12 * past, az: -.2 * past, rx: lerp(lerp(-.7, -.05, go), -.3 + .05 * s, oops), ry: lerp(lerp(.72, .1 * past, go), .95, oops), rz: lerp(lerp(-.05, .8 * past, go), .14, oops), lx: .5, ly: -.1 + .4 * past, lz: -.3 * past };
+    return { fl: oops ? 'limp' : 'open', fr: oops > .3 ? Fingers.get('claw').map((v, i) => i < 4 ? v + .2 * sin(u * 16 + i) : v) : 'open', turn: lerp(-.3, .75 * past, go), lean: .5 * past, z: .16 * past, y: -.05 * past, hx: .1 * past + .22 * oops, ht: -.3 * oops, bz: .3 * past, ay: .12 * past, az: -.2 * past, rx: lerp(lerp(-.7, -.05, go), -.3 + .05 * s, oops), ry: lerp(lerp(.72, .1 * past, go), .95, oops), rz: lerp(lerp(-.05, .8 * past, go), .14, oops), lx: .5, ly: -.1 + .4 * past, lz: -.3 * past };
   }
   /* crisp: a hard slap and a held grip, shoulders in, a full spin each, and a high clap to finish */
   function dapCrisp(u) {
     const a = ease(.08, .22, u) * (1 - ease(.82, .95, u)), b = ease(1.46, 1.62, u) * (1 - ease(2.35, 2.6, u)), hug = ease(.42, .56, u) * (1 - ease(.7, .85, u)), sp = clamp((u - .9) / .56, 0, 1), up = bump(.9, 1.46, u), ring = u > .22 && u < .42 ? .05 * sin(u * 120) : u > 1.62 && u < 1.8 ? .05 * sin(u * 120) : 0, wind = 1 - ease(0, .08, u) * .4;
-    return { yaw: TAU * sp * sp * (3 - 2 * sp), py: .3 * up, y: -.08 * a - .1 * bump(1.4, 1.7, u), z: .12 * a + .26 * hug + .16 * b, turn: -.35 * wind * (1 - a) * (1 - b) + .2 * a + .2 * b, lean: .14 * a + .06 * b, roll: -.1 * hug, hx: -.1 * b, face: u > .22 ? 1 : 0, bz: .14 * max(a, b), az: -.14 * max(a, b), ay: .14 * up, by: .14 * up,
+    return { fl: hug > .1 ? 'flat' : 'loose', fr: u < .15 ? 'open' : u < .9 ? 'clasp' : u < 1.46 ? 'fist' : u < 1.6 ? 'open' : 'clasp', yaw: TAU * sp * sp * (3 - 2 * sp), py: .3 * up, y: -.08 * a - .1 * bump(1.4, 1.7, u), z: .12 * a + .26 * hug + .16 * b, turn: -.35 * wind * (1 - a) * (1 - b) + .2 * a + .2 * b, lean: .14 * a + .06 * b, roll: -.1 * hug, hx: -.1 * b, face: u > .22 ? 1 : 0, bz: .14 * max(a, b), az: -.14 * max(a, b), ay: .14 * up, by: .14 * up,
       hand: max(a, b), hz: mid - .2 * hug, hy: (u < 1.2 ? 1.02 : 1.36) + ring, rx: lerp(-.7, -.3, up), ry: lerp(.72, .3, up), rz: lerp(-.05, .3, up), lx: lerp(.5, .3, up), ly: lerp(-.1, .3, max(up, hug)), lz: lerp(.06, .85, hug) };
   }
   /* legendary: both sink back and gather power, then the hands crash together and hold while the ground breaks */
   function dapLegend(u) {
     const c = ease(0, .35, u) * (1 - ease(.86, 1, u)), on = ease(.88, 1, u) * (1 - ease(3.3, 3.55, u)), hold = ease(1, 1.12, u) * (1 - ease(2.5, 2.8, u)), hug = ease(2.6, 2.8, u) * (1 - ease(3.1, 3.3, u)), jit = sin(u * 90) * (.02 * c + .035 * hold * max(0, 1 - (u - 1) / 1.1));
-    return { z: -.4 * c + .14 * on + .2 * hug, y: -.2 * c - .13 * hold, turn: -.75 * c + .24 * on, lean: .3 * c + .16 * hold, roll: -.1 * hug, hx: .1 * c - .12 * hold, ht: .5 * c, face: u > 1 ? 1 : 0, az: -.1 * c + .22 * hold, bz: -.55 * c - .3 * hold, ax: .17 + .12 * max(c, hold), bx: -.17 - .12 * max(c, hold),
+    return { fl: c > .1 ? Fingers.get('claw').map((v, i) => i < 4 ? v + .12 * sin(u * 70 + i * 2) : v) : 'fist', fr: u < .92 ? Fingers.get('claw').map((v, i) => i < 4 ? v + .12 * sin(u * 80 + i * 2) : v) : 'clasp', z: -.4 * c + .14 * on + .2 * hug, y: -.2 * c - .13 * hold, turn: -.75 * c + .24 * on, lean: .3 * c + .16 * hold, roll: -.1 * hug, hx: .1 * c - .12 * hold, ht: .5 * c, face: u > 1 ? 1 : 0, az: -.1 * c + .22 * hold, bz: -.55 * c - .3 * hold, ax: .17 + .12 * max(c, hold), bx: -.17 - .12 * max(c, hold),
       hand: on, hz: mid - .22 * hug, hy: 1.08 + jit, rx: lerp(-.7, -.52, c), ry: lerp(.72, .02 + jit, c), rz: lerp(-.05, -.5, c), lx: lerp(.5, .3, max(c, hug)), ly: lerp(-.1, .3, max(c, hug)) + .15 * hold, lz: lerp(.06, .5, c) + .7 * hug - .2 * hold };
   }
   /* hands stay up until both results are in, moving with the beeps */
@@ -154,7 +171,7 @@
   Hub.wear('dap', {
     pose(a, v) { if (agreed(v)) return dapState(a, v) ? { hide: true } : null; return asking(a, v) ? { hide: true } : null; },
     draw(a, v, tm) {
-      if (!agreed(v)) { if (asking(a, v)) { body(a.x, a.y, a.z, a.ang, a.c, a.h, tm, { rx: -.26, ry: .4 + .04 * sin(tm * 5), rz: .62, turn: .12, face: 1 }, 1, a); const to = v[1] === Hub.id; if (to && !Hub.mode || to && mode) Hub.say(nick(a) + ' wants to dap you up', a.x, a.y + 2.65, a.z, Gfx.w < 700 ? 13 : 16, UI.go); } return; }
+      if (!agreed(v)) { if (asking(a, v)) { body(a.x, a.y, a.z, a.ang, a.c, a.h, tm, { rx: -.26, ry: .4 + .04 * sin(tm * 5), rz: .62, turn: .12, face: 1, fr: 'open' }, 1, a); const to = v[1] === Hub.id; if (to && !Hub.mode || to && mode) Hub.say(nick(a) + ' wants to dap you up', a.x, a.y + 2.65, a.z, Gfx.w < 700 ? 13 : 16, UI.go); } return; }
       const d = dapState(a, v); if (!d) return; const len = d.u < 0 ? 99 : LENS[d.pair.tier]; if (d.u > len + 1) return body(a.x, a.y, a.z, a.ang, a.c, a.h, tm, {}, 0, a);
       const k = ease(0, .35, d.t), q = d.p[2] - a.ang, still = calm.matches ? d.u < 0 ? { pair: d.pair, t: .72, u: -1 } : { pair: d.pair, u: STILLS[d.pair.tier] } : d, pose = reach(dapNow(still, v)), x = lerp(a.x, d.p[0], k), z = lerp(a.z, d.p[1], k);
       body(x, a.y, z, a.ang + atan2(sin(q), cos(q)) * k + (pose.yaw || 0), a.c, a.h, tm, pose, min(1, max(0, d.t) / .3, max(0, len - d.u) / .2), a); if (d.u < 0 || calm.matches) return;

@@ -82,7 +82,7 @@ const Gloves = (() => {
   /* ---------- on a hand ----------
      The hand of hands.js is turned and enlarged into the space of the models above, so that the patterns have the same size and direction: fingers
      along y, the back to +z, the middle of the palm at 0. AT: where that middle is on each hand, KNUCKLE: how high the knuckles stand there */
-  const BIG = 2.1, FAT = .016, AT = pose => Hands.WRIST[pose][2] + .2, HALF = { knife: .085, gun: .09, cup: .09, wrap: .15, fist: .035, spin: .085, loose: .13, ready: .09 }, KNUCKLE = pose => pose.includes('~') ? (([a, b, n]) => lerp(KNUCKLE(a), KNUCKLE(b), n / Hands.STEPS))(pose.split('~')) : pose === 'relax' ? .19 : ((HALF[pose] + .05) * 1.02 + .05 + FAT) * BIG;
+  const BIG = 2.1, FAT = .016, AT = pose => Hands.WRIST[pose][2] + .2, HALF = { knife: .085, gun: .09, cup: .09, wrap: .15, fist: .035, spin: .085, loose: .13, ready: .09 }, KNUCKLE = name => { const pose = name.replace('palm.', ''); return pose.includes('~') ? (([a, b, n]) => lerp(KNUCKLE(a), KNUCKLE(b), n / Hands.STEPS))(pose.split('~')) : pose === 'relax' ? .19 : ((HALF[pose] + .05) * 1.02 + .05 + FAT) * BIG; };
   function worn(id, pose, side, fine) {
     const K = KINDS[id], src = Hands.verts(pose, side, FAT, fine), v = [], at = AT(pose), top = KNUCKLE(pose), w = Hands.WRIST[pose][0] * BIG, k = new Kit(), tips = id === 'drivergloves' ? null : { sportgloves: [.42, .5], handwraps: [.44, .5], motogloves: [.36, .44] }[id];
     for (let i = 0; i < src.length; i += 6) {
@@ -112,6 +112,12 @@ const Gloves = (() => {
     const m = mats[pose + side] = mats[pose + side] || new Float32Array([0, side / BIG, 0, 0, 0, 0, 1 / BIG, 0, side / BIG, 0, 0, 0, 0, 0, AT(pose), 1]);
     Armory.put(name, Mat.mul(M, m), g.c1, g.c2, g.c3, g.pat, .08, fine ? 0 : .05);
   }
+  /* a glove on a hand whose fingers move (fingers.js): the palm with its cuff and pads, and a piece of cloth on every joint. Bandages leave the fingers bare */
+  Body.gloved = (M, side, h, g, skin) => {
+    glove(M, side, h.palm, g, false); const bare = g.type === 'handwraps' || !Armory.ready; if (bare) return h.joints.forEach(J => Gfx.draw('hand.joint', J, skin));
+    if (!made.has('joint')) { made.add('joint'); Armory.model('joint', (v => { const o = []; for (let i = 0; i < v.length; i += 6) o.push(v[i] * 1.14, v[i + 1] * 1.03 - .01, v[i + 2] * 1.14, v[i + 3], v[i + 4], v[i + 5], CLOTH, 0); return o; })(Fingers.JOINT)); }
+    for (const J of h.joints) Armory.put('joint', J, g.c1, g.c2, g.c3, g.pat, .08, .05);
+  };
   Body.glove = glove;
   return { KINDS, glove };
 })();
