@@ -24,3 +24,5 @@
 .golobby small{font:600 15px var(--body);color:var(--go2);margin-left:8px}.goprivate{width:100%;min-height:40px;margin-top:6px;background:none;border:0;color:var(--soft);font-size:16px}
 .showtop p .open{color:var(--go2)}
 @media(max-width:640px){.showacts{gap:7px}.showacts [data-show=extra],.showacts [data-show=jump],.showacts [data-show=bagshop]{font-size:15px;padding:6px 8px;min-height:48px}}
+/* between a phone and a wide window the buttons take a second row instead of breaking their words */
+@media(min-width:641px){.showacts{left:150px;flex-wrap:wrap;justify-content:flex-end;pointer-events:none}.showacts button{pointer-events:auto;white-space:nowrap}}

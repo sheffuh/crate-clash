@@ -38,6 +38,7 @@ const Floor = (() => {
       const r = q.roulette, s = calm.matches ? 0 : tm * .9 % 1.16; if (Hub.inView(r.x, r.z, 6, 2)) for (let i = 0; i < 7; i++) { const k = i + Math.floor(calm.matches ? 0 : tm * .9 / 1.16); r.draw('box', -3.5 + i * 1.16 - s + .3, 1.6, -1.05, 1, 1, .08, k % 15 === 0 ? TILE[0] : TILE[1 + k % 2], .45); }
     },
     words(p) {
+      const h = Hub.indoors; if (!h || h.F !== p && h.of !== p) return; /* words are drawn over everything, so from outside they would show through the walls */
       const top = { crash: [6.5, -2], roulette: [2.9, -1.2], wheel: [8.4, -1.2], blackjack: [2.2, 0] }; const at = Hub.peers('cas').filter(o => !o.me); GAMES4.forEach(([id, name], i) => { const n = at.filter(o => o.v === i).length; q[id].say(name, 0, ...top[id], 18, INK); if (n) q[id].say(n + ' playing, join in', 0, top[id][0] - .5, top[id][1], 14, GOLD); });
       if (Hub.near(p.at(-13, -22)[0], p.at(-13, -22)[1], 34)) { p.say('Latest wins', -13, 5.2, -21.9, 16, GOLD); if (!wins.length) p.say('None yet', -13, 4.4, -21.9, 14, UI.soft); wins.forEach((w, i) => p.say(`${w.n}, ${usd(w.v)} at ${GAMES4[w.g][1]}`, -13, 4.6 - i * .55, -21.9, 14, INK)); }
       if (Hub.near(p.at(13, -22)[0], p.at(13, -22)[1], 34)) { p.say('What comes back on average', 13, 5.2, -21.9, 16, GOLD);[['Blackjack', 'about 99%'], ['Crash', '96%'], ['Wheel of fortune', '96%'], ['Roulette', '93%']].forEach(([a, b], i) => p.say(a + ', ' + b, 13, 4.6 - i * .55, -21.9, 14, INK)); }

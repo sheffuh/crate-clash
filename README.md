@@ -192,6 +192,7 @@ Press **P**, or the **1st person** button, to see the hub through your own eyes,
 Press **I**, or **Inspect**, to look at the skin in your hand. Long guns and pistols are turned to show both sides, the revolver and the hand cannon spin around the trigger finger, the karambit spins on its ring, the bowie knife is thrown and caught, the dagger turns between the fingers and the butterfly knife flips open and shut. Other players see it too.
 
 - In first person you can keep walking while you inspect.
+- Bushes and tree leaves between the camera and your character shrink out of the way, and names of places are hidden while you inspect.
 - From outside, your character turns round and the camera comes closer. Walking away ends it.
 - In the practice range and the 1v1 arena, press **F** or **I**. Shooting, aiming, reloading or changing the weapon ends it at once.
 

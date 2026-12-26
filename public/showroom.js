@@ -150,7 +150,7 @@ const Show = window.Show = (() => {
     const f = view.at, fast = clamp((Math.hypot(me.vx, me.vz) - SPEED) / (FAST - SPEED || 1), 0, 1); if (!f || Math.hypot(f[0] - me.x, f[2] - me.z) > 3 || Math.abs(f[1] - me.y) > 3) view.at = [me.x, me.y, me.z]; else { const k = Gfx.ease(.3), j = Gfx.ease(me.on ? .2 : .12); f[0] += (me.x - f[0]) * k; f[1] += (me.y - f[1]) * j; f[2] += (me.z - f[2]) * k; }
     view.wide = lerp(view.wide || 0, fast, Gfx.ease(.05)); const [X, Y, Z] = view.at; if (first) { const c = Math.cos(view.pitch), y = Y + EYE; Object.assign(Gfx.cam, { eye: [me.x, y, me.z], at: [me.x + Math.sin(view.yaw) * c * 7, y - Math.sin(view.pitch) * 7, me.z + Math.cos(view.yaw) * c * 7], need: Gfx.w < Gfx.h ? 2.8 : .1, base: 1.12 + view.wide * .06 }); Gfx.setCam(); return; } let dist = mode && mode.close ? mode.close : (tallView() ? 7.4 : 6.6) + view.wide * .7; const s = Math.sin(view.yaw), q = Math.cos(view.yaw), c = Math.cos(view.pitch), u = Math.sin(view.pitch), H = view.high = lerp(view.high || 1.7, mode && mode.close ? 1.1 : 1.7, Gfx.ease(.08)), head = [X, Y + H, Z], eye = d => [X - s * c * d, Y + H + u * d, Z - q * c * d];
     /* come closer when a wall is in the way */
-    const k = Math.max(1.2, Hub.sight(head, eye(dist)) * dist); view.dist = k < view.dist && !(mode && mode.close) ? k : lerp(view.dist || k, k, Gfx.ease(.08)); dist = view.dist; Object.assign(Gfx.cam, { eye: eye(dist), at: [X + s * 1.5, Y + H, Z + q * 1.5], base: .92 + view.wide * .06 }); Gfx.setCam();
+    const k = Math.max(1.2, Hub.sight(head, eye(dist)) * dist); view.dist = k < view.dist && !(mode && mode.close) ? k : lerp(view.dist || k, k, Gfx.ease(.08)); dist = view.dist; Object.assign(Gfx.cam, { eye: eye(dist), at: [X + s * 1.5, Y + H, Z + q * 1.5], base: .92 + view.wide * .06, clear: head }); Gfx.setCam();
   }
   function stand1(b, a, tm) {
     if (Hub.unseen(b.x, 0, b.z) || !seen(b) || !Hub.near(b.x, b.z, 90)) return; const D = Gfx.draw, P = (m, x, y, z, w, h, d, col, em) => { const [X, Z] = at(b, x, z); D(m, T(X, y, Z, w, h, d, b.rot), col, em); }, tint = a ? COLORS[a.c][1] : '#3a3e45';
@@ -202,7 +202,7 @@ const Show = window.Show = (() => {
   }
   function paint(ms) {
     const dt = clamp((ms - last) / 1000, 0, .1), tm = calm.matches ? 1 : ms / 1000; last = ms; for (let q = dt; q > 0; q -= .02) walkAbout(Math.min(q, .02)); for (const a of people.values()) follow(a, dt); Hub._.step(dt); if (!on) return; push(); if (Hub.mode && Hub.mode.covers) return; /* a panel hides the whole hub, so drawing it would only drain the battery */ aim(); if (Hub.jolt) Hub.jolt();
-    const all = [...people.values(), me], own = shownBy(); Hub._.draw(tm); STANDS.forEach((b, i) => stand1(b, own.get(i), tm)); crowd(all); all.forEach((a, i) => person(a, calm.matches ? 1 : ms / 1000, i)); if (view.first) mine(dt, tm); Hub._.words(tm); if (!Hub.mode || !Hub.mode.bare) words(all); Bits.draw(); Gfx.flush(tm); Gfx.cam.sun = null;
+    const all = [...people.values(), me], own = shownBy(); Hub._.draw(tm); STANDS.forEach((b, i) => stand1(b, own.get(i), tm)); crowd(all); all.forEach((a, i) => person(a, calm.matches ? 1 : ms / 1000, i)); if (view.first) mine(dt, tm); Hub._.words(tm); if (!(Hub.mode && Hub.mode.bare) && !Inspect.of(me)) words(all); Bits.draw(); Gfx.flush(tm); Gfx.cam.sun = Gfx.cam.clear = null;
     if (touch && !(Hub.mode && Hub.mode.noStick)) { const H2 = Gfx.h, j = joy || [84, H2 - 96]; cx.globalAlpha = joy ? .75 : .45; disc(cx, j[0], j[1], 52, INK); disc(cx, j[0] + jx * 34, j[1] + jz * 34, 25, CREAM); cx.globalAlpha = 1; }
   }
 

@@ -212,6 +212,7 @@ const Hub = window.Hub = (() => {
     for (const q of POSTS) if (Math.hypot(e[0] - q.x, e[2] - q.z) < 34 && inView(q.x, q.z, 3, 3)) for (const m of q.arms) Props.board(plots[m.id].name, m.x, m.y, m.z, m.a, .56, '#ffffff', 2.4, .05);
   }
   function words(tm) {
+    if (Inspect.of(who.me)) return; /* nothing is written over a weapon you are looking at */
     const e = Gfx.cam.eye, small = Gfx.w < 700;
     for (const id in sections) for (const s of sections[id]) if (s.words && shown(s) && away(s.p, e[0], e[2]) < 40) try { s.words(s.p, tm); } catch (x) { console.error(x); }
     for (const w of worlds) if (w.words) try { w.words(tm); } catch (x) { console.error(x); }
