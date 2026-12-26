@@ -74,13 +74,17 @@ Hub.release(m);
 vehicles, balls and bullets. `Hub.sheet(title, html, click)` opens a panel. `Hub.onLeave(f)` runs when the player leaves the hub.
 
 `Hub.button({ id, label, key: 'KeyG', press, show })` adds a button beside "My skins" for while people walk around. Taken keys:
-WASD and arrows, Shift, Space, C, E, F, right click, M, O, P, Q, Z, X, and from `emotes.js` G, H and the number keys (during a dap up, H, Space and any tap are the timed press; its timing and effects are in `dap-fx.js`). `Hub.mode` is set while the player is seated, riding or playing something.
-`Hub.view.first` is true while the player looks out of their own eyes. Every `Hub.mode` is seen from outside, so a mode needs nothing for it. A mode without its own `aim` can set `close: 2.5` to bring the camera that near.
+WASD and arrows, Shift, Space, B, C, E, F, J, N, right click, M, O, P, Q, Y, Z, X, and from `emotes.js` G, H and the number keys (during a dap up, H, Space and any tap are the timed press; its timing and effects are in `dap-fx.js`). `Hub.mode` is set while the player is seated, riding or playing something.
+`Hub.view.first` is true while the player looks out of their own eyes. Every `Hub.mode` is seen from outside, so a mode needs nothing for it, except one with `eyes: true`, which is always in first person. `jumps: true` lets people jump in a mode without its own `move`. A mode without its own `aim` can set `close: 2.5` to bring the camera that near.
 
 To animate a whole body yourself, return `{ hide: true }` from `pose` and draw your own in `draw` (see `Hub.wear` below).
 
 On a computer the mouse is locked to the camera while people walk and ride (`public/mouselook.js`). It is freed by itself in a mode with `pointer`,
 `covers`, `noStick` or `data-hub` buttons in its `hud`, and while a sheet or dialog is open. Set `look: true` or `look: false` on a mode to decide yourself.
+
+## Shooting
+
+A click with nothing to use in front of the player fires what they hold (`public/shoot.js`), but not in a `Hub.mode`. It hurts nobody. `public/fight.js` sets `Shoot.rules` for a 1v1, which turns on damage to one person, ammo and aiming. `Shoot.ray(from, direction, max)` is the exact distance to a wall or the ground. Hits are decided on the shooter's page, so never pay out anything for them.
 
 ## Sharing with the others
 
