@@ -45,7 +45,7 @@ const Gloves = (() => {
   const KINDS = {
     /* padded knuckles and a strap round a long cuff */
     sportgloves: { m: CLOTH, cuff: -.86, flare: .12, dark: tips, extra(k) {
-      FINGERS.forEach(([, b], i) => { const x = b[0] * .97; pad(k, PLATE, x, .27, .1, .165, .2, .062); pad(k, PLATE, x + (i - 1.4) * .02, .5 + [0, .02, .01, -.045][i], .07, .15, .15, .058); });
+      FINGERS.forEach(([, b], i) => { const x = b[0] * .97; pad(k, PLATE, x, .27, .1, .165, .2, .062); });
       ring(k, PLATE, -.66, .15, .015); k.box(5, .12, -.66, .222, .2, .19, .04, .012); k.box(PLATE, .12, -.66, .243, .13, .06, .02, .006);
     } },
     /* thin leather, short, with holes over the knuckles and a button */
