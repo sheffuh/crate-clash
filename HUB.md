@@ -74,7 +74,7 @@ Hub.release(m);
 vehicles, balls and bullets. `Hub.sheet(title, html, click)` opens a panel. `Hub.onLeave(f)` runs when the player leaves the hub.
 
 `Hub.button({ id, label, key: 'KeyG', press, show })` adds a button beside "My skins" for while people walk around. Taken keys:
-WASD and arrows, Shift, Space, E, F, I, M, O, P, Q, Z, X, and from `emotes.js` G, H and the number keys (during a dap up, H, Space and any tap are the timed press; its timing and effects are in `dap-fx.js`). `Hub.mode` is set while the player is seated, riding or playing something.
+WASD and arrows, Shift, Space, C, E, F, right click, M, O, P, Q, Z, X, and from `emotes.js` G, H and the number keys (during a dap up, H, Space and any tap are the timed press; its timing and effects are in `dap-fx.js`). `Hub.mode` is set while the player is seated, riding or playing something.
 `Hub.view.first` is true while the player looks out of their own eyes. Every `Hub.mode` is seen from outside, so a mode needs nothing for it. A mode without its own `aim` can set `close: 2.5` to bring the camera that near.
 
 To animate a whole body yourself, return `{ hide: true }` from `pose` and draw your own in `draw` (see `Hub.wear` below).
