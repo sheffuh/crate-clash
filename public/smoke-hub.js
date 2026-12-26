@@ -6,7 +6,7 @@
   const clean = v => Array.isArray(v) && Number.isFinite(v[1]) && Smoke.get(v[0]) ? v : null, pose = a => Hub._.worn(a, 'pose') || {};
   Hub.wear('smoke', {
     step(a, v, dt) { const q = clean(v); if (q) Smoke.step(a, q[0], dt, q[1], pose(a).lift || 0); },
-    pose(a, v) { const h = clean(v) ? Smoke.lift(a) : 0; return h ? { hand: h } : null; },
+    pose(a, v) { return clean(v) ? { hand: Smoke.lift(a), grab: 1 } : null; },
     draw(a, v, tm) { const q = clean(v), s = q && !a.fx && pose(a); if (s && !s.hide) Smoke.draw(a, q[0], tm, s.lift || 0); }
   });
 

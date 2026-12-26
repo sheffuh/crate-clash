@@ -469,12 +469,13 @@ const Body = (() => {
   const into = (U, p) => { const e = p.map((v, i) => v - U[12 + i]), q = U[0] * U[0] + U[1] * U[1] + U[2] * U[2]; return [0, 4, 8].map(i => (U[i] * e[0] + U[i + 1] * e[1] + U[i + 2] * e[2]) / q); };
   /* the arms and hands of a body. r.item: the kind of weapon in the right hand, '' for anything else, r.both: the left hand holds it too, r.point: the way
      it points, as [turn, tilt], instead of along the arm,
-     r.put: where the weapon is drawn, if that isn't heldAt(item, H, .5), as a function of the hand H, r.fist: closed hands. Returns the arms as they are drawn, which end at the wrists */
+     r.put: where the weapon is drawn, if that isn't heldAt(item, H, .5), as a function of the hand H, r.fist: closed hands,
+     r.grab: the left hand is round something. Returns the arms as they are drawn, which end at the wrists */
   function hands(U, r, look, ci, tm, col) {
     const armed = r.item !== undefined, gun = armed && GRIPS[r.item], half = T(0, 0, 0, .5), H = armed && (r.H = r.point ? aimed(U, r.arms[1], r.point) : grip(U, r.arms[1])), W = gun && (r.put ? r.put(H) : heldAt(r.item, H, .5));
     return r.arms.map((A, i) => {
       const s = i ? -1 : 1, own = i ? W && Hands.place(r.item, W) : W && r.both && Hands.place(r.item, W, true);
-      const [M, , pose] = own || (armed && i ? [Mat.mul(H, half), s, 'knife'] : [Mat.mul(grip(U, A, s), r.sit === 2 ? T(0, 0, 0, .5, .5, .5, 0, 0, s * PI / 2) : half), s, r.fist ? 'fist' : 'relax']);
+      const [M, , pose] = own || (armed && i ? [Mat.mul(H, half), s, 'knife'] : [Mat.mul(grip(U, A, s), r.sit === 2 ? T(0, 0, 0, .5, .5, .5, 0, 0, s * PI / 2) : half), s, !i && r.grab ? 'knife' : r.fist ? 'fist' : 'relax']);
       const w = into(U, hand(M, s, pose, look, ci, tm, false, col)), a = own && !i ? [A[0][0] - .05, A[0][1], A[0][2] + .08] : A[0]; return [a, own ? joint(a, w, ARM * .9, [s * .7, -.6, -.5]) : A[1], w];
     });
   }
@@ -700,7 +701,7 @@ const Motion = (() => {
 })();
 
 /* With st.hold it returns the hand as a matrix, for heldGun in armory.js to put the gun or knife in, so it goes wherever the hand goes.
-   st: run 0..1, air, sad, cheer, show (arms up, feet on the ground), hand 0..1 (the arm on +x up to the mouth), hold (something in the
+   st: run 0..1, air, sad, cheer, show (arms up, feet on the ground), hand 0..1 (the arm on +x up to the mouth), grab: that hand is round something, hold (something in the
    hand on -x; 2 aims it with both, also in the air), item: which kind of weapon that is, so the hands fit it, point: [turn, tilt] it points exactly, put: H => the matrix it is drawn with when that
    isn't the usual heldAt(item, H, .5), for moves in the hand, aim: how far up they point it, punch 1 the arm on +x, -1 the other (both: both arms), tilt, roll,
    inspect: 0..1, the hand on -x held up in front of the chest to look at what is in it (see inspect.js), id: any object that stays with the person, for moving fluidly (see Motion). cloth: the same, only for a cape that moves (see flow),
@@ -732,7 +733,7 @@ function drawChar(x, y, z, ang, ci, look, tm, st = {}, sc = 1) {
   const head0 = (st.sad ? .3 : -.04) - lean0 * .8 + (st.inspect || 0) * .16, twist = st.punch && !st.both ? -.35 * st.punch : -sw * .15 * cz; if (q) q.sat = sit;
   const P = Motion.blend(q, [sit, air ? 1 : 0, st.board ? 1 : 0, up ? 1 : 0, st.hold || 0, st.sad ? 1 : 0, st.cheer ? 1 : 0, Math.sign(jab), (st.tilt || 0) < -1 ? 1 : 0].join(), [x, y, z, ang, st.tilt || 0, (st.roll || 0) - bank, head0, hip0, lean0, twist, cos(ph) * run * .035, sw * .12 + (q ? clamp(q.w * .05, -.35, .35) : 0), ...foot(1), ...foot(-1), ...a, ...b, hop]);
   const wind = max(run, air ? .5 : 0, st.board || sit === 2 ? .35 : 0), B = T(P[0], P[1] + P[28] * sc, P[2], sc, sc, sc, P[3], P[4], P[5]), hip = P[7], leg = (s, i) => Body.leg(s, 0, hip, 0, P[i], P[i + 1], P[i + 2], P[i + 3], P[i + 4]); if (q) q.wind += (wind - q.wind) * .15;
-  const rig = { Up: T(0, hip, 0, 1, 1, 1, P[9], P[8], P[10]), legs: [leg(1, 12), leg(-1, 17)], arms: [Body.arm(1, P[22], P[23], P[24]), Body.arm(-1, P[25], P[26], P[27])], sit, wind: q ? q.wind : wind, bib: st.bib, id: st.id || st.cloth, item: st.hold ? st.item || '' : undefined, both: aims && !sit && !(st.inspect > .3), point: st.point, put: st.put, fist: sit > 1 || !!st.punch }, U = Body.draw(B, rig, ci, look, tm);
+  const rig = { Up: T(0, hip, 0, 1, 1, 1, P[9], P[8], P[10]), legs: [leg(1, 12), leg(-1, 17)], arms: [Body.arm(1, P[22], P[23], P[24]), Body.arm(-1, P[25], P[26], P[27])], sit, wind: q ? q.wind : wind, bib: st.bib, id: st.id || st.cloth, item: st.hold ? st.item || '' : undefined, both: aims && !sit && !(st.inspect > .3), point: st.point, put: st.put, fist: sit > 1 || !!st.punch, grab: st.grab }, U = Body.draw(B, rig, ci, look, tm);
   drawHead(Mat.mul(U, T(0, Body.HEAD - (st.sad ? .05 : 0), st.sad ? .05 : 0, 1, 1, 1, P[11], P[6], 0)), ci, look, tm, st);
   return st.hold ? st.point ? rig.H : Body.grip(U, rig.arms[1]) : null;
 }
