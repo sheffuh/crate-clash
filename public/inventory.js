@@ -13,10 +13,10 @@ const Inventory = (() => {
   const fine = i => i && typeof i.id === 'string' && typeof i.key === 'string' && Number.isFinite(i.v);
   function read() {
     if (cached) return cached; if (!works) return cached = mem; let q = null; try { q = JSON.parse(localStorage.ccInv || 'null'); } catch { }
-    if (q && Array.isArray(q.l)) mem = { l: q.l.filter(fine), d: Array.isArray(q.d) ? q.d : [], h: Array.isArray(q.h) ? q.h.filter(h => h && typeof h.d === 'string' && Array.isArray(h.out)) : [], x: Array.isArray(q.x) ? q.x : [] };
+    if (q && Array.isArray(q.l)) mem = { l: q.l.filter(fine).map(regem), d: Array.isArray(q.d) ? q.d : [], h: Array.isArray(q.h) ? q.h.filter(h => h && typeof h.d === 'string' && Array.isArray(h.out)) : [], x: Array.isArray(q.x) ? q.x : [] };
     return cached = mem;
   }
-  function write(o) { const q = read(); cached = mem = o = { ...o, h: o.h || q.h, x: o.x || q.x }; try { localStorage.ccInv = JSON.stringify(o); works = true; } catch { works = false; } badge(); if (dlg.open) draw(); return works; }
+  function write(o) { const q = read(); cached = mem = o = { ...o, l: o.l.map(regem), h: o.h || q.h, x: o.x || q.x }; try { localStorage.ccInv = JSON.stringify(o); works = true; } catch { works = false; } badge(); if (dlg.open) draw(); return works; }
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
   addEventListener('storage', e => { if (e.key === 'ccInv') { cached = null; badge(); if (dlg.open) draw(); } });
 
@@ -49,10 +49,10 @@ const Inventory = (() => {
   function faceHTML(i) {
     if (def(i)) { const q = Items.look(i); return `<div><img class="photo" alt="" src="${q.img}"></div><b>${esc(q.name)}</b><small>${q.rare}</small><strong>${usd(i.v)}</strong>`; }
     const s = find(i.key), name = i.key.slice(i.key.indexOf('/') + 1), r = RAR[i.k] || RAR[0], w = WEAR[i.w];
-    return `<div>${s < 0 ? '' : `<img alt="" src="${iconURL(s)}">`}</div><b>${esc(name)}</b><small>${r[0]}${w ? ', ' + w[0].toLowerCase() : ''}</small><strong>${usd(i.v)}</strong>`;
+    return `<div>${s < 0 ? '' : `<img alt="" src="${iconURL(s)}">`}</div><b>${esc(name)}</b><small>${s < 0 ? r[0] : rareOf(SKINS[s])}${w ? ', ' + w[0].toLowerCase() : ''}</small><strong>${usd(i.v)}</strong>`;
   }
   function cardHTML(i) {
-    const d = def(i), g = d && Items.groups.find(x => x.id === d.group), on = d && (Items.active(d.group) || {}).id === i.id;
+    const d = extra() ? Items.part(i.key) : null, g = d && Items.groups.find(x => x.id === d.group), on = d && (Items.active(d.group) || {}).id === i.id;
     return `<li style="--c:${d ? Items.look(i).colour : (RAR[i.k] || RAR[0])[1]}">${faceHTML(i)}${d ? `<button data-inv="use" data-v="${esc(i.id)}" aria-pressed="${on}" aria-label="${on ? g.off : g.use}, ${esc(Items.look(i).name)}">${on ? g.off : g.use}</button>` : ''}</li>`;
   }
   function draw() {
@@ -76,7 +76,7 @@ const Inventory = (() => {
   dlg.addEventListener('click', e => {
     if (e.target === dlg) return dlg.close(); const b = e.target.closest('[data-inv]'); if (!b) return; const { inv, v } = b.dataset;
     if (inv === 'close') return dlg.close(); if (inv === 'more') { shown += STEP; draw(); return; }
-    if (inv === 'use') { const d = def(read().l.find(i => i.id === v) || { key: '' }); if (d) { const on = (Items.active(d.group) || {}).id === v; Items.use(d.group, on ? null : v); draw(); } return; }
+    if (inv === 'use') { const d = Items.part((read().l.find(i => i.id === v) || { key: '' }).key); if (d) { const on = (Items.active(d.group) || {}).id === v; Items.use(d.group, on ? null : v); draw(); } return; }
     if (inv === 'view') view = v; else if (inv === 'group') group = v; else sort = v; shown = STEP; $('invl').scrollTop = 0; draw();
   });
   document.addEventListener('click', e => { if (e.target.closest('[data-do=inv]')) open(); });

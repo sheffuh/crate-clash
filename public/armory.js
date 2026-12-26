@@ -2,13 +2,13 @@
    Load after gfx.js and before games.js. Guns and 2D icons come from the same meshes. */
 'use strict';
 /* finish looked up by its two colours: [pattern, third colour]. Patterns: 0 solid, 1 camo, 2 digital, 3 fade, 4 hex, 5 case hardened,
-   6 damascus, 7 tiger, 8 circuit, 9 scales, 10 panels, 11 koi, 12 cut gem */
+   6 damascus, 7 tiger, 8 circuit, 9 scales, 10 panels, 11 koi, 12 cut gem, 13 nebula with stars, 14 waves, 15 folded paper, 16 speed dots */
 const FINISH = {};
 const finish = (c1, c2, pat, c3) => { FINISH[c1 + c2] = [pat, c3]; };
 
 const Armory = (() => {
   /* materials */
-  const PAINT = 0, POLY = 1, BLUED = 2, STEEL = 3, WOOD = 4, RUBBER = 5, GLASS = 6, BRASS = 7, HOLE = 8, SHELL = 9, FOAM = 10, LIGHT = 11;
+  const PAINT = 0, POLY = 1, BLUED = 2, STEEL = 3, WOOD = 4, RUBBER = 5, GLASS = 6, BRASS = 7, HOLE = 8, SHELL = 9, FOAM = 10, LIGHT = 11, CLOTH = 12, PLATE = 13, WRAP = 14; /* the last three are for gloves (gloves.js). Cloth: a corner's `edge` is 0 where the finish shows and 1 where the dark palm leather is */
 
   /* ---------- mesh kit: vertex = pos3 nor3 material edge ---------- */
   const rot = (p, r, ox = 0, oy = 0) => { const c = Math.cos(r), s = Math.sin(r); return p.map(([x, y]) => [ox + x * c - y * s, oy + x * s + y * c]); };
@@ -228,6 +228,10 @@ void paint(vec2 q, out vec3 c, out float me, out float ro){ me=.15; ro=.38; c=A;
  else if(pat==10){ c=A; float s=q.x+q.y*.7; float k=fract(s*.8+.12); c=mix(c,B,step(.56,k)*step(k,.8)); c=mix(c,C,step(.8,k)); c=mix(c,C,step(.84,fract(q.x*2.3))*step(q.y,.12)); float ln=min(abs(fract(q.x*2.5-q.y)-.5),abs(fract(q.y*5.+.2)-.5)); c=mix(C*.6,c,smoothstep(.015,.03,ln)); ro=.32; }
  else if(pat==11){ vec2 p=q*vec2(6.,8.); float d=9.; for(int j=1;j>=-1;j--){ float r=floor(p.y)+float(j); vec2 g=vec2(fract(p.x+.5*mod(r,2.))-.5,p.y-r); float l=length(g); if(l<.72&&g.y>-.2) d=l; } c=mix(A,A*1.9+.03,smoothstep(.07,.04,abs(fract(d*3.6)-.5)*.5)); float k=fb(q*vec2(2.2,3.4)+13.); c=mix(c,vec3(.9,.87,.8),smoothstep(.52,.53,k)); c=mix(c,B,smoothstep(.55,.56,fb(q*vec2(2.4,3.2)+15.)*smoothstep(.48,.55,k)+.02)); c=mix(c,C,smoothstep(.012,.0,abs(k-.52))); ro=.2; me=.25; }
  else if(pat==12){ vec3 f=facet(q*vec2(4.5,7.)); c=mix(C,A,.3+.7*f.x); c=mix(c,B,smoothstep(.72,1.,f.y)*.8); c=mix(B,c,smoothstep(.0,.07,f.z)); me=.3; ro=.07; }
+ else if(pat==13){ float a=fb(q*1.7+fb(q*2.3+5.)*1.3), b=fb(q*2.1+27.); c=mix(A,B,smoothstep(.48,.8,a)); c=mix(c,C,smoothstep(.6,.84,b)*.8); vec2 p=q*19., i=floor(p); float s=h1(i+7.); vec2 k=vec2(h1(i+1.),h1(i+3.))*.5+.25; c+=vec3(1.,.96,.88)*step(.8,s)*smoothstep(.03+.16*fract(s*37.),.0,length(fract(p)-k)); me=.3; ro=.24; }
+ else if(pat==14){ vec2 p=q*vec2(3.4,6.4); p.x+=.12*sin(q.y*5.); float d=9.; for(int j=1;j>=-1;j--){ float r=floor(p.y)+float(j); vec2 g=vec2(fract(p.x+.5*mod(r,2.))-.5,(p.y-r)*.62); float l=length(g); if(l<.56&&g.y>-.02) d=l; } float t=d*7.2; c=mix(B,A,smoothstep(.16,.24,abs(fract(t)-.5))); c=mix(c,A*.7,step(d,.12)); c=mix(c,C,smoothstep(.475,.49,d)*step(d,.57)); me=.25; ro=.28; }
+ else if(pat==15){ vec2 p=q*4.2; p+=.35*vec2(ns(q*2.+3.),ns(q*2.+17.)); vec2 g=vec2(p.x-p.y*.577,p.y*1.155), i=floor(g), f=fract(g); float u=step(1.,f.x+f.y), k=h1(i+u*31.+2.), m=h1(i*1.7+u*13.+9.); c=mix(A,B,step(.5,k))*(.72+.5*m); c=mix(c,C,step(.86,h1(i+u*5.+41.))); float e=min(abs(f.x+f.y-1.),min(min(f.x,f.y),min(1.-f.x,1.-f.y))); c*=.55+.45*smoothstep(.0,.05,e); me=.3; ro=.3; }
+ else if(pat==16){ float s=q.x+q.y*.45, z=fract(s*.62+.2); vec2 p=mat2(.8,.6,-.6,.8)*q*13., g=fract(p)-.5; float r=.72*smoothstep(.1,.85,z); c=mix(A,B,smoothstep(r+.05,r-.03,length(g))); c=mix(c,C,smoothstep(.0,.01,.075-abs(z-.93))); me=.35; ro=.28; }
 }
 void main(){ A=qa.rgb; B=qb.rgb; C=qc.rgb; glowc=qg.rgb; pat=int(qa.w+.5); wear=qb.w; em=qc.w; crateLid=qg.w; vec3 n=normalize(wn), v=normalize(eye-wp); vec2 q=abs(on.y)>.7?vec2(op.x,op.y+op.z):abs(on.x)>.7?vec2(op.x+op.z,op.y):op.xy; float g=fb(q*23.), g2=ns(q*90.); vec3 c; float me=0., ro=.5; vec3 add=vec3(0.);
  if(mt==0&&pat==12){ paint(q,c,me,ro); vec3 f=facet(q*vec2(4.5,7.)); n=normalize(n+vec3(f.xy-.5,0.)*.75); float nv0=max(dot(n,v),0.); add=c*(.1+.35*pow(nv0,3.)*f.y)+B*.25*pow(1.-nv0,3.); }
@@ -244,6 +248,10 @@ void main(){ A=qa.rgb; B=qb.rgb; C=qc.rgb; glowc=qg.rgb; pat=int(qa.w+.5); wear=
   if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){ vec4 t=texture(dec,vec2(u.x,1.-u.y)); c=mix(c,pat>0?vec3(.8,.76,.66):B,t.r*smoothstep(.25,.4,g+.12)); }
   float w=ed*(g+.12)+smoothstep(.6,.72,fb(q*6.+71.))*.35+smoothstep(.6,.7,ns(mat2(.8,.6,-.6,.8)*q*vec2(4.,120.))*ns(q*3.+2.))*.5; float b=smoothstep(.56,.66,w); c=mix(c,vec3(.3,.29,.28),b); me=mix(me,.9,b); c*=1.-.45*smoothstep(.3,-.02,op.y+(g-.5)*.2)*(1.-crateLid); }
  else if(mt==10){ c=vec3(.03)*(.7+.6*g2); ro=.95; add=glowc*.35*(1.-crateLid*.5); }
+ else if(mt==12||mt==14){ /* gloves: the finish as dyed cloth or leather, with dark leather on the palm */ vec2 u=op.xy+op.z*vec2(.7,.35); paint(u*1.35,c,me,ro); c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.92)*.92; float wv=sin(u.x*230.)*sin(u.y*230.); c*=.9+.1*wv+.18*(g-.5); c=mix(c,vec3(dot(c,vec3(.33)))*.8,wear*smoothstep(.45,.75,fb(u*6.+51.))); me*=.18; ro=.5+.18*g;
+  if(mt==14){ float t=op.y*8.5+op.x*2.4+op.z*1.5+.35*sin(op.y*7.), f=fract(t); c*=mix(.38,1.,smoothstep(.0,.16,f))*(.94+.12*h1(vec2(floor(t),3.))); n=normalize(n+vec3(0.,(f-.55)*.55,0.)); }
+  else { float k=smoothstep(.47,.53,ed), sm=abs(ed-.5); c*=1.-.55*smoothstep(.1,.02,sm); c=mix(c,(vec3(.016)+C*.028)*(.7+.6*fb(u*14.)),k); me*=1.-k; ro=mix(ro,.62,k); } }
+ else if(mt==13){ c=mix(B,A,.12)*(.86+.2*g); ro=.42+.12*g; me=.12; }
  else { c=vec3(.03); add=glowc*2.2; }
  /* fine surface grain */ vec3 nn=normalize(n+(vec3(ns(q*70.),ns(q*70.+9.),ns(q*70.+21.))-.5)*(mt==1||mt==5?.16:.035)*ro*2.);
  float nl=max(dot(nn,L),0.), nv=max(dot(nn,v),.03); float lit=1.; vec3 s=lp.xyz*.5+.5; if(useSh>.5&&s.x>0.&&s.x<1.&&s.y>0.&&s.y<1.&&s.z<1.){ lit=0.; float bi=.0014+.003*(1.-nl); for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++) lit+=texture(sh,vec3(s.xy+vec2(i,j)*1.1/1536.,s.z-bi)); lit/=9.; }
@@ -262,7 +270,7 @@ void main(){ A=qa.rgb; B=qb.rgb; C=qc.rgb; glowc=qg.rgb; pat=int(qa.w+.5); wear=
   }
 
   let gl, main, shadow, tex, noSh, rows, fbo = null, fbW = 0, fbH = 0, list = [], sets = []; const mesh = {}, ID = Mat.trs(0, 0, 0);
-  const bounds = {}; for (const k in MODELS) { const v = MODELS[k], b = [9, 9, 9, -9, -9, -9]; for (let i = 0; i < v.length; i += 8) for (let j = 0; j < 3; j++) { b[j] = Math.min(b[j], v[i + j]); b[j + 3] = Math.max(b[j + 3], v[i + j]); } bounds[k] = b; }
+  const bounds = {}; for (const k in MODELS) size(k); function size(k) { const v = MODELS[k], b = [9, 9, 9, -9, -9, -9]; for (let i = 0; i < v.length; i += 8) for (let j = 0; j < 3; j++) { b[j] = Math.min(b[j], v[i + j]); b[j + 3] = Math.max(b[j + 3], v[i + j]); } bounds[k] = b; }
   function decal() {
     const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 512, 256); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
     x.font = '900 86px "Arial Black", Impact, sans-serif'; x.fillText('CLASH', 256, 74, 470); x.font = '700 34px "Courier New", monospace'; x.fillText('WEAPON CASE  CC-07', 256, 146, 470);
@@ -289,7 +297,7 @@ void main(){ A=qa.rgb; B=qb.rgb; C=qc.rgb; glowc=qg.rgb; pat=int(qa.w+.5); wear=
   function send(l) {
     const by = new Map(); for (const d of l) { const k = d.fine === false ? d.name + '~' : d.name; let q = by.get(k); if (!q) by.set(k, q = [[], []]); q[d.flat ? 1 : 0].push(d); }
     if (D.length < l.length * FL) D = new Float32Array(l.length * FL * 2); let i = 0; const out = [];
-    for (const [k, [a, b]] of by) { const m = mesh[k] || add(k, rough(MODELS[k.slice(0, -1)])); out.push({ m, from: i, n: a.length + b.length, dark: a.length }); for (const q of [a, b]) for (const d of q) { const o = i++ * FL; D.set(d.M, o); D.set(d.a, o + 16); D[o + 19] = d.pat; D.set(d.b, o + 20); D[o + 23] = d.wear; D.set(d.c, o + 24); D[o + 27] = d.em; D.set(d.glowc, o + 28); D[o + 31] = d.name === 'crateLid' ? 1 : 0; } }
+    for (const [k, [a, b]] of by) { const m = mesh[k] || add(k, MODELS[k] || rough(MODELS[k.slice(0, -1)])); out.push({ m, from: i, n: a.length + b.length, dark: a.length }); for (const q of [a, b]) for (const d of q) { const o = i++ * FL; D.set(d.M, o); D.set(d.a, o + 16); D[o + 19] = d.pat; D.set(d.b, o + 20); D[o + 23] = d.wear; D.set(d.c, o + 24); D[o + 27] = d.em; D.set(d.glowc, o + 28); D[o + 31] = d.name === 'crateLid' ? 1 : 0; } }
     gl.bindBuffer(gl.ARRAY_BUFFER, rows); gl.bufferData(gl.ARRAY_BUFFER, D.subarray(0, i * FL), gl.DYNAMIC_DRAW); return out;
   }
   function draws(l, dark) { gl.bindBuffer(gl.ARRAY_BUFFER, rows); for (const { m, from, n, dark: k } of l) { const c = dark ? k : n; if (!c) continue; gl.bindVertexArray(m.vao); for (let i = 0; i < 8; i++) gl.vertexAttribPointer(3 + i, 4, gl.FLOAT, false, FL * 4, (from * FL + i * 4) * 4); gl.drawArraysInstanced(gl.TRIANGLES, 0, m.n, c); } }
@@ -298,6 +306,8 @@ void main(){ A=qa.rgb; B=qb.rgb; C=qc.rgb; glowc=qg.rgb; pat=int(qa.w+.5); wear=
     setup, shadow(LVP) { sets = list.length ? send(list) : []; if (!sets.length) return; gl.useProgram(shadow.p); gl.uniformMatrix4fv(shadow.u.VP, false, LVP); draws(sets, true); },
     main(o) { if (!sets.length) return; common(o.vp, o.LVP, o.eye, o.L, o.dim, o.shTex); draws(sets); }, clear() { list = []; sets = []; }
   };
+  /* a model made in another file: its corners as numbers, see Kit */
+  function model(name, v) { MODELS[name] = v; size(name); delete mesh[name]; }
   /* one gun rendered to a canvas, side on and slightly turned; cached */
   const shots = new Map();
   function shot(type, c1, c2, c3, pat, wear, asp) {
@@ -312,7 +322,7 @@ void main(){ A=qa.rgb; B=qb.rgb; C=qc.rgb; glowc=qg.rgb; pat=int(qa.w+.5); wear=
     const big = document.createElement('canvas'); big.width = W; big.height = H; big.getContext('2d').putImageData(new ImageData(px, W, H), 0, 0); const out = document.createElement('canvas'); out.width = W / 2; out.height = H >> 1; const x = out.getContext('2d'); x.imageSmoothingQuality = 'high'; x.translate(0, out.height); x.scale(1, -1); x.drawImage(big, 0, 0, W / 2, out.height);
     if (shots.size > 90) shots.delete(shots.keys().next().value); shots.set(key, out); return out;
   }
-  return { layer, put, row, show, shot, lin, bounds, get ready() { return !!gl && Gfx.ok; }, BH, HZ };
+  return { Kit, CLOTH, PLATE, WRAP, model, layer, put, row, show, shot, lin, bounds, get ready() { return !!gl && Gfx.ok; }, BH, HZ };
 })();
 Gfx.layer(Armory.layer);
 

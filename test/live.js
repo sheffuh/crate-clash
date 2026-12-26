@@ -11,7 +11,7 @@ const { open, page } = require('./run.js'); let bad = 0; const ok = (c, l) => { 
   await A.evaluate(() => { Shop.earn(5000); [Hub.me.x, Hub.me.z] = Hub.plots.stage.at(0, 9.1); }); await B.evaluate(() => { Hub.me.x = 60; Hub.me.z = 60; }); await ms(600); await shot(A, 'stage');
   }
   if (part === '1') {
-  const idle = await B.evaluate(() => $('react').hidden); await A.keyboard.press('e'); await ms(500); await shot(A, 'choose'); ok(await A.evaluate(() => document.querySelectorAll('.livepick button:not(:disabled)').length === CRATES.length + 1 + Items.cases.length), 'every case of the shop is offered');
+  const idle = await B.evaluate(() => $('react').hidden); await A.keyboard.press('e'); await ms(500); await shot(A, 'choose'); ok(await A.evaluate(() => document.querySelectorAll('.livepick button:not(:disabled)').length === CRATES.length + KNIFE_CASES.length + Items.cases.length), 'every case of the shop is offered');
   const coins = await A.evaluate(() => [Shop.coins, Shop.price[4], Inventory.all().length]); await A.click('[data-hub="#4"]'); await ms(300); ok(await A.evaluate(([a, p, n]) => Shop.coins === a - p && Inventory.all().length === n + 1, coins), 'paid and saved before the reel stops');
   await B.waitForFunction(() => LiveCases.now.length === 1); const strip = p => p.evaluate(() => JSON.stringify(LiveCases.now[0].r.L.flat().map(d => [d.key, d.v]))); ok(await strip(A) === await strip(B), 'both pages spin the same reel');
   ok(idle && await B.isVisible('[data-id=watch]'), 'someone far away can choose to watch'); await B.keyboard.press('v'); await ms(1200); ok(await B.evaluate(() => Hub.mode && Hub.mode.id === 'watch' && !$('react').hidden), 'V watches from afar'); await shot(A, 'spin'); await shot(B, 'watch');
