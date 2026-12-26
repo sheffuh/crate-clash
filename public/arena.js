@@ -332,7 +332,7 @@ const Arena = window.Arena = (() => {
   document.addEventListener('mousedown', e => { if (on && !byTouch && (locked() || noLock) && closed() && e.button === 2) pulling(2); });
   document.addEventListener('mouseup', e => { if (!on) return; if (e.button === 2) inp.aim = inp.heavy = 0; else inp.fire = 0; });
   document.addEventListener('wheel', e => { if (on && closed() && (locked() || noLock)) swap(e.deltaY > 0 ? 'blade' : 'gun'); }, { passive: true });
-  document.addEventListener('pointerlockchange', () => { if (!on) return; if (!locked()) calmDown(); draw(true); });
+  let had = false; document.addEventListener('pointerlockchange', () => { const was = had; had = locked(); if (!on) return; if (!locked()) { calmDown(); if (was && closed() && document.hasFocus()) Menu.escape(); /* the browser took Escape to end the lock */ } draw(true); });
   /* first in line, so that the hub under the arena does not also act on these keys */
   addEventListener('keydown', e => {
     if (!on || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return; e.stopImmediatePropagation(); if (e.code === 'Escape') { if (panel) { panel = ''; draw(true); } return; } if (/BUTTON/.test(e.target.tagName) && /Space|Enter/.test(e.code) || e.code === 'Tab') return;
@@ -360,7 +360,7 @@ const Arena = window.Arena = (() => {
     root.innerHTML = `<div class="artop"><p>${D ? '1v1' : 'Practice range'}<span>${D ? D.bot ? 'Bot' : 'Online' : room ? others().length + 1 + ' here' : 'Only you'}</span></p>${D ? '' : `<button data-ar="duel">1v1</button><button data-ar="drill">${drill ? 'Stop drill' : '30 second drill'}</button>`}<button data-ar="bag">Weapons</button><button data-ar="${D ? 'range' : 'leave'}">Leave</button></div>
     ${md === 'wait' && !D ? '<p class="arwait" role="status">Looking for an opponent<button data-ar="stop">Stop</button></p>' : asks && !panel ? `<p class="arwait" role="status">${esc(asks.n)} wants a 1v1<button class="go" data-ar="wait">Fight</button></p>` : ''}
     ${over ? overHTML() : panel === 'bag' ? bagHTML() : panel === 'duel' ? duelHTML() : ''}
-    ${!ready && !byT ? '<div class="arclick"><b>Click to aim</b><span>WASD to move, Space to jump</span><span>Click to shoot, right click to aim or stab</span><span>R to reload, Q to switch to your knife, F to inspect it</span><span>B for weapons, Enter for 1v1, Esc to free the mouse</span></div>' : ''}
+    ${!ready && !byT ? '<div class="arclick"><b>Click to aim</b><span>WASD to move, Space to jump</span><span>Click to shoot, right click to aim or stab</span><span>R to reload, Q to switch to your knife, F to inspect it</span><span>B for weapons, Enter for 1v1, Esc for the menu</span></div>' : ''}
     ${byT && !panel && !over ? `<div class="arpad"><button data-hold="swap">${W.slot === 'gun' ? 'Knife' : 'Gun'}</button><button data-hold="load"${W.slot === 'gun' ? '' : ' disabled'}>Reload</button><button data-hold="aim">${W.slot === 'gun' ? 'Aim' : 'Stab'}</button><button data-hold="look">Inspect</button><button data-hold="jump">Jump</button><button data-hold="fire">${W.slot === 'gun' ? 'Fire' : 'Slash'}</button></div>` : ''}`;
     const l = root.querySelector('.arbag ul'); if (l) l.scrollTop = top; if (focus) { const e = [...root.querySelectorAll('[data-ar]')].find(b => b.dataset.ar === focus[0] && b.dataset.id === focus[1] && b.dataset.v === focus[2]); if (e) e.focus({ preventScroll: true }); }
   }

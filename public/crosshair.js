@@ -36,7 +36,7 @@ const Crosshair = (() => {
   function preview() {
     const cv = $('crossview'); if (!cv) return; const w = cv.clientWidth, h = cv.clientHeight, d = devicePixelRatio || 1; if (!w) return; if (cv.width !== Math.round(w * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
     const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.fillStyle = '#9fb4c4'; c.fillRect(0, 0, w, h); c.fillStyle = '#39424c'; c.fillRect(w / 2, 0, w / 2, h); c.fillStyle = '#6d7a58'; c.fillRect(0, h * .72, w / 2, h); c.fillStyle = '#23282d'; c.fillRect(w / 2, h * .72, w / 2, h);
-    for (const x of [w / 6, w / 2, w * 5 / 6]) draw(c, x, h / 2, { spread: kick * 14 });
+    for (const x of [w / 4, w * 3 / 4]) draw(c, x, h / 2, { spread: kick * 14 });
   }
   function shoot() { kick = 1; last = performance.now(); cancelAnimationFrame(raf); const f = t => { kick = Math.max(0, kick - Math.max(0, t - last) / 350); last = t; preview(); if (kick && $('crossview')) raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); }
   Menu.tab({
