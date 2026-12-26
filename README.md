@@ -185,6 +185,18 @@ The **My skins** button at the bottom of the hub opens a panel with four tabs. *
 
 The **Case shop** button next to it opens the case shop from anywhere in the hub while you are on foot.
 
+### First person and inspecting
+
+Press **P**, or the **1st person** button, to see the hub through your own eyes, with your hands holding your gun or knife. Press it again to go back behind your character. The game remembers your choice, and there is also a checkbox for it in the menu under **Settings**. Emotes, rides, table games and **Show off** are always seen from outside.
+
+Press **I**, or **Inspect**, to look at the skin in your hand. Long guns and pistols are turned to show both sides, the revolver and the hand cannon spin around the trigger finger, the karambit spins on its ring, the bowie knife is thrown and caught, the dagger turns between the fingers and the butterfly knife flips open and shut. Other players see it too.
+
+- In first person you can keep walking while you inspect.
+- From outside, your character turns round and the camera comes closer. Walking away ends it.
+- In the practice range and the 1v1 arena, press **F** or **I**. Shooting, aiming, reloading or changing the weapon ends it at once.
+
+With reduced motion turned on in your device's settings, the weapon is only held up, without spins.
+
 ### Hub controls
 
 | Key | Action |
@@ -198,6 +210,8 @@ The **Case shop** button next to it opens the case shop from anywhere in the hub
 | Click | Use what is in front of you, while the mouse is locked |
 | E | Use what is in front of you |
 | F | Show off the skin in your hand |
+| I | Inspect the skin in your hand |
+| P | Switch between first and third person |
 | M | Map: guide me to a place, or go straight there |
 | R | Get on or off your ride |
 | T | Rides: switch your ride, the same as the **Rides** button at the bottom |
@@ -293,6 +307,7 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `public/menu.js` | The menu, with its rides and settings tabs. The top of the file explains how to add a tab |
 | `public/music.js` | The hub's music, the volumes and the menu's Sound tab. The top of the file explains how to add a track |
 | `public/nav.js`, `public/nav.css` | The map, the small map, the compass and the way to a place |
+| `public/inspect.js` | Inspecting: the move of every weapon, and your own hands and weapon in first person. The top of the file explains it |
 | `public/mouselook.js` | Locks the mouse to the camera in the hub |
 | `public/hub.js`, `public/showroom.js` | The hub's map, and walking around in it |
 | `public/props.js`, `public/scenery.js` | Trees, flowers, streetlights, cars and signs; the hub's sky, birds and balloons |
