@@ -11,17 +11,18 @@
    Hands.place(type, W, off) puts a hand on a weapon: W is the matrix the weapon is drawn with, and the answer is [M, side, pose]. */
 'use strict';
 /* A smooth skin round a list of groups. A group is { k, l: [[a, b, ra, rb], ...] }: rounded sticks from a to b, melted together over a width k.
-   join: how much the groups melt into the first one, while the others keep a crease between them. cell: the size of one step */
-function smoothSkin(groups, cell, join = .03, fat = 0) {
-  const { min, max, sqrt, floor, ceil, hypot } = Math, lo = [9, 9, 9], hi = [-9, -9, -9], pack = groups.map(g => ({ k: g.k, l: g.l.map(([a, b, ra, rb = ra]) => { const d = b.map((v, i) => v - a[i]); for (const [p, r] of [[a, ra], [b, rb]]) for (let i = 0; i < 3; i++) { lo[i] = min(lo[i], p[i] - r); hi[i] = max(hi[i], p[i] + r); } return [...a, ...d, d[0] * d[0] + d[1] * d[1] + d[2] * d[2] || 1e-9, ra, rb - ra]; }) }));
+   join: how much the groups melt into the first one, while the others keep a crease between them. cell: the size of one step.
+   floor: everything below this height is cut off flat */
+function smoothSkin(groups, cell, join = .03, fat = 0, floorY = -9) {
+  const { min, max, sqrt, ceil, hypot } = Math, lo = [9, 9, 9], hi = [-9, -9, -9], pack = groups.map(g => ({ k: g.k, l: g.l.map(([a, b, ra, rb = ra]) => { const d = b.map((v, i) => v - a[i]); for (const [p, r] of [[a, ra], [b, rb]]) for (let i = 0; i < 3; i++) { lo[i] = min(lo[i], p[i] - r); hi[i] = max(hi[i], p[i] + r); } return [...a, ...d, d[0] * d[0] + d[1] * d[1] + d[2] * d[2] || 1e-9, ra, rb - ra]; }) }));
   const melt = (a, b, k) => { const h = max(k - Math.abs(a - b), 0) / k; return min(a, b) - h * h * k * .25; };
   const at = (x, y, z) => {
     let first = 9, rest = 9; for (let i = 0; i < pack.length; i++) {
       let d = 9; const { k, l } = pack[i]; for (const c of l) { const X = x - c[0], Y = y - c[1], Z = z - c[2], t = clamp((X * c[3] + Y * c[4] + Z * c[5]) / c[6], 0, 1), p = X - c[3] * t, q = Y - c[4] * t, r = Z - c[5] * t; d = melt(d, sqrt(p * p + q * q + r * r) - c[7] - c[8] * t, k); }
-      if (i) rest = melt(rest, d, .016); else first = d;
-    } return (pack.length > 1 ? melt(first, rest, join) : first) - fat;
+      if (i) rest = melt(rest, d, join * .46); else first = d;
+    } const d = (pack.length > 1 ? melt(first, rest, join) : first) - fat; return floorY > -9 ? -melt(-d, y - floorY, cell * .8) : d;
   };
-  const m = fat + cell * 1.6, n = [0, 1, 2].map(i => ceil((hi[i] - lo[i] + 2 * m) / cell) + 1), o = lo.map(v => v - m), [A, B, C] = n, v = new Float32Array(A * B * C), id = (i, j, k) => i + A * (j + B * k);
+  const m = fat + cell * 1.6 + max(...pack.map(g => g.k)) * .45, n = [0, 1, 2].map(i => ceil((hi[i] - lo[i] + 2 * m) / cell) + 1), o = lo.map(v => v - m), [A, B, C] = n, v = new Float32Array(A * B * C), id = (i, j, k) => i + A * (j + B * k);
   for (let k = 0; k < C; k++) for (let j = 0; j < B; j++) for (let i = 0; i < A; i++) v[id(i, j, k)] = at(o[0] + i * cell, o[1] + j * cell, o[2] + k * cell);
   const pts = new Map(), slope = (x, y, z) => { const e = cell * .3, g = [at(x + e, y, z) - at(x - e, y, z), at(x, y + e, z) - at(x, y - e, z), at(x, y, z + e) - at(x, y, z - e)], l = hypot(...g) || 1; return g.map(q => q / l); };
   /* one corner in every step the skin passes through, pulled onto the skin */
@@ -61,7 +62,7 @@ const Hands = (() => {
   const made = {};
   function verts(pose, side, fat = 0, fine = false) {
     const skin = c => { const l = smoothSkin(POSES[pose]().map(g => ({ k: g.k, l: g.l.map(([a, b, ...r]) => [[a[0] * side, a[1], a[2]], [b[0] * side, b[1], b[2]], ...r]) })), c, .035, fat); return l; };
-    const v = skin(fine ? .027 : .04); v.low = skin(.075); return v;
+    const v = skin(fine ? .027 : .046); v.low = skin(.062); return v;
   }
   function mesh(pose, side, fat = 0, fine = false) { const n = 'hand.' + pose + (side > 0 ? 'L' : 'R') + (fat || '') + (fine ? '!' : ''); if (!made[n]) { made[n] = 1; Gfx.mesh(n, verts(pose, side, fat, fine)); } return n; }
   /* the wrist of a hand drawn with M, and M itself from a weapon's matrix */
