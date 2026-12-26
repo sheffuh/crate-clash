@@ -91,8 +91,8 @@ const Body = (() => {
   skinned('b.shoe', .019, .04, [{ k: .035, l: [[[0, .0, -.024], [0, -.04, -.034], .064, .066], [[0, -.05, -.045], [0, -.075, -.045], .064, .062], [[0, -.02, -.005], [0, -.066, .085], .06, .046], [[-.02, -.082, -.02], [-.026, -.084, .112], .048, .05], [[.02, -.082, -.02], [.022, -.084, .12], .048, .05]] }], .03, -.112);
   /* a sole: narrower at the arch, wide at the ball of the foot. rows: [height, how far out], wide: how much wider all round */
   const sole = (k, rows, wide = 0, from = 0, to = 1) => {
-    const at = (u, y, r) => { const a = u * TAU, z = sin(a), w = .068 + .014 * z - .008 * cos(z * 3); return [cos(a) * (w + r + wide), y, .036 + z * (.151 + r + wide)]; }, open = to - from < 1, n = rows.length - (open ? 1 : 0);
-    k.grid(Math.ceil((k.hi ? 24 : 10) * (to - from)), n, (u, v) => { u = lerp(from, to, u); const i = Math.round(v * n), [y, r, up = 0] = rows[min(i, rows.length - 1)], p = i === rows.length ? [0, y, .036] : at(u, y, r), a = u * TAU, f = up >= 1 ? .2 : 1; return [...p, ...unit([cos(a) * f, up, sin(a) * f])]; }, open);
+    const at = (u, y, r) => { const a = u * TAU, z = sin(a), w = .068 + .014 * z - .008 * cos(z * 3); return [cos(a) * (w + r + wide), y, .036 + z * (.151 + r + wide)]; }, open = to - from < 1, l = open ? rows : [[rows[0][0], 0, -9, 1], ...rows, [rows[rows.length - 1][0], 0, 9, 1]], n = l.length - 1; /* a whole one is closed at the bottom and the top */
+    k.grid(Math.ceil((k.hi ? 24 : 12) * (to - from)), n, (u, v) => { u = lerp(from, to, u); const [y, r, up = 0, mid] = l[Math.round(v * n)], a = u * TAU, f = up >= 1 ? .2 : 1; return [...(mid ? [0, y, .036] : at(u, y, r)), ...unit([cos(a) * f, up, sin(a) * f])]; }, open);
   };
   shape('b.sole', k => sole(k, [[-.132, -.012, -.6], [-.122, 0, -.1], [-.1, .002, .2], [-.09, -.008, 1]]));
   skinned('b.foot', .0135, .034, [{ k: .045, l: [[[0, .06, -.02], [0, -.02, -.026], .052, .05], [[0, -.02, -.026], [0, -.086, -.05], .05, .046], [[0, -.03, -.01], [0, -.084, .07], .05, .038], [[-.03, -.1, .0], [-.034, -.102, .085], .03, .03], [[.026, -.092, .0], [.03, -.1, .09], .03, .031]] },
