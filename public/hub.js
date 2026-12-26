@@ -115,7 +115,7 @@ const Hub = window.Hub = (() => {
   function model(type, f) { models[type] = f; }
   function item(row, x, y, z, s, ry, em) { models[row[0]] ? models[row[0]](row, x, y, z, s, ry, em) : drawGun3D(row[0], row[2], row[3], x, y, z, s, ry, 0, em); }
   /* the skin a person has in hand, in the hand matrix that drawChar returns with st.hold */
-  function carry(a, H) { const q = a.hd && SKINS[a.hd.s]; if (!q || !H) return; models[q[0]] ? models[q[0]](q, H[12], H[13], H[14], .46, a.ang - Math.PI / 2, .2) : heldGun(q[0], q[2], q[3], H, .5); }
+  function carry(a, H) { const q = a.hd && SKINS[a.hd.s]; if (!q || !H) return; models[q[0]] ? models[q[0]](q, H[12], H[13], H[14], .46, a.ang - Math.PI / 2, .2) : Inspect.held(q[0], q[2], q[3], H, .5, .05, a.ang, a.fx ? null : Inspect.of(a)); }
   /* a button beside My skins while walking around, with a key of its own: { id, label, key: 'KeyG', press(), show() (optional) } */
   const buttons = []; function button(o) { buttons.push(o); }
   const action = o => button({ ...o, press: o.use }); /* the same with use() in place of press(), for files written before button */

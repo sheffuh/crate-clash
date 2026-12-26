@@ -79,6 +79,10 @@ const Armory = (() => {
   const K = f => { const k = new Kit(); f(k); return k.v; };
 
   /* ---------- guns: muzzle to +x ---------- */
+  /* the butterfly knife in parts, because it folds when someone inspects it: blade, lower handle, upper handle with the latch */
+  const flyBlade = k => { k.poly(PAINT, [[-.1, .02], [1.0, .0, .2], [1.3, .1, .15], [1.55, .29], [1.05, .25, .1], [-.1, .25]], .065, .055, 0, .028); k.poly(HOLE, [[.08, .17], [.92, .17, .02], [.92, .2, .02], [.08, .2]], .068, .003); k.box(STEEL, -.14, .135, 0, .12, .25, .09, .015); };
+  const flyHandle = (k, y, a) => { const P = p => rot(p, a, -.16, y); k.poly(STEEL, P([[.05, -.07, .05], [.05, .07, .05], [-.2, .085], [-1.1, .075, .05], [-1.16, 0, .04], [-1.1, -.075, .05], [-.2, -.085]]), .13, .03); for (let i = 0; i < 6; i++) k.poly(HOLE, P([[-.2 - i * .15, -.036, .03], [-.09 - i * .15, -.036, .03], [-.09 - i * .15, .036, .03], [-.2 - i * .15, .036, .03]]), .134, .004); k.pin(BRASS, -.16, y, .035, .15); const e = P([[-1.08, 0]])[0]; k.pin(BRASS, e[0], e[1], .024, .145); };
+  const flyLatch = k => { k.box(STEEL, -1.33, .4, 0, .05, .16, .05, .01, .1); };
   const MODELS = {
     pistol: K(k => {
       k.poly(PAINT, [[-.62, .16], [.84, .16], [.84, .38, .05], [.78, .44, .02], [-.58, .44, .03], [-.62, .38]], .23, .035);
@@ -149,11 +153,8 @@ const Armory = (() => {
       k.poly(BLUED, [[1.14, .48], [1.28, .48], [1.26, .58, .02], [1.22, .58, .02]], .04, .008); k.box(BLUED, -.34, .49, 0, .1, .06, .11, .01); for (const [x, y] of [[.36, .08], [-.4, .3], [-.3, .1]]) k.pin(STEEL, x, y, .02, .17);
     }),
     /* flipped open: blade forward, the two handle halves apart behind it */
-    butterfly: K(k => {
-      k.poly(PAINT, [[-.1, .02], [1.0, .0, .2], [1.3, .1, .15], [1.55, .29], [1.05, .25, .1], [-.1, .25]], .065, .055, 0, .028); k.poly(HOLE, [[.08, .17], [.92, .17, .02], [.92, .2, .02], [.08, .2]], .068, .003); k.box(STEEL, -.14, .135, 0, .12, .25, .09, .015);
-      for (const [y, a] of [[.23, -.13], [.04, .13]]) { const P = p => rot(p, a, -.16, y); k.poly(STEEL, P([[.05, -.07, .05], [.05, .07, .05], [-.2, .085], [-1.1, .075, .05], [-1.16, 0, .04], [-1.1, -.075, .05], [-.2, -.085]]), .13, .03); for (let i = 0; i < 6; i++) k.poly(HOLE, P([[-.2 - i * .15, -.036, .03], [-.09 - i * .15, -.036, .03], [-.09 - i * .15, .036, .03], [-.2 - i * .15, .036, .03]]), .134, .004); k.pin(BRASS, -.16, y, .035, .15); const e = P([[-1.08, 0]])[0]; k.pin(BRASS, e[0], e[1], .024, .145); }
-      k.box(STEEL, -1.33, .4, 0, .05, .16, .05, .01, .1);
-    }),
+    butterfly: K(k => { flyBlade(k); flyHandle(k, .23, -.13); flyHandle(k, .04, .13); flyLatch(k); }),
+    butterfly0: K(flyBlade), butterfly1: K(k => flyHandle(k, .04, .13)), butterfly2: K(k => { flyHandle(k, .23, -.13); flyLatch(k); }),
     bowie: K(k => {
       k.poly(PAINT, [[-.1, -.08], [.95, -.1, .3], [1.45, .02, .2], [1.78, .3], [1.5, .2, .15], [1.22, .22, .06], [1.12, .3, .04], [-.1, .3]], .08, .08, 0, .034); k.poly(STEEL, [[-.02, .27], [1.08, .27], [1.08, .3], [-.02, .3]], .084, .004); k.poly(HOLE, [[.05, .17], [.95, .17, .02], [.95, .21, .02], [.05, .21]], .083, .003);
       k.poly(BRASS, [[-.21, -.24, .05], [-.1, -.26, .05], [-.09, .1], [-.1, .46, .05], [-.21, .44, .05], [-.19, .1]], .17, .03); k.poly(WOOD, [[-.2, -.03], [-.2, .25], [-.5, .28, .15], [-.85, .23, .15], [-1.15, .29, .06], [-1.2, -.08, .06], [-.85, -.02, .15], [-.5, -.07, .15]], .18, .06);
@@ -321,13 +322,21 @@ function drawGun3D(type, c1, c2, x, y, z, s, ry, rx = 0, em = .12) {
   if (!Armory.ready) return; const f = FINISH[c1 + c2] || [4, '#15171b'];
   Armory.put(type, Mat.trs(x, y, z, s, s, s, ry, rx), c1, c2, f[1], f[0], .12, em * .25);
 }
-/* where a hand holds each of them, on the model, and how far a blade is tipped up in the fist */
-const GRIPS = { pistol: [-.42, -.28], handcannon: [-.42, -.3], revolver: [-.5, -.22], smg: [-.3, -.25], rifle: [-.32, -.25], carbine: [-.4, -.28], shotgun: [-.72, 0], sniper: [-.85, -.3], knife: [-.6, .12, .4], karambit: [-.6, .12, .4], butterfly: [-.65, .1, .4], bowie: [-.6, .1, .4], dagger: [-.6, .12, .4] };
+/* where the hands hold each of them, on the model: the middle of the handle, how far a blade is tipped up in the fist, how far the top of the handle
+   leans to the muzzle, and for guns the other hand: its place, its pose (see hands.js) and how far it is turned */
+const BLADES = [.8, Math.PI / 2];
+const GRIPS = {
+  pistol: [-.43, -.2, 0, .13, [-.43, -.25, 'wrap', .13]], handcannon: [-.44, -.23, 0, .14, [-.44, -.28, 'wrap', .14]], revolver: [-.5, -.19, 0, .3, [-.5, -.24, 'wrap', .3]],
+  smg: [-.27, -.23, 0, .24, [.6, .07, 'cup', .5]], rifle: [-.27, -.22, 0, .23, [.55, .03, 'cup', .5]], carbine: [-.36, -.23, 0, .2, [.55, .1, 'cup', .5]],
+  shotgun: [-.76, .02, 0, .9, [.62, .03, 'cup', .5]], sniper: [-.76, -.27, 0, .28, [.5, -.04, 'cup', .5]],
+  knife: [-.47, .13, ...BLADES], karambit: [-.5, .15, .8, 1.05], butterfly: [-.44, .135, ...BLADES], bowie: [-.5, .125, ...BLADES], dagger: [-.44, .15, ...BLADES]
+};
 /* a gun or knife in someone's hand. H: the hand as drawChar returns it with st.hold, or any matrix with +z where the barrel points */
 function heldGun(type, c1, c2, H, s, em = .05) {
-  if (!Armory.ready || !H) return; const f = FINISH[c1 + c2] || [4, '#15171b'], [x, y, up = 0] = GRIPS[type] || [0, 0];
-  Armory.put(type, Mat.mul(Mat.mul(H, T(0, 0, 0, s, s, s, -Math.PI / 2, 0, up)), T(-x, -y, 0)), c1, c2, f[1], f[0], .12, em);
+  if (!Armory.ready || !H) return; const f = FINISH[c1 + c2] || [4, '#15171b']; Armory.put(type, heldAt(type, H, s), c1, c2, f[1], f[0], .12, em);
 }
+/* the matrix it is drawn with there */
+function heldAt(type, H, s) { const [x, y, up = 0] = GRIPS[type] || [0, 0]; return Mat.mul(Mat.mul(H, T(0, 0, 0, s, s, s, -Math.PI / 2, 0, up)), T(-x, -y, 0)); }
 function drawGun2D(c, type, c1, c2, pat, w, h) {
   const f = FINISH[c1 + c2] || [4, '#15171b'], im = Armory.shot(type, c1, c2, f[1], f[0], .12, w / h); if (im) c.drawImage(im, -w * .455, -h * .455, w * .91, h * .91);
 }

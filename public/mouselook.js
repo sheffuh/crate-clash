@@ -34,7 +34,7 @@ const Look = (() => {
   });
   document.addEventListener('mousemove', e => {
     if (!locked() || !wanted()) return; const v = Hub.view, k = Settings.look(false) * SPEED, x = clamp(e.movementX, -400, 400), y = clamp(e.movementY, -400, 400);
-    v.yaw -= x * k; v.pitch = clamp(v.pitch + y * k * .65 * Settings.up, ...(Hub.mode && Hub.mode.pitch || [.05, 1.1]));
+    v.yaw -= x * k; v.pitch = clamp(v.pitch + y * k * .65 * Settings.up, ...Hub.view.range);
   });
   return { get locked() { return locked(); }, hint: () => locked() ? 'mouse to look, Q to free it' : able && Settings.get('lock') ? 'Q or click to look' : 'drag to look' };
 })();
