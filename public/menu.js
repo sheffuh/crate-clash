@@ -4,6 +4,7 @@
    Another file can add its own tab, loaded after this one:
      Menu.tab({ id: 'look', name: 'Character', at: 1, html: () => '...', click(id, button) { }, input(id, element) { }, key(code) { }, open(box) { }, close() { } });
        at      its place in the row of tabs; Rides is 0 and Settings is 9
+       part    instead of `at`: the id of the tab this is a page of. It gets no button in the row, and is opened with Menu.show
        html    drawn when the tab opens and after every click. Buttons and inputs in it carry data-menu="id"
        click   a button was pressed (its own data-... values are on `button`)      input   a slider, checkbox or select changed. This does not redraw
        key     a key was pressed while the tab is open
@@ -40,7 +41,7 @@ const Menu = (() => {
   const leave = () => { const t = shut; shut = null; if (t && t.close) t.close(); };
   function draw() {
     if (!dlg.open) return; const t = find(cur), old = $('menubox'), same = old && old.dataset.tab === cur, top = same ? old.scrollTop : 0, a = dlg.contains(document.activeElement) ? document.activeElement : null, had = a && a.dataset.menu !== undefined && ['menu', 'id'].map(k => a.dataset[k]), was = a && a.dataset.tabto;
-    dlg.innerHTML = `<header><h2 id="menuh">Menu</h2><button data-tabto="" autofocus>Close</button></header><div class="seg" role="group" aria-label="Part of the menu">${tabs.map(q => `<button data-tabto="${q.id}" aria-pressed="${q === t}">${esc(q.name)}</button>`).join('')}</div><div id="menubox" data-tab="${cur}">${t.html()}</div>`;
+    dlg.innerHTML = `<header><h2 id="menuh">Menu</h2><button data-tabto="" autofocus>Close</button></header><div class="seg" role="group" aria-label="Part of the menu">${tabs.filter(q => !q.part).map(q => `<button data-tabto="${q.id}" aria-pressed="${q.id === (t.part || t.id)}">${esc(q.name)}</button>`).join('')}</div><div id="menubox" data-tab="${cur}">${t.html()}</div>`;
     const box = $('menubox'); box.scrollTop = top; if (had) { const e = [...box.querySelectorAll('[data-menu]')].find(b => b.dataset.menu === had[0] && b.dataset.id === had[1]) || dlg.querySelector(`[data-tabto="${cur}"]`); if (e) e.focus({ preventScroll: true }); } else { /* keys only reach the menu while something in it has the focus */ const e = dlg.querySelector(`[data-tabto="${was || ''}"]`); if (e) e.focus({ preventScroll: true }); }
     shut = t; if (t.open) t.open(box);
   }
@@ -53,7 +54,7 @@ const Menu = (() => {
   for (const n of ['keydown', 'keyup']) dlg.addEventListener(n, e => { e.stopPropagation(); if (n !== 'keydown' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT/.test(e.target.tagName)) return; const t = find(cur); if (e.code === 'KeyO') dlg.close(); else if (t && t.key) t.key(e.code); });
   dlg.addEventListener('click', e => {
     if (e.target === dlg) return dlg.close(); const b = e.target.closest('button'); if (!b) return; const { tabto, menu } = b.dataset;
-    if (tabto === '') return dlg.close(); if (tabto) return show(tabto); if (menu === undefined) return; const t = find(cur); if (t.click) t.click(menu, b); draw();
+    if (tabto === '') return dlg.close(); if (tabto) return show(tabto); if (menu === undefined) return; const t = find(cur); if (t.click) t.click(menu, b); if (find(cur) === t) draw();
   });
   dlg.addEventListener('input', e => { const t = find(cur), id = e.target.dataset.menu; if (id !== undefined && t.input) t.input(id, e.target); });
   /* first in line, because the arena keeps every key to itself */
@@ -82,9 +83,9 @@ const Menu = (() => {
     id: 'settings', name: 'Settings', at: 9,
     html() {
       const fine = matchMedia('(any-pointer:fine)').matches || !touch, finger = touch || navigator.maxTouchPoints > 0, part = (h, s) => `<h3>${h}</h3>${SLIDE.map(([k, n, d]) => slider(k + s, n, d)).join('')}`, l = [fine && part('Mouse sensitivity', 'Mouse'), finger && part('Touch sensitivity', 'Touch')].filter(Boolean);
-      return `${(touch ? l.reverse() : l).join('')}${Gfx.setQuality ? `<h3>Graphics</h3><div class="seg" role="group" aria-label="Graphics">${['auto', 'high', 'medium', 'low'].map(q => `<button data-menu="quality" data-id="${q}" aria-pressed="${Gfx.qualityPick === q}">${q[0].toUpperCase() + q.slice(1)}</button>`).join('')}</div>` : ''}<h3>Other</h3><label class="tick"><input type="checkbox" data-menu="invert"${Settings.get('invert') ? ' checked' : ''}>Invert looking up and down</label>${fine ? `<label class="tick"><input type="checkbox" data-menu="lock"${Settings.get('lock') ? ' checked' : ''}>Move the camera without clicking (hub)</label>` : ''}<label class="tick"><input type="checkbox" data-menu="first"${Settings.get('first') ? ' checked' : ''}>First person view (hub)</label><label class="tick"><input type="checkbox" data-menu="duels"${Settings.get('duels') ? ' checked' : ''}>Let people challenge me to a 1v1 (hub)</label><label class="tick"><input type="checkbox" data-menu="sound"${Snd.on ? ' checked' : ''}>Sound</label><div class="menuacts"><button data-menu="reset">Reset sensitivity</button></div><p class="fine">Saved in this browser. 1.00x is the normal speed.</p>`;
+      return `${(touch ? l.reverse() : l).join('')}${typeof Crosshair !== 'undefined' ? '<h3>Crosshair</h3><button data-menu="cross">Change crosshair</button>' : ''}${Gfx.setQuality ? `<h3>Graphics</h3><div class="seg" role="group" aria-label="Graphics">${['auto', 'high', 'medium', 'low'].map(q => `<button data-menu="quality" data-id="${q}" aria-pressed="${Gfx.qualityPick === q}">${q[0].toUpperCase() + q.slice(1)}</button>`).join('')}</div>` : ''}<h3>Other</h3><label class="tick"><input type="checkbox" data-menu="invert"${Settings.get('invert') ? ' checked' : ''}>Invert looking up and down</label>${fine ? `<label class="tick"><input type="checkbox" data-menu="lock"${Settings.get('lock') ? ' checked' : ''}>Move the camera without clicking (hub)</label>` : ''}<label class="tick"><input type="checkbox" data-menu="first"${Settings.get('first') ? ' checked' : ''}>First person view (hub)</label><label class="tick"><input type="checkbox" data-menu="duels"${Settings.get('duels') ? ' checked' : ''}>Let people challenge me to a 1v1 (hub)</label><label class="tick"><input type="checkbox" data-menu="sound"${Snd.on ? ' checked' : ''}>Sound</label><div class="menuacts"><button data-menu="reset">Reset sensitivity</button></div><p class="fine">Saved in this browser. 1.00x is the normal speed.</p>`;
     },
-    click(id, b) { if (id === 'reset') Settings.reset(); else if (id === 'quality') Gfx.setQuality(b.dataset.id); },
+    click(id, b) { if (id === 'reset') Settings.reset(); else if (id === 'cross') show('cross'); else if (id === 'quality') Gfx.setQuality(b.dataset.id); },
     input(id, el) {
       if (id === 'sound') { if (el.checked !== Snd.on) muteUI(Snd.toggle()); return; } if (id === 'invert' || id === 'lock' || id === 'first' || id === 'duels') return Settings.set(id, el.checked);
       Settings.set(id, el.value); const v = Settings.get(id); el.setAttribute('aria-valuetext', say(v)); el.closest('.slide').querySelector('output').textContent = num(v);
