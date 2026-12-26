@@ -12,7 +12,7 @@ const part = process.argv[2] || 'all';
 
   if (part !== 'bot') {
   await go(A); await A.waitForSelector('[data-show=use]'); await shot(A, 'corner'); await A.keyboard.press('e'); await ms(500); ok(/Waiting for a friend/.test(await hud(A)), 'sitting down offers a friend or the bot'); await shot(A, 'waiting');
-  await go(B); await B.waitForSelector('[data-show=use]'); ok(/Play chess with Ann/.test(await B.textContent('[data-show=use]')), 'the free seat names who is waiting'); await B.keyboard.press('e'); await ms(1500); const ra = await rec(A), rb = await rec(B); ok(ra.g && ra.g === rb.g && ra.s !== rb.s, 'the game starts when both sit');
+  await go(B); await B.waitForSelector('[data-show=use]'); ok(/Play chess with Ann/.test(await B.textContent('[data-show=use]')), 'the free seat names who is waiting'); await B.keyboard.press('e'); let ra = {}, rb = {}; for (let i = 0; i < 40; i++) { await ms(500); [ra, rb] = [await rec(A) || {}, await rec(B) || {}]; if (ra.g && ra.g === rb.g && ra.s !== rb.s) break; } ok(ra.g && ra.g === rb.g && ra.s !== rb.s, 'the game starts when both sit');
   const aw = /Your move/.test(await hud(A)), W = aw ? A : B, K = aw ? B : A; ok(/Your move/.test(await hud(W)) && !/Your move/.test(await hud(K)), 'white moves first');
   await go(C); await C.waitForSelector('[data-show=use]'); await C.keyboard.press('e'); await ms(500); ok(/Ann/.test(await hud(C)) && /Bo/.test(await hud(C)), 'a third person can watch');
   await move(K, 'e7e5', false, false); ok(!(await rec(K)).l, 'no moving out of turn'); await move(W, 'e2e5', true); ok(!(await rec(W)).l, 'an illegal move does nothing');
