@@ -4,6 +4,7 @@
      Inspect.len(type)                 how many seconds it takes
      Inspect.at(type, t)               where it is t seconds in, or null when it is over (see below)
      Inspect.held(type, c1, c2, H, s, em, ang, q)   heldGun for someone who inspects. H: their hand, ang: the way they face, q: what at() gave
+     Inspect.pose(q, ang)              the same for drawChar, to spread into its st
      Inspect.view(o)                   your own weapon and hands in front of the camera
      Inspect.ticks(type, a, b)         plays the clicks between two moments
    In the hub, `ins` is shared: a new number each time someone starts, and null when it is over. */
@@ -63,10 +64,11 @@ const Inspect = window.Inspect = (() => {
   }
   /* the weapon turned for looking at, within a space where +z is ahead and +x to the left. x y z: where the grip goes */
   const looked = (S, q, x, y, z, s, g) => mul(mul(S, T(x, y, z, s, s, s, -PI / 2 + q.turn * PI / 2, q.bank, q.up)), T(-g[0], -g[1], 0));
-  function held(type, c1, c2, H, s, em, ang, q) {
-    if (!q || !H) return heldGun(type, c1, c2, H, s, em); const g = GRIPS[type], A = mul(mul(H, T(0, 0, 0, s, s, s, -PI / 2, 0, g[2] || 0)), T(-g[0], -g[1], 0)), z = hypot(H[0], H[1], H[2]);
-    weapon(type, c1, c2, between(A, looked(T(H[12], H[13], H[14], z, z, z, ang), q, 0, 0, 0, s, g), q.k), em, q);
-  }
+  /* in the hand H of someone who faces ang: where the model is while they inspect it, before spins and throws */
+  const place = (type, H, s, ang, q) => { const z = hypot(H[0], H[1], H[2]); return between(heldAt(type, H, s), looked(T(H[12], H[13], H[14], z, z, z, ang), q, 0, 0, 0, s, GRIPS[type]), q.k); };
+  function held(type, c1, c2, H, s, em, ang, q) { if (!q || !H) return heldGun(type, c1, c2, H, s, em); weapon(type, c1, c2, place(type, H, s, ang, q), em, q); }
+  /* what drawChar needs to know, so that the arm and the hand go along */
+  const pose = (q, ang) => q ? { inspect: q.k, put: H => place(q.type, H, .5, ang, q) } : null;
 
   /* how a weapon sits in view: size, and place from the eye (x to the left). x and y: added sway, wall: 0..1 pulled in and tipped up because something is in the way */
   const SITS = { pistol: [.42, -.25, -.27, .82], handcannon: [.42, -.25, -.28, .82], revolver: [.42, -.25, -.27, .8], smg: [.32, -.25, -.26, .8], rifle: [.3, -.24, -.26, .86], carbine: [.3, -.24, -.26, .84], shotgun: [.3, -.24, -.25, .88], sniper: [.28, -.24, -.27, .88] };
@@ -81,16 +83,15 @@ const Inspect = window.Inspect = (() => {
     weapon(type, o.c1, o.c2, M, o.em, q); hands(o, M, q);
   }
   const taper = (a, b, w, col, em) => { const x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2], l = hypot(x, y, z) || .001; Gfx.draw('b.limb', T((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, w, l, w, Math.atan2(x, z), acos(clamp(y / l, -1, 1))), col, em); };
-  /* the hands of body.js on the weapon, and an arm from each wrist to an elbow below the screen */
+  /* the hands of hands.js on the weapon, and an arm from each wrist to an elbow below the screen */
   function hands(o, M, q) {
-    const L = Body.read(o.look), F = L.fit, skin = L.skin ? Body.skinOf(L, o.c) : shade(COLORS[o.c][1], .35), col = c => c ? Body.tint(c, o.tm) : skin, fore = col(F && F.fore), hand = col(F && F.hand), g = GRIPS[o.type], p = q && q.pivot, k = q && p ? q.slip * q.k : 0, was = Gfx.far; Gfx.far = true;
-    const W = k ? mul(M, T((p[0] - g[0]) * k, (p[1] - g[1]) * k, 0)) : M, w = Body.holding(o.type, W, { hand, main: true }), out = (x, y, z) => [0, 1, 2].map(i => o.C[i] * x + o.C[4 + i] * y + o.C[8 + i] * z + o.C[12 + i]);
-    if (w.main) taper(out(-.42, -.62, .3), w.main, .15, fore, 0); 
-    /* the other hand supports a long gun. It lets go and drops out of view while the right side is shown, or its arm would be in the way */
-    const away = q ? q.k * smooth(clamp((.7 - q.turn) / .7, 0, 1)) : 0; if (LONGS.test(o.type) && away < .98) { const [x, y, z] = [0, 1, 2].map(i => o.C[i] * .25 * away - o.C[4 + i] * .8 * away), l = Body.holding(o.type, mul(T(x, y, z), M), { hand, off: true }); if (l.off) taper(out(.34, -.62 - .8 * away, .34), l.off, .15, fore, 0); }
-    Gfx.far = was;
+    const { look, c: ci, tm, C } = o, fore = Body.tones(look, ci, tm).fore, g = GRIPS[o.type], p = q && q.pivot, k = q && p ? q.slip * q.k : 0, was = Gfx.far, out = (x, y, z) => [0, 1, 2].map(i => C[i] * x + C[4 + i] * y + C[8 + i] * z + C[12 + i]); Gfx.far = true;
+    const main = Body.holding(o.type, k ? mul(M, T((p[0] - g[0]) * k, (p[1] - g[1]) * k, 0)) : M, { look, ci, tm, main: true }).main; if (main) taper(out(-.42, -.62, .3), main, .14, fore);
+    /* the other hand lets go of a pistol for the whole move, and of a long gun while its right side is shown, or the arm would be in the way */
+    const away = !q ? 0 : LONGS.test(o.type) ? q.k * smooth(clamp((.7 - q.turn) / .7, 0, 1)) : q.k; if (!SITS[o.type] || away > .98) { Gfx.far = was; return; }
+    const [x, y, z] = [0, 1, 2].map(i => C[i] * .25 * away - C[4 + i] * .8 * away), off = Body.holding(o.type, mul(T(x, y, z), M), { look, ci, tm, off: true }).off; if (off) taper(out(.34, -.62 - .8 * away, .34), off, .14, fore); Gfx.far = was;
   }
-  return { can, len, at, held, view, rest, SITS, ticks, MOVES };
+  return { can, len, at, held, pose, view, rest, SITS, ticks, MOVES };
 })();
 
 /* ---------- in the hub ---------- */
@@ -102,7 +103,7 @@ const Inspect = window.Inspect = (() => {
     let b = began.get(a); if (!b || b.v !== v) began.set(a, b = { v, t: sec() }); return Inspect.at(type, sec() - b.t);
   }
   Inspect.of = a => { const v = a === Hub.me ? n : a.sh && a.sh.ins; return v === undefined ? null : now(a, v); };
-  Hub.wear('ins', { step(a, v) { now(a, v); }, pose(a, v) { const q = !a.fx && now(a, v); return q ? { inspect: q.k } : null; } });
+  Hub.wear('ins', { step(a, v) { now(a, v); }, pose(a, v) { const q = !a.fx && now(a, v); return Inspect.pose(q, a.ang); } });
   function stop() { if (t0 < 0) return; t0 = -1; Hub.share('ins', null); const m = mode; mode = null; if (m) Hub.release(m); }
   function start() {
     const me = Hub.me, type = me && typeOf(me); if (!type) return; if (Hub.mode && Hub.mode !== mode) return; if (!Inspect.can(type)) return toast('Hold a gun or a knife to inspect it'); if (me.fx) return toast('Put it down first');

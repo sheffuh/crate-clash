@@ -80,7 +80,6 @@ const Body = (() => {
   shape('b.hips', k => { k.wrap(0, 360, -.09, .06, .012, { flare: -.5 }); k.ball(0, -.07, 0, .165, .07, .13); });
   /* a limb: thicker at the top, rounded at both ends, one unit long */
   shape('b.limb', k => { k.lathe(0, 0, k.hi ? [[-.5, .02], [-.485, .17], [-.44, .28], [-.36, .34], [0, .43], [.34, .5], [.44, .42], [.485, .26], [.5, .02]] : [[-.5, .12], [-.38, .34], [0, .43], [.36, .5], [.5, .2]], 12); });
-  shape('b.hand', k => { k.ball(0, 0, 0, .48, .5, .42); k.lock([0, .05, .25], [0, -.1, .62], .3, { flat: .9, tip: .5, out: [1, 0, 0], n: 3 }); });
   shape('b.shoe', k => { k.rbox(0, .02, .06, .78, .72, 1.2, 0, 0, 0, .45); k.rbox(0, .3, -.24, .74, .6, .6, 0, 0, 0, .4); });
 
   /* ================= hair ================= on a head 1.02 wide, .84 tall and .88 deep, its middle at the origin */
@@ -426,13 +425,43 @@ const Body = (() => {
   const arm = (s, x, y, z) => { const a = [s * SH[0], SH[1], 0], b = [x, y, z]; return [a, joint(a, b, ARM, [s * .7, -.6, -.5]), b]; };
   /* x and hip: where the hips are. The foot stands on y */
   const leg = (s, x, hip, z, fx, fy, fz, f = 0, out = .25) => { const a = [x + s * .11, hip - .03, z], b = [fx, fy + ANKLE, fz]; return [a, joint(a, b, LEG, [s * out, 0, 1]), b, f]; };
-  /* the right hand as a matrix, for what it holds: +z runs on from the forearm, and is straight ahead when the arm is held out as in drawChar's hold 1.
-     M: the space the arm is in, l: the arm as [shoulder, elbow, hand] */
-  const OUT = (l => unit(sub(l[2], l[1])))(arm(-1, -.36, .06, .3));
-  function grip(M, l) {
-    const f = unit(sub(l[2], l[1])), [x, y, z] = cross(OUT, f), c = dot(OUT, f), k = 1 / max(.05, 1 + c), h = l[2];
+  /* a hand as a matrix, for what it holds: +z runs on from the forearm, and is straight ahead when the arm is held out as in drawChar's hold 1.
+     M: the space the arm is in, l: the arm as [shoulder, elbow, hand], s: 1 for the left arm */
+  const OUT = (l => unit(sub(l[2], l[1])))(arm(-1, -.36, .06, .3)), OUTL = [-OUT[0], OUT[1], OUT[2]];
+  function grip(M, l, s = -1) {
+    const o = s > 0 ? OUTL : OUT, f = unit(sub(l[2], l[1])), [x, y, z] = cross(o, f), c = dot(o, f), k = 1 / max(.05, 1 + c), h = l[2];
     return Mat.mul(M, [c + k * x * x, k * x * y + z, k * x * z - y, 0, k * x * y - z, c + k * y * y, k * y * z + x, 0, k * x * z + y, k * y * z - x, c + k * z * z, 0, ...h, 1]);
   }
+  /* the colours of what covers someone's arms: sleeve is the upper arm, fore the forearm, hand the glove of an outfit or the skin */
+  function tones(look, ci, tm) {
+    const L = read(look), F = L.fit, col = paintOf(ci), skin = L.skin ? skinOf(L, ci) : shade(col, .35), dk = shade(col, -.32), c = (q, d) => q ? tint(q, tm) : d;
+    return { skin, top: c(F && F.top, dk), sleeve: c(F && F.arm, F ? skin : dk), fore: c(F && F.fore, skin), hand: c(F && F.hand, skin), glow: Array.isArray(F && F.fore) && F.em || 0 };
+  }
+  /* one hand, anywhere: M, side and pose as in hands.js. fine: more detail, for a hand right in front of the camera. Returns its wrist, where the forearm starts.
+     Every hand in the game is drawn here. When a look has gloves and out.glove is there, that draws the hand instead: glove(M, side, pose, gloves, fine, tm) */
+  function hand(M, side, pose, look, ci, tm, fine, col) {
+    const L = read(look); if (L.gloves && out.glove) out.glove(M, side, pose, L.gloves, fine, tm); else Gfx.draw(Hands.mesh(pose, side, 0, fine), M, col || tones(look, ci, tm).hand);
+    return Hands.wrist(M, side, pose);
+  }
+  /* hands on a gun or knife that is drawn with W, wherever it is. main: draw the right hand, off: the other one, on guns. look, ci: whose hands,
+     hand: another colour for the skin. Returns the wrists of those that were drawn */
+  function holding(type, W, { main = false, off = false, hand: col, look = 0, ci = 0, tm = 0, fine = true } = {}) {
+    const f = (on, o) => { const h = on && Hands.place(type, W, o); return h ? hand(...h, look, ci, tm, fine, col) : null; }; return { main: f(main, false), off: f(off, true) };
+  }
+  /* a place in the world seen from U, a matrix with one scale */
+  const into = (U, p) => { const e = p.map((v, i) => v - U[12 + i]), q = U[0] * U[0] + U[1] * U[1] + U[2] * U[2]; return [0, 4, 8].map(i => (U[i] * e[0] + U[i + 1] * e[1] + U[i + 2] * e[2]) / q); };
+  /* the arms and hands of a body. r.item: the kind of weapon in the right hand, '' for anything else, r.both: the left hand holds it too, r.point: the way
+     it points, as [turn, tilt], instead of along the arm,
+     r.put: where the weapon is drawn, if that isn't heldAt(item, H, .5), as a function of the hand H, r.fist: closed hands. Returns the arms as they are drawn, which end at the wrists */
+  function hands(U, r, look, ci, tm, col) {
+    const armed = r.item !== undefined, gun = armed && GRIPS[r.item], half = T(0, 0, 0, .5), H = armed && (r.H = r.point ? aimed(U, r.arms[1], r.point) : grip(U, r.arms[1])), W = gun && (r.put ? r.put(H) : heldAt(r.item, H, .5));
+    return r.arms.map((A, i) => {
+      const s = i ? -1 : 1, own = i ? W && Hands.place(r.item, W) : W && r.both && Hands.place(r.item, W, true);
+      const [M, , pose] = own || (armed && i ? [Mat.mul(H, half), s, 'knife'] : [Mat.mul(grip(U, A, s), r.sit === 2 ? T(0, 0, 0, .5, .5, .5, 0, 0, s * PI / 2) : half), s, r.fist ? 'fist' : 'relax']);
+      const w = into(U, hand(M, s, pose, look, ci, tm, false, col)), a = own && !i ? [A[0][0] - .05, A[0][1], A[0][2] + .08] : A[0]; return [a, own ? joint(a, w, ARM * .9, [s * .7, -.6, -.5]) : A[1], w];
+    });
+  }
+  const aimed = (U, l, [ry, rx]) => { const h = [0, 1, 2].map(i => U[i] * l[2][0] + U[4 + i] * l[2][1] + U[8 + i] * l[2][2] + U[12 + i]), k = hypot(U[0], U[1], U[2]); return T(...h, k, k, k, ry, rx); };
   const bone = (M, m, a, b, w, col, em, w2 = w) => { const x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2], l = hypot(x, y, z) || .001; Gfx.draw(m, Mat.mul(M, T((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, w, l + w * .8, w2, atan2(x, z), acos(clamp(y / l, -1, 1)))), col, em); };
   /* the upper half of a limb stops just short of the joint, so it stays inside the lower half when that bends */
   const near = (j, a) => j.map((v, i) => lerp(v, a[i], .25));
@@ -563,8 +592,8 @@ const Body = (() => {
   const FINE = /^(knot|buttons|chest|core|pocket|tie|lapel|straps|stripes|hem|spikes|vee|bow|back|fur)$/, BIG = /^(coat|robe|skirt|tutu|cape|capes|capep|flaps)_?$/;
   /* B: the ground under the feet, r: { Up: the hips as a matrix within B, arms, legs, sit, wind, bib: a team colour over the clothes }, ci: colour, look: see the top */
   function draw(B, r, ci, look, tm) {
-    const L = read(look), F = L.fit, col = paintOf(ci), skin = L.skin ? skinOf(L, ci) : shade(col, .35), dk = shade(col, -.32), U = Mat.mul(B, r.Up), D = Gfx.draw, em = F && F.em || 0, c = (q, d) => q ? tint(q, tm) : d;
-    const top = c(F && F.top, dk), sleeve = c(F && F.arm, F ? skin : dk), fore = c(F && F.fore, skin), hand = c(F && F.hand, skin), thigh = F && F.leg === 0 ? skin : c(F && F.leg, '#2e3440'), shin = c(F && F.shin, '#2e3440'), shoe = c(F && F.shoe, '#e9e6df'), boot = F && F.boot && !L.kicks;
+    const L = read(look), F = L.fit, col = paintOf(ci), { skin, top, sleeve, fore, hand: palm } = tones(look, ci, tm), U = Mat.mul(B, r.Up), D = Gfx.draw, em = F && F.em || 0, c = (q, d) => q ? tint(q, tm) : d;
+    const thigh = F && F.leg === 0 ? skin : c(F && F.leg, '#2e3440'), shin = c(F && F.shin, '#2e3440'), shoe = c(F && F.shoe, '#e9e6df'), boot = F && F.boot && !L.kicks;
     /* small things cast no shadow, and are left out from further away: every shape costs a draw call */
     const was = Gfx.far, e = Gfx.cam.eye, d2 = (B[12] - e[0]) ** 2 + (B[13] - e[1]) ** 2 + (B[14] - e[2]) ** 2, photo = Gfx.cam.base < .6, gone = Gfx.coarse || d2 > 260 && !photo, tiny = gone || d2 > 50 && !photo; /* tiny: laces, clasps and the like */
     const drop = F && dropOf(F), hung = drop && !r.sit ? hang(r, drop) : [1, 1, 0, 1, 1, r.legs, [r.sit, r.sit]], legs = hung[5]; if (drop || r.sit === 1) clearArms(r, drop, hung[0]);
@@ -573,9 +602,8 @@ const Body = (() => {
       const S = Mat.mul(B, T(b[0], b[1] - .055, b[2] + .025, .19, .15, .2, 0, f)); D('b.shoe', S, shoe, Array.isArray(F && F.shoe) ? em : 0); D('box', Mat.mul(S, T(0, -.42, .06, .84, .14, 1.26)), F ? '#d9d6cf' : col); }
     D('b.hips', U, r.sit && drop ? tint(drop[3][1], tm) : F && F.leg === 0 ? top : thigh); D('b.torso', U, top, 0);
     if (drop && (r.sit ? drop[3][0] !== 'flaps' : hung[6][0] || hung[6][1])) { const h = r.sit && F.parts.find(p => HEMS.test(p[0])); for (const [i, [a, j]] of legs.entries()) { if (!hung[6][i]) continue; bone(B, 'c.lap', a, j, .27, tint(drop[3][1], tm), drop[3][2] || 0); Gfx.far = true; if (h && !gone) bone(B, 'c.laph', a, j, .27, tint(h[1], tm), h[2] || 0); Gfx.far = was; } }
-    for (const [a, j, b] of r.arms) {
+    for (const [a, j, b] of hands(U, r, look, ci, tm, palm)) {
       bone(U, 'b.limb', a, near(j, a), .165, sleeve); bone(U, 'b.limb', j, b, .155, fore, Array.isArray(F && F.fore) ? em : 0); if (F && F.bell) { const e = j.map((v, i) => lerp(v, b[i], .84)); bone(U, 'c.bell', j, e, .2, tint(F.bell, tm)); }
-      const x = j[0] - b[0], y = j[1] - b[1], z = j[2] - b[2], l = hypot(x, y, z) || 1; D('b.hand', Mat.mul(U, T(b[0], b[1], b[2], .155, .17, .155, atan2(x, z), acos(clamp(y / l, -1, 1)))), hand);
     }
     /* a cape hangs still under a backpack, and both stay out of a car's seat */
     const seat = r.sit === 3, bag = !seat && L.bag, push = drop && !r.sit ? max(0, (.15 + drop[0] + (drop[2] - .02) * drop[1]) * hung[4] + .03 - .135 - .17 * min(1, (.44 + drop[2]) / .92)) / (.42 + min(drop[2], .48)) : 0, swing = Mat.mul(U, T(0, .42, F ? -.15 : -.1, 1, r.sit ? .62 : 1, 1, 0, max(push, bag ? .02 : (r.wind || 0) * .95 + sin(tm * 2.1) * .04)));
@@ -619,7 +647,8 @@ const Body = (() => {
     if (st.sit !== 3) { if (L.cape) q(0, st.sit ? .15 : -.02, -.24, .6, st.sit ? .5 : .85, .06, .12, tint(L.cape.c, tm)); if (L.bag) q(0, .2, L.cape ? -.36 : -.27, .36, .42, .18, 0, tint(L.bag[0][1], tm)); }
     if (st.sit) q(0, -.1, .22, .4, .22, .5, .5, F && F.leg ? tint(F.leg, tm) : '#2e3440'); else q(0, -.36, sw * .06, wide ? .52 : .34, .68, wide ? .36 : .22 + abs(sw) * .22, 0, wide ? tint(wide[1], tm) : F ? tint(F.shin, tm) : '#2e3440');
   }
-  return { far, HIP, SH, ARM, LEG, HEAD, HS, SIT, HAIR, FITS, EXTRAS, EYES, CAPES, KICKS, BAGS, SKINTONES, HEADS, PRINTS, PAINTS, MAX, crateHead, skinOf, wear, shaped, worn, kicks, joint, arm, leg, grip, draw, dress, clean, pack, read, tint };
+  const out = { far, HIP, SH, ARM, LEG, HEAD, HS, SIT, HAIR, FITS, EXTRAS, EYES, CAPES, KICKS, BAGS, SKINTONES, HEADS, PRINTS, PAINTS, MAX, crateHead, skinOf, wear, shaped, worn, kicks, joint, arm, leg, grip, draw, dress, clean, pack, read, tint, tones, hand, holding };
+  return out;
 })();
 const cleanLook = Body.clean;
 
@@ -654,7 +683,8 @@ const Motion = (() => {
 
 /* With st.hold it returns the hand as a matrix, for heldGun in armory.js to put the gun or knife in, so it goes wherever the hand goes.
    st: run 0..1, air, sad, cheer, show (arms up, feet on the ground), hand 0..1 (the arm on +x up to the mouth), hold (something in the
-   hand on -x; 2 aims it with both, also in the air), aim: how far up they point it, punch 1 the arm on +x, -1 the other (both: both arms), tilt, roll,
+   hand on -x; 2 aims it with both, also in the air), item: which kind of weapon that is, so the hands fit it, point: [turn, tilt] it points exactly, put: H => the matrix it is drawn with when that
+   isn't the usual heldAt(item, H, .5), for moves in the hand, aim: how far up they point it, punch 1 the arm on +x, -1 the other (both: both arms), tilt, roll,
    inspect: 0..1, the hand on -x held up in front of the chest to look at what is in it (see inspect.js), id: any object that stays with the person, for moving fluidly (see Motion). cloth: the same, only for a cape that moves (see flow),
    far: drawn as six boxes, for people too far away to see more. sit: y is the seat, 1 on a chair, 2 astride a mount or a bike, 3 at the wheel; board: sideways on a skateboard */
 function drawChar(x, y, z, ang, ci, look, tm, st = {}, sc = 1) {
@@ -675,7 +705,7 @@ function drawChar(x, y, z, ang, ci, look, tm, st = {}, sc = 1) {
   const rest = s => sit === 2 ? [s * .2, .17, .4] : sit === 3 ? [s * .17, .24, .4] : sit ? [s * .2, .05, .34] : st.board ? [s * .58, .26, .1 * s] : up ? [s * lerp(.56, .62, fall), lerp(.84, .7, st.cheer || st.show ? 0 : fall) + wave * s, .06] : [s * lerp(.36, .37, run), -.16 + .27 * run + idle * .008 - (st.sad ? .03 : 0) - s * sw * .06 - sq * .5, .05 - s * sw * .34 * cz + (st.sad ? .08 : 0) - push * .5], mix = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
   let a = rest(1), b = rest(-1); if (jr) a = mix(a, [.12, .33, .66], jr); if (jl) b = mix(b, [-.12, .33, .66], jl); const aims = st.hold === 2 && !st.cheer && !st.show;
   if (st.hold && !sit && (!up || aims)) { /* the arms swing a little while running, and turn up and down with st.aim */
-    b = aims ? [-.24, .28, .42] : [-.36, .06 + sw * sw * .03, .3 + sw * .07]; if (aims) a = [-.1, .34, .62];
+    const long = aims && st.item && GRIPS[st.item][4][2] === 'cup'; b = aims ? long ? [-.2, .27, .27] : [-.13, .31, .5] : [-.36, .06 + sw * sw * .03, .3 + sw * .07]; if (aims) a = [-.1, .34, .62];
     if (st.aim) { const c = cos(st.aim), s = sin(st.aim), t = p => [p[0], Body.SH[1] + (p[1] - Body.SH[1]) * c + p[2] * s, p[2] * c - (p[1] - Body.SH[1]) * s]; b = t(b); if (aims) a = t(a); }
   }
   if (st.inspect && !sit && !up) { b = mix(b, [-.17, .34, .5], st.inspect); if (aims) a = mix(a, [.32, .02, .2], st.inspect); }
@@ -684,9 +714,9 @@ function drawChar(x, y, z, ang, ci, look, tm, st = {}, sc = 1) {
   const head0 = (st.sad ? .3 : -.04) - lean0 * .8 + (st.inspect || 0) * .16, twist = st.punch && !st.both ? -.35 * st.punch : -sw * .15 * cz; if (q) q.sat = sit;
   const P = Motion.blend(q, [sit, air ? 1 : 0, st.board ? 1 : 0, up ? 1 : 0, st.hold || 0, st.sad ? 1 : 0, st.cheer ? 1 : 0, Math.sign(jab), (st.tilt || 0) < -1 ? 1 : 0].join(), [x, y, z, ang, st.tilt || 0, (st.roll || 0) - bank, head0, hip0, lean0, twist, cos(ph) * run * .035, sw * .12 + (q ? clamp(q.w * .05, -.35, .35) : 0), ...foot(1), ...foot(-1), ...a, ...b, hop]);
   const wind = max(run, air ? .5 : 0, st.board || sit === 2 ? .35 : 0), B = T(P[0], P[1] + P[28] * sc, P[2], sc, sc, sc, P[3], P[4], P[5]), hip = P[7], leg = (s, i) => Body.leg(s, 0, hip, 0, P[i], P[i + 1], P[i + 2], P[i + 3], P[i + 4]); if (q) q.wind += (wind - q.wind) * .15;
-  const right = Body.arm(-1, P[25], P[26], P[27]), U = Body.draw(B, { Up: T(0, hip, 0, 1, 1, 1, P[9], P[8], P[10]), legs: [leg(1, 12), leg(-1, 17)], arms: [Body.arm(1, P[22], P[23], P[24]), right], sit, wind: q ? q.wind : wind, bib: st.bib, id: st.id || st.cloth }, ci, look, tm);
+  const rig = { Up: T(0, hip, 0, 1, 1, 1, P[9], P[8], P[10]), legs: [leg(1, 12), leg(-1, 17)], arms: [Body.arm(1, P[22], P[23], P[24]), Body.arm(-1, P[25], P[26], P[27])], sit, wind: q ? q.wind : wind, bib: st.bib, id: st.id || st.cloth, item: st.hold ? st.item || '' : undefined, both: aims && !sit && !(st.inspect > .3), point: st.point, put: st.put, fist: sit > 1 || !!st.punch }, U = Body.draw(B, rig, ci, look, tm);
   drawHead(Mat.mul(U, T(0, Body.HEAD - (st.sad ? .05 : 0), st.sad ? .05 : 0, 1, 1, 1, P[11], P[6], 0)), ci, look, tm, st);
-  return st.hold ? Body.grip(U, right) : null;
+  return st.hold ? st.point ? rig.H : Body.grip(U, rig.arms[1]) : null;
 }
 /* the head on its own, for bodies that are animated elsewhere (emotes.js). Hd: where it is, as a matrix */
 function drawHead(Hd, ci, look, tm, st = {}) {
