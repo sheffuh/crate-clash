@@ -82,7 +82,7 @@ const Inspect = window.Inspect = (() => {
     if (q) { const s = hypot(M[0], M[1], M[2]), long = LONGS.test(type), g = GRIPS[type], tall = clamp((.95 - Gfx.w / Gfx.h) / .5, 0, 1); M = between(M, looked(C, q, long ? -.2 : -.12, long ? -.2 : -.17, (long ? 1.02 : .82) + tall * .25, s, g), q.k); }
     weapon(type, o.c1, o.c2, M, o.em, q); hands(o, M, q);
   }
-  const taper = (a, b, w, col, em) => { const x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2], l = hypot(x, y, z) || .001; Gfx.draw('b.limb', T((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, w, l, w, Math.atan2(x, z), acos(clamp(y / l, -1, 1))), col, em); };
+  const taper = (a, b, w, col, em) => { const x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2], l = hypot(x, y, z) || .001; Gfx.draw('b.low', T((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, w, l, w, Math.atan2(x, z), acos(clamp(y / l, -1, 1))), col, em); };
   /* the hands of hands.js on the weapon, and an arm from each wrist to an elbow below the screen */
   function hands(o, M, q) {
     const { look, c: ci, tm, C } = o, fore = Body.tones(look, ci, tm).fore, g = GRIPS[o.type], p = q && q.pivot, k = q && p ? q.slip * q.k : 0, was = Gfx.far, out = (x, y, z) => [0, 1, 2].map(i => C[i] * x + C[4 + i] * y + C[8 + i] * z + C[12 + i]); Gfx.far = true;
