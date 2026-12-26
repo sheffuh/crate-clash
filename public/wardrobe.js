@@ -1,10 +1,10 @@
 /* Crate Clash wardrobe: hair, clothes, extras, glasses, capes, sneakers and backpacks from twelve hub cases, and the Character tab where they are put on.
    Load after items.js and before shop.js, which sets the prices. The menu, the shop and the hub are only used once every file is in. The models and their numbers are in body.js: the numbers below are places in
-   its lists: h HAIR, f FITS, x EXTRAS, e EYES, c CAPES, s KICKS, b BAGS. Never rename an item: saved ones are found by type and name.
+   its lists: h HAIR, f FITS, x EXTRAS, e EYES, c CAPES, s KICKS, b BAGS. Gloves are skins from weapon cases (skins.js) and only worn from here. Never rename an item: saved ones are found by type and name.
    What is worn is folded into Me.h, which everyone already receives as the hat, so it shows in matches and in the hub. */
 'use strict';
 const Wardrobe = (() => {
-  const GROUPS = [['hair', 'Hair', 'Hair'], ['outfit', 'Clothes', 'Clothes'], ['extra', 'Accessories', 'Accessory'], ['eyes', 'Glasses', 'Glasses'], ['cape', 'Capes', 'Cape'], ['shoes', 'Sneakers', 'Sneakers'], ['bag', 'Backpacks', 'Backpack']], SLOT = { hair: 'h', outfit: 'f', extra: 'x', eyes: 'e', cape: 'c', shoes: 's', bag: 'b' }, DUMMY = '#8b939d';
+  const GROUPS = [['hair', 'Hair', 'Hair'], ['outfit', 'Clothes', 'Clothes'], ['extra', 'Accessories', 'Accessory'], ['eyes', 'Glasses', 'Glasses'], ['cape', 'Capes', 'Cape'], ['shoes', 'Sneakers', 'Sneakers'], ['bag', 'Backpacks', 'Backpack'], ['gloves', 'Gloves', 'Gloves']], SLOT = { hair: 'h', outfit: 'f', extra: 'x', eyes: 'e', cape: 'c', shoes: 's', bag: 'b', gloves: 'g' }, DUMMY = '#8b939d';
   for (const [id, name] of GROUPS) Items.group({ id, name, use: 'Wear', off: 'Take off' });
   /* on a plain figure, for cases, pictures and live openings */
   const head = (B, look, tm) => drawHead(B, DUMMY, look, tm, {});
@@ -68,7 +68,7 @@ const Wardrobe = (() => {
     ['outfit', 'Star Envoy', 2, { f: 27 }], ['outfit', 'Daybreak', 2, { f: 28 }], ['outfit', 'Company Hero', 3, { f: 29 }], ['outfit', 'Forge Armor', 4, { f: 30 }]]);
 
   /* ---------- what I wear ---------- */
-  const worn = g => { const it = Items.active(g); return it ? Items.of(it.key) : null; };
+  const worn = g => { const it = Items.active(g); return it ? Items.part(it.key) : null; };
   function sync() {
     const v = Body.wear(Me.h, Body.pack(Body.read(Me.h).hat, ...GROUPS.map(([g]) => { const d = worn(g); return d ? d[SLOT[g]] : 0; }))); if (v === Me.h) return; Me.h = v; changed();
   }
@@ -87,7 +87,7 @@ const Wardrobe = (() => {
     return `<div class="wearme">${portrait()}<div><h3>Skin colour: ${Body.SKINTONES[L.skin][0]}</h3>${dots('skin', Body.SKINTONES, now[0])}<h3>Hat</h3><div class="wearhat">${HATS.map((n, i) => `<button data-menu="hat:${i}" aria-pressed="${L.hat === i}">${n}</button>`).join('')}</div>
     <h3>Head crate</h3>${cards('head', Body.HEADS, now[1])}<h3>Pattern</h3>${L.print ? dots('paint', Body.PAINTS, now[3]) : ''}${cards('print', Body.PRINTS, now[2])}
     <h3>Player colour</h3><p class="fine">For your name, your stand, plain clothes and your marks in minigames. If two players in a match have the same one, the second gets the next free colour.</p>${dots('col', COLORS, Me.c)}</div></div>
-    ${GROUPS.map(row).join('')}<p class="fine">Everything you wear comes from the cases below. Everyone sees what you wear, in the hub and in matches.</p><div class="wearcases">${Items.cases.filter(c => c.group === 'outfit').map(c => `<button data-menu="case:${c.id}">${Shop.pic(c.id)}<b>${esc(c.name)}</b><small>${Shop.price[c.id].toLocaleString('en-US')} coins</small></button>`).join('')}</div>`;
+    ${GROUPS.map(row).join('')}<p class="fine">Gloves come from the ${CRATES.filter((_, i) => glovesIn(i)).map(q => q[0]).join(', ').replace(/, ([^,]*)$/, ' and $1')} weapon cases, everything else from the cases below. Everyone sees what you wear, in the hub and in matches.</p><div class="wearcases">${Items.cases.filter(c => c.group === 'outfit').map(c => `<button data-menu="case:${c.id}">${Shop.pic(c.id)}<b>${esc(c.name)}</b><small>${Shop.price[c.id].toLocaleString('en-US')} coins</small></button>`).join('')}</div>`;
   }
   /* heads and patterns on a plain figure. Each is photographed once, one at a time, so that opening the menu stays quick */
   const PARTS = ['skin', 'head', 'print', 'paint'], shots = new Map(), thumb = (id, i) => { const u = shots.get(id + i); return u ? `<img alt="" src="${u}">` : `<i data-shot="${id}:${i}"></i>`; };

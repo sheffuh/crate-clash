@@ -54,7 +54,7 @@ In the other 3D games, move with WASD or the arrow keys and press Space or click
 
 ## Skins and crates
 
-There are 76 weapon skins, 20 of them knives. All but the five ruby knives are in eight crates: Alley, Arcade, Canopy, Frost, Neon, Inferno, Dragon and Vault. Prices follow rarity, so any skin is worth more than every skin of the rarity below it.
+There are 86 weapon skins, 30 of them knives. All but the 15 gem knives are in eight crates: Alley, Arcade, Canopy, Frost, Neon, Inferno, Dragon and Vault. Prices follow rarity, so any skin is worth more than every skin of the rarity below it.
 
 | Rarity | Worth about | Chance in a shop case |
 |---|---|---|
@@ -63,19 +63,21 @@ There are 76 weapon skins, 20 of them knives. All but the five ruby knives are i
 | Classified | $54 to $91 | 5.6% |
 | Covert | $93 to $146 | 1.5% |
 | Knife | $147 to $189 | 0.4% |
-| Ruby knife | $266 to $346 | Knife case only |
+| Ruby knife | $2,090 to $3,024 | Knife case only |
+| Sapphire knife | $2,375 to $3,348 | Sapphire knife case only |
+| Emerald knife | $2,660 to $3,672 | Emerald knife case only |
 
 Matches have better odds than the shop, and knives get likelier every round. A knife can bring someone back into a match without deciding it alone.
 
-The **Knife case** is the exclusive one. It costs 1,500 coins, more than any other case, has its own odds, and never turns up in a match:
+The three **knife cases** are the exclusive ones. They cost more than any other case, have their own odds, and never turn up in a match. Each has a gem of its own: rubies in the **Knife case** (1,500 coins), sapphires in the **Sapphire knife case** (1,600) and emeralds in the **Emerald knife case** (1,700).
 
 | Inside | Chance |
 |---|---|
 | Gravel, the cheapest skin in the game | 95% |
 | One of the 15 regular knives | 4.5% |
-| A ruby knife: karambit, butterfly, bowie, dagger or bayonet | 0.5% |
+| A gem knife: karambit, butterfly, bowie, dagger or bayonet | 0.5% |
 
-The other cases give back about 70% of their price on average when you sell what comes out. The Knife case gives back about 17%, so it is for collectors, not for making coins. Ruby knives are cut like red gemstones. They are for showing off, trading, wagers and the 1v1 arena, and casino and poker winnings are never paid in them.
+The other cases give back about 70% of their price on average when you sell what comes out. The knife cases give back about 25%, about a third of that from the rare gem, so they are for collectors, not for making coins. Gem knives are cut like gemstones. They are for showing off, trading, wagers and the 1v1 arena, and casino and poker winnings are never paid in them.
 
 Skins you win are kept in your **inventory**. They don't carry over into the money of your next match.
 
@@ -90,7 +92,7 @@ Coins buy cases outside matches. Everyone starts with 400, and you earn more by:
 
 You can open up to five of the same case at once, in the shop or live in the hub. Each one costs the full price and has its own odds. Turn on **Fast opening** to cut the spin from about six seconds to about one. It changes nothing about the odds.
 
-Besides the weapon crates and the Knife case, the shop sells 24 cases of other things:
+Besides the weapon crates and the knife cases, the shop sells 24 cases of other things:
 
 - **Rides:** Skateboard, Bavarian (sports cars), JDM, Motorcycle, Dragon rider and Fantasy mount
 - **Pets:** Alley Cats, Good Dogs, Mini Dragons and Fantasy Friends
