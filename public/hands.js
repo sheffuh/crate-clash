@@ -6,6 +6,8 @@
      the back of the hand faces away from the body: -x on the right hand (side -1), +x on the left (side 1), and the palm the other way.
    Poses: relax, fist (closed on itself or a thin bar), knife (round a handle), gun (round a pistol grip, the index finger on the trigger),
    cup (the other hand under a barrel, with the handle direction along the barrel), wrap (the other hand round the first one on a pistol).
+   spin (closed, with the index finger out for something to turn on), loose (half open),
+   ready (a pistol grip with the index finger along the gun, off the trigger). Hands.between(a, b, k) is a pose on the way from a to b, for fingers that move.
    Hands.verts(pose, side, fat, fine) gives the triangles, six numbers a corner (place, then the way it faces), with .low for far away.
    fat makes the same hand thicker all round, which is what a glove needs. fine: more detail, for a hand right in front of the camera. Hands.mesh(pose, side, fat, fine) registers it and returns its name for Gfx.draw.
    Hands.place(type, W, off) puts a hand on a weapon: W is the matrix the weapon is drawn with, and the answer is [M, side, pose]. */
@@ -39,10 +41,12 @@ function smoothSkin(groups, cell, join = .03, fat = 0, floorY = -9) {
 const Hands = (() => {
   const ROWS = [.138, .046, -.046, -.132], FAT = [.049, .052, .049, .043];
   /* o: outwards, the way the back of the hand faces. a, b: half the depth and half the width of what is held */
-  function closed(a, b, { trigger = false, cup = false, tight = 1 } = {}) {
+  function closed(a, b, { trigger = false, cup = false, out = false, along = false, tight = 1 } = {}) {
     const g = [{ k: .07, l: [] }], add = (l, r, k = .02) => g.push({ k, l: l.slice(1).map((p, i) => [l[i], p, r * (1.04 - i * .06), r * (.98 - i * .06)]) });
     ROWS.forEach((y, i) => { const r = FAT[i], R = b + r, d = a + r, w = y * .96;
       g[0].l.push([[R * .62, y * .5, -a - .1], [R * 1.02, y, a * .3], .066, .056]);
+      if (out && !i) return add([[R, y, a * .4], [R * .7, y, a + .12], [-.1, y, a + .11], [-.27, y, a + .06]], r * .92);
+      if (along && !i) return add([[R, y, a * .4], [R, y + .03, a + .13], [R * .9, y + .035, a + .25], [R * .75, y + .03, a + .35]], r * .92);
       if (trigger && !i) return add([[R, y, a * .4], [R * .98, y + .02, a + .13], [R * .62, y + .025, a + .22], [.0, y + .025, a + .215]], r * .92);
       const s = i === 3 ? .95 : 1; add([[R * 1.02, y, a * .3], [R * .88, w, d * s], [-R * (cup ? .7 : .55), w, d * s], cup ? [-R * .95, w, a * .8] : [-R * tight, w, a * .02]], r); });
     const W = [b * .55, 0, -a - .1]; g[0].l.push([W, [b * .45, -.01, -a - .24], .1, .088], [[b * .5, -.06, -a - .09], [b * .8, -.1, -a * .2], .07, .06]);
@@ -56,9 +60,21 @@ const Hands = (() => {
     g[0].l.push([[0, 0, -.1], [0, 0, -.24], .098, .088], [[-.015, .06, -.08], [-.03, .1, .02], .062, .05]); add([[-.02, .08, -.06], [-.05, .165, .03], [-.075, .195, .12], [-.1, .185, .19]], .054);
     return g;
   }
-  const POSES = { relax: open, fist: () => closed(.045, .035, { tight: 1.1 }), knife: () => closed(.105, .085), gun: () => closed(.125, .09, { trigger: true }), cup: () => closed(.12, .09, { cup: true }), wrap: () => closed(.17, .15) };
+  const POSES = { relax: open, fist: () => closed(.045, .035, { tight: 1.1 }), knife: () => closed(.105, .085), gun: () => closed(.125, .09, { trigger: true }), cup: () => closed(.12, .09, { cup: true }), wrap: () => closed(.17, .15), spin: () => closed(.105, .085, { out: true, tight: 1.1 }), loose: () => closed(.16, .13), ready: () => closed(.125, .09, { along: true }) };
   /* where the forearm meets the hand: the same place in every pose, seen from the origin */
-  const WRIST = { relax: [0, 0, -.2], fist: [.02, 0, -.24], knife: [.045, 0, -.3], gun: [.045, 0, -.32], cup: [.045, 0, -.32], wrap: [.08, 0, -.36] };
+  const WRIST = { relax: [0, 0, -.2], fist: [.02, 0, -.24], knife: [.045, 0, -.3], gun: [.045, 0, -.32], cup: [.045, 0, -.32], wrap: [.08, 0, -.36], spin: [.045, 0, -.3], loose: [.07, 0, -.36], ready: [.045, 0, -.32] };
+  /* part of the way from one pose to another, in STEPS, as the name of a new pose: every one is a shape of its own, made when it is first needed.
+     The points of the fingers move over and keep their distances, so a finger bends and doesn't shrink */
+  const STEPS = 6;
+  function between(a, b, k) {
+    const n = Math.round(clamp(k, 0, 1) * STEPS); if (!n || a === b) return a; if (n === STEPS) return b; const id = [a, b, n].join('~'); if (POSES[id]) return id; const w = n / STEPS, mix = (p, q) => p.map((v, i) => lerp(v, q[i], w));
+    WRIST[id] = mix(WRIST[a], WRIST[b]); POSES[id] = () => {
+      const A = POSES[a](), B = POSES[b](); return A.map((g, i) => { let end = null; return { k: g.k, l: g.l.map((c, j) => {
+        const d = B[i].l[j]; if (!i) return [mix(c[0], d[0]), mix(c[1], d[1]), ...mix(c.slice(2), d.slice(2))]; /* the palm */
+        const p = end || mix(c[0], d[0]), far = q => Math.hypot(...q[1].map((v, m) => v - q[0][m])), u = mix(c[1].map((v, m) => (v - c[0][m]) / far(c)), d[1].map((v, m) => (v - d[0][m]) / far(d))), l = lerp(far(c), far(d), w) / (Math.hypot(...u) || 1);
+        end = p.map((v, m) => v + u[m] * l); return [p, end, ...mix(c.slice(2), d.slice(2))]; }) }; });
+    }; return id;
+  }
   const made = {};
   function verts(pose, side, fat = 0, fine = false) {
     const skin = c => { const l = smoothSkin(POSES[pose]().map(g => ({ k: g.k, l: g.l.map(([a, b, ...r]) => [[a[0] * side, a[1], a[2]], [b[0] * side, b[1], b[2]], ...r]) })), c, .035, fat); return l; };
@@ -76,5 +92,5 @@ const Hands = (() => {
     return [Mat.mul(W, [0, 0, -1, 0, Math.sin(turn), c, 0, 0, c, -s, 0, 0, x, y, 0, 1]), 1, pose];
   }
   const isBlade = t => !(GRIPS[t] && GRIPS[t][4]);
-  return { POSES: Object.keys(POSES), WRIST, verts, mesh, wrist, place };
+  return { POSES: Object.keys(POSES), STEPS, between, WRIST, verts, mesh, wrist, place };
 })();

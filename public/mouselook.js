@@ -30,7 +30,7 @@ const Look = (() => {
     if (e.code !== 'KeyQ' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !wanted()) return; e.preventDefault(); e.stopImmediatePropagation(); if (locked()) { freed = true; free(); } else { freed = false; lock(); } redraw();
   }, true);
   pad.addEventListener('pointerdown', e => {
-    if (e.pointerType !== 'mouse' || !wanted()) return; if (!locked()) { freed = false; lock(); } else if (e.button === 0 && !Hub.mode) Hub.use();
+    if (e.pointerType !== 'mouse' || e.button === 2 || !wanted()) return; if (!locked()) { freed = false; lock(); } else if (e.button === 0 && !Hub.mode) Hub.use();
   });
   document.addEventListener('mousemove', e => {
     if (!locked() || !wanted()) return; const v = Hub.view, k = Settings.look(false) * SPEED, x = clamp(e.movementX, -400, 400), y = clamp(e.movementY, -400, 400);
