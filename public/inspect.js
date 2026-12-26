@@ -99,8 +99,8 @@ const Inspect = window.Inspect = (() => {
     /* the lower handle stays in the hand. The blade swings back over it, and the other handle swings twice as far to end up beside it */
     const a = q.fold * PI, B = mul(M, about(PB, a)); put('butterfly1', M); put('butterfly0', B); put('butterfly2', mul(B, about(PA, a)));
   }
-  /* someone seen from outside: drawChar has already worked out where the weapon is (H.at), see pose */
-  function held(type, c1, c2, H, s, em, ang, q) { if (!q || !H || !H.at) return heldGun(type, c1, c2, H, s, em); weapon(type, c1, c2, H.at, em, q); }
+  /* someone seen from outside: drawChar has already worked out where the weapon is (H.weapon), see pose */
+  function held(type, c1, c2, H, s, em, ang, q) { if (!q || !H || !H.weapon) return heldGun(type, c1, c2, H, s, em); weapon(type, c1, c2, H.weapon, em, q); }
   /* what drawChar needs to know, so that the arm goes along. The arm is held lower than in first person, or the weapon would be in the face. put(U, H, a, len): U: the chest, H: the hand as it is otherwise, a: the shoulder, len: half an arm */
   const pose = q => q ? { inspect: q.k, put: (U, H, a, len) => reach(U, heldAt(q.type, H, .5), q.type, { ...q, pitch: q.pitch * .7, yaw: q.yaw + max(0, -q.roll) * .15 }, SITS[q.type] ? [-.2, .13, .5] : [-.14, .17, .5], a, len, len, .5) } : null;
 
