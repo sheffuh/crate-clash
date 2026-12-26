@@ -69,5 +69,6 @@ const Fingers = (() => {
   function grips(t, gun, fire = 0) {
     if (calm.matches) return [0, 0, 0, 0, 0]; const u = pulse(t, 6.8, 1.5), v = pulse(t + 2.9, 9.5, 1), l = [0, 1, 2, 3].map(i => gun && !i ? 0 : hump(u * 1.9 - (3 - i) * .28) * .75); if (gun) l[0] = fire ? -fire : hump(v * 2) * .5 + hump(v * 2 - 1) * .5; return [...l, hump(u * 1.4 - .3) * .4];
   }
-  return { JOINT, NAMES, get, mix, alive, free, held, flow, mood, grips, pulse, hump };
+  const HOLDS = new Set(['knife', 'gun', 'cup', 'wrap']); /* poses that held() is meant for */
+  return { HOLDS, JOINT, NAMES, get, mix, alive, free, held, flow, mood, grips, pulse, hump };
 })();

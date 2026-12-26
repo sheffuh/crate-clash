@@ -338,7 +338,7 @@ const FLAT_HOLD = [.8, Math.PI / 2];
 const GRIPS = {
   pistol: [-.43, -.2, 0, .13, [-.43, -.25, 'wrap', .13]], handcannon: [-.44, -.23, 0, .14, [-.44, -.28, 'wrap', .14]], revolver: [-.5, -.19, 0, .3, [-.5, -.24, 'wrap', .3]],
   smg: [-.27, -.23, 0, .24, [.6, .07, 'cup', .5]], rifle: [-.27, -.22, 0, .23, [.55, .03, 'cup', .5]], carbine: [-.36, -.23, 0, .2, [.55, .1, 'cup', .5]],
-  shotgun: [-.76, .02, 0, .9, [.62, .03, 'cup', .5]], sniper: [-.76, -.27, 0, .28, [.5, -.04, 'cup', .5]],
+  shotgun: [-.76, .02, 0, .62, [.62, .03, 'cup', .5]], sniper: [-.76, -.27, 0, .28, [.5, -.04, 'cup', .5]],
   knife: [-.47, .13, ...FLAT_HOLD], karambit: [-.5, .15, .8, 1.05], butterfly: [-.44, .135, ...FLAT_HOLD], bowie: [-.5, .125, ...FLAT_HOLD], dagger: [-.44, .15, ...FLAT_HOLD]
 };
 /* a gun or knife in someone's hand. H: the hand as drawChar returns it with st.hold, or any matrix with +z where the barrel points */

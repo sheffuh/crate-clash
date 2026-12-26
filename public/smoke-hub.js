@@ -18,7 +18,7 @@
   }
   function puff() { tell(); if (!out) return choose(); if (Smoke.ready(Hub.me)) Hub.share('smoke', [out, ++puffs]); }
   Items.on(tell); Hub.onLeave(() => { who = null; out = ''; Smoke.clear(); });
-  Hub.action({ id: 'smoke', label: () => active() ? touch ? 'Smoke' : 'Smoke (C)' : 'Smokes', key: 'KeyC', show: () => own || Hub.here === 'garden', use: puff });
+  Hub.action({ id: 'smoke', label: () => active() ? touch ? 'Smoke' : 'Smoke (P)' : 'Smokes', key: 'KeyP', show: () => own || Hub.here === 'garden', use: puff });
 
   function choose() {
     const seen = new Set(), l = Items.mine('smoke').filter(q => !seen.has(q.key) && seen.add(q.key)).sort((a, b) => b.k - a.k || b.v - a.v), now = active();
@@ -35,7 +35,7 @@
     [me.x, me.z] = q.at(seat, .15); me.y = 0; me.vx = me.vz = 0; me.on = true; me.ang = Hub.view.yaw = q.rot; Hub.share('sofa', [i, seat]);
     const m = Hub.take({
       id: 'sofa', exit: 'Stand up', move(me, inp) { if (inp.jump) Hub.release(m); }, leave() { Hub.share('sofa', null); [me.x, me.z] = q.at(seat, 1.5); },
-      buttons: [{ id: 'puff', label: () => active() ? 'Smoke' : 'Smokes', key: 'KeyC', press: puff }]
+      buttons: [{ id: 'puff', label: () => active() ? 'Smoke' : 'Smokes', key: 'KeyP', press: puff }]
     });
   }
   Hub.wear('sofa', { pose: () => ({ lift: .36, sit: 1 }) });

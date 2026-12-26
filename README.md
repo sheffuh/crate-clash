@@ -193,14 +193,14 @@ The **Case shop** button next to it opens the case shop from anywhere in the hub
 
 ### First person and inspecting
 
-Press **P**, or the **1st person** button, to see the hub through your own eyes, with your hands holding your gun or knife. Press it again to go back behind your character. The game remembers your choice, and there is also a checkbox for it in the menu under **Settings**. Emotes, rides, table games and **Show off** are always seen from outside.
+Press **C**, or the **1st person** button, to see the hub through your own eyes, with your hands holding your gun or knife. Press it again to go back behind your character. The game remembers your choice, and there is also a checkbox for it in the menu under **Settings**. Emotes, rides, table games and **Show off** are always seen from outside.
 
-Press **I**, or **Inspect**, to look at the skin in your hand. Long guns and pistols are turned to show both sides, the revolver and the hand cannon spin around the trigger finger, the karambit spins on its ring, the bowie knife is thrown and caught, the dagger turns between the fingers and the butterfly knife flips open and shut. Other players see it too.
+Press **F**, or **Inspect**, to look at the skin in your hand. Long guns and pistols are turned to show both sides, the revolver and the hand cannon spin around the trigger finger, the karambit spins on its ring, the bowie knife is thrown and caught, the dagger is tossed for a double turn and the butterfly knife flips open and shut. Other players see it too.
 
 - In first person you can keep walking while you inspect.
 - Bushes and tree leaves between the camera and your character shrink out of the way, and names of places are hidden while you inspect.
 - From outside, your character turns round and the camera comes closer. Walking away ends it.
-- In the practice range and the 1v1 arena, press **F** or **I**. Shooting, aiming, reloading or changing the weapon ends it at once.
+- In the practice range and the 1v1 arena, press **F**. Shooting, aiming, reloading or changing the weapon ends it at once.
 
 With reduced motion turned on in your device's settings, the weapon is only held up, without spins.
 
@@ -216,16 +216,17 @@ With reduced motion turned on in your device's settings, the weapon is only held
 | Q | Free the mouse to press buttons, or lock it to the camera again |
 | Click | Use what is in front of you, while the mouse is locked |
 | E | Use what is in front of you |
-| F | Show off the skin in your hand |
-| I | Inspect the skin in your hand |
-| P | Switch between first and third person |
+| Right click | Show off the skin in your hand |
+| F | Inspect the skin in your hand |
+| C | Switch between first and third person |
 | M | Map: guide me to a place, or go straight there |
 | R | Get on or off your ride |
 | T | Rides: switch your ride, the same as the **Rides** button at the bottom |
 | O | Menu: rides, character, sound and settings |
 | G | Emotes |
 | H | Dap up, and the timed press in it |
-| C | Smoke, or go down on a flying ride |
+| C, on a flying ride | Go down |
+| P | Smoke |
 | V | Watch a live opening |
 
 You stop walking when a menu or panel opens, and keys pressed in it don't move you. The mouse is freed by itself when a panel or a table game opens. If you switch the locked mouse off in the settings, drag to look around.
