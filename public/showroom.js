@@ -13,7 +13,8 @@ const Show = window.Show = (() => {
   const WALL = [-1, 0, 1].flatMap(c => [[c * 1.62, 2.62], [c * 1.62, 1.42]]), HERO = [0, 1.62, 2.1]; /* where the skins go, in the stand's own space */
   const OPEN = window.OPEN_HUB || '-', isOpen = () => code === OPEN, info = () => room && room.hub, joined = () => !!room && (isOpen() || slot >= 0);
   const people = new Map(); let on = false, room = null, code = '', joining = 0, slot = -1, me = null, bag = [], held = null, flex = 0, open = false, down = 0;
-  const view = { yaw: 0, pitch: .3, dist: 0 }; let lastM = null, sentRest = '', dragged = -9, going = 0, last = 0, sent = '', sentAt = 0, sig = '', joy = null, jx = 0, jz = 0, jump = 0; const keys = {}, ptr = new Map();
+  /* first: the player looks out of their own eyes now. It is a setting, but show off and everything that takes over the hub are seen from outside */
+  const view = { yaw: 0, pitch: .3, dist: 0, was: false, get first() { return Settings.get('first') && !Hub.mode && !flex; }, get range() { return Hub.mode && Hub.mode.pitch || (view.first ? [-1.3, 1.3] : [.05, 1.1]); } }; let lastM = null, sentRest = '', dragged = -9, going = 0, last = 0, sent = '', sentAt = 0, sig = '', joy = null, jx = 0, jz = 0, jump = 0; const keys = {}, ptr = new Map();
 
   /* ---------- skins ---------- */
   let index = null; const skinOf = key => { if (!index) index = new Map(SKINS.map((s, i) => [s[0] + '/' + s[1], i])); return index.has(key) ? index.get(key) : -1; };
@@ -114,7 +115,7 @@ const Show = window.Show = (() => {
   function hold(id) { const d = bag.find(q => q.id === id); if (!d) return; held = me.hd = me.hd && me.hd.id === id ? null : d; push(true); draw(true); }
 
   /* ---------- walking ---------- */
-  const diff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+  const EYE = 1.5, diff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
   /* nobody walks while a panel or dialog is open, so keys pressed there move nothing */
   const busy = () => !!Hub._.live.sheet || open && !Hub.mode || document.body.dataset.ph === 'arena' || !!document.querySelector('dialog[open]'), MOVES = /^(Space|KeyZ|KeyX|ShiftLeft|ShiftRight)$/;
   const stick = () => { if (busy()) return [0, 0]; let x = jx, z = jz; for (const k in DIR) if (keys[k]) { x += DIR[k][0]; z += DIR[k][1]; } const l = Math.hypot(x, z), k = l > 1 ? 1 / l : 1; return [x * k, z * k]; };
@@ -123,7 +124,7 @@ const Show = window.Show = (() => {
     /* holding a direction for a while turns into a run, since the hub is big */
     const [x, z] = stick(), l = Math.hypot(x, z); going = l > .8 ? going + dt : 0; const v = keys.ShiftLeft || keys.ShiftRight ? FAST : lerp(SPEED, FAST, clamp((going - 1.2) / .8, 0, 1)), fx = Math.sin(view.yaw), fz = Math.cos(view.yaw), tx = (-fz * x - fx * z) * v, tz = (fx * x - fz * z) * v, f = Math.min(1, dt * (me.on ? 12 : 5));
     me.vx += (tx - me.vx) * f; me.vz += (tz - me.vz) * f; if (l < .05 && Math.hypot(me.vx, me.vz) < .05) me.vx = me.vz = 0;
-    if (l > .15) { me.ang += diff(Math.atan2(tx, tz), me.ang) * Math.min(1, dt * 12); if (performance.now() - dragged > 1200 && !Look.locked) { const d = diff(me.ang, view.yaw); view.yaw += Math.sin(d) * dt * 1.1; } }
+    if (view.first) me.ang = diff(view.yaw, 0); else if (l > .15) { me.ang += diff(Math.atan2(tx, tz), me.ang) * Math.min(1, dt * 12); if (performance.now() - dragged > 1200 && !Look.locked) { const d = diff(me.ang, view.yaw); view.yaw += Math.sin(d) * dt * 1.1; } }
     if (jump && me.on) { me.vy = 8.4; me.on = false; Snd.jump(); } jump = 0;
     me.x += me.vx * dt; me.z += me.vz * dt; me.vy -= 24 * dt; me.y += me.vy * dt; const g = Hub.ground(me.x, me.z, Math.max(me.y, 0)); if (me.y <= g || me.on && me.y < g + .4) { me.y = g; me.vy = 0; me.on = true; } else me.on = false;
     const push = (cx, cz, r) => { const dx = me.x - cx, dz = me.z - cz, d = Math.hypot(dx, dz); if (d < r && d > .001) { me.x = cx + dx / d * r; me.z = cz + dz / d * r; } };
@@ -146,12 +147,12 @@ const Show = window.Show = (() => {
   /* dusk, unless something else has set a sky: see cam.sky in gfx.js */
   const DUSK = { zen: [.1, .16, .36], hor: [.5, .43, .56], glow: [1, .6, .36], light: [1.06, .86, .7], amb: 1, stars: .6, night: .85 };
   function aim() {
-    const mode = Hub.mode; Object.assign(Gfx.cam, { need: 2.6, base: .92, ox: 0, oy: 0, top: '#26344e', bot: '#56607a', rays: 0, dim: 1, sun: [.5, .7, .34], sh: [me.x, me.z], sky: Gfx.cam.sky || DUSK }); if (mode && mode.aim) { mode.aim(me, view); Gfx.setCam(); return; }
+    const mode = Hub.mode; Object.assign(Gfx.cam, { need: 2.6, base: .92, ox: 0, oy: 0, top: '#26344e', bot: '#56607a', rays: 0, dim: 1, sun: [.5, .7, .34], sh: [me.x, me.z], sky: Gfx.cam.sky || DUSK }); const first = view.first; if (first !== view.was) { view.was = first; view.pitch = first ? .06 : clamp(view.pitch, .05, .3); view.dist = .6; view.at = null; } if (mode && mode.aim) { mode.aim(me, view); Gfx.setCam(); return; }
     /* the camera trails a little behind, more so up and down, and moves back at a run. It takes the same time at any frame rate */
     const f = view.at, fast = clamp((Math.hypot(me.vx, me.vz) - SPEED) / (FAST - SPEED || 1), 0, 1); if (!f || Math.hypot(f[0] - me.x, f[2] - me.z) > 3 || Math.abs(f[1] - me.y) > 3) view.at = [me.x, me.y, me.z]; else { const k = Gfx.ease(.3), j = Gfx.ease(me.on ? .2 : .12); f[0] += (me.x - f[0]) * k; f[1] += (me.y - f[1]) * j; f[2] += (me.z - f[2]) * k; }
-    view.wide = lerp(view.wide || 0, fast, Gfx.ease(.05)); const [X, Y, Z] = view.at; let dist = (tallView() ? 7.4 : 6.6) + view.wide * .7; const s = Math.sin(view.yaw), q = Math.cos(view.yaw), c = Math.cos(view.pitch), u = Math.sin(view.pitch), head = [X, Y + 1.7, Z], eye = d => [X - s * c * d, Y + 1.7 + u * d, Z - q * c * d];
+    view.wide = lerp(view.wide || 0, fast, Gfx.ease(.05)); const [X, Y, Z] = view.at; if (first) { const c = Math.cos(view.pitch), y = Y + EYE; Object.assign(Gfx.cam, { eye: [me.x, y, me.z], at: [me.x + Math.sin(view.yaw) * c * 7, y - Math.sin(view.pitch) * 7, me.z + Math.cos(view.yaw) * c * 7], need: Gfx.w < Gfx.h ? 2.8 : .1, base: 1.12 + view.wide * .06 }); Gfx.setCam(); return; } let dist = mode && mode.close ? mode.close : (tallView() ? 7.4 : 6.6) + view.wide * .7; const s = Math.sin(view.yaw), q = Math.cos(view.yaw), c = Math.cos(view.pitch), u = Math.sin(view.pitch), H = view.high = lerp(view.high || 1.7, mode && mode.close ? 1.1 : 1.7, Gfx.ease(.08)), head = [X, Y + H, Z], eye = d => [X - s * c * d, Y + H + u * d, Z - q * c * d];
     /* come closer when a wall is in the way */
-    const k = Math.max(1.2, Hub.sight(head, eye(dist)) * dist); view.dist = k < view.dist ? k : lerp(view.dist || k, k, Gfx.ease(.08)); dist = view.dist; Object.assign(Gfx.cam, { eye: eye(dist), at: [X + s * 1.5, Y + 1.7, Z + q * 1.5], base: .92 + view.wide * .06 }); Gfx.setCam();
+    const k = Math.max(1.2, Hub.sight(head, eye(dist)) * dist); view.dist = k < view.dist && !(mode && mode.close) ? k : lerp(view.dist || k, k, Gfx.ease(.08)); dist = view.dist; Object.assign(Gfx.cam, { eye: eye(dist), at: [X + s * 1.5, Y + H, Z + q * 1.5], base: .92 + view.wide * .06 }); Gfx.setCam();
   }
   function stand1(b, a, tm) {
     if (Hub.unseen(b.x, 0, b.z) || !seen(b) || !Hub.near(b.x, b.z, 90)) return; const D = Gfx.draw, P = (m, x, y, z, w, h, d, col, em) => { const [X, Z] = at(b, x, z); D(m, T(X, y, Z, w, h, d, b.rot), col, em); }, tint = a ? COLORS[a.c][1] : '#3a3e45';
@@ -169,10 +170,20 @@ const Show = window.Show = (() => {
     let i = 0; [...all].sort((a, b) => a.off - b.off).forEach(a => { i += a.sh && a.sh.ride ? 2 : 1; /* a ride costs more than a person */ const was = a.lod || 0, k = i <= n && a.off < 45 || a === me ? 0 : i < n * 1.8 && a.off < 70 ? 1 : 2; if (a.lod === undefined) a.lod = k; else if (k === was) a.wait = 0; else if ((a.wait = (a.wait || 0) + 1) > 12) { a.lod = k; a.wait = 0; } }); /* a moment's wait, so nobody flickers between two looks */
   }
   function person(a, tm, seed) {
-    if (a.hid || a !== me && Hub.unseen(a.x, a.y, a.z)) return; const close = Math.hypot(a.x - Gfx.cam.eye[0], a.y + 1 - Gfx.cam.eye[1], a.z - Gfx.cam.eye[2]) < 1.8, mode = Hub.mode; if (a === me ? mode && mode.hideMe : close) return; if (!Hub.inView(a.x, a.z, 5, a.y) || !Hub.near(a.x, a.z, 130)) return; Gfx.far = !Hub.near(a.x, a.z, 32);
+    if (a.hid || a !== me && Hub.unseen(a.x, a.y, a.z)) return; const close = Math.hypot(a.x - Gfx.cam.eye[0], a.y + 1 - Gfx.cam.eye[1], a.z - Gfx.cam.eye[2]) < (view.first ? .8 : 1.8), mode = Hub.mode; if (a === me ? view.first || mode && mode.hideMe : close) return; if (!Hub.inView(a.x, a.z, 5, a.y) || !Hub.near(a.x, a.z, 130)) return; Gfx.far = !Hub.near(a.x, a.z, 32);
     Gfx.coarse = a.lod > 0; Gfx.far = Gfx.far || a.lod > 1; Hub._.worn(a, 'draw'); const pose = Hub._.worn(a, 'pose') || {}; if (pose.hide) { Gfx.far = Gfx.coarse = false; return; } const run = Math.min(1, Math.hypot(a.vx || 0, a.vz || 0) / 5), hand = drawChar(a.x, a.y + (pose.lift || 0), a.z, a.ang, a.c, a.h, tm + seed, { id: a, run: a.on ? run : 0, air: !a.on, show: a.fx, hold: a.hd && !pose.empty && a.lod < 2 ? 1 : 0, item: a.hd && !a.fx && SKINS[a.hd.s] && SKINS[a.hd.s][0], ...pose, far: a.lod > 1 }, .92); Gfx.far = Gfx.coarse = false; if (a.lod > 1 || !a.hd || pose.empty || !Hub.near(a.x, a.z, 40)) return;
     if (a.fx) { gun(a.hd, a.x, a.y + 2.8 + Math.sin(tm * 3) * .06, a.z, .72, tm * 1.7, .8); Gfx.glow('beam', T(a.x, a.y + 2.4, a.z, 1.7, 4.4, 1.7), RAR[a.hd.k][1], .06 + .035 * a.hd.k); }
     else Hub.carry(a, hand);
+  }
+  /* what the player holds, as they see it themselves. It sways with the steps, trails a turn a little, dips on landing and is pulled in close to a wall */
+  const sway = { ph: 0, run: 0, x: 0, y: 0, yaw: 0, pitch: 0, fall: 0, dip: 0, wall: 0, draw: 0, hd: null };
+  function mine(dt, tm) {
+    const d = me.hd, q = d && SKINS[d.s], w = sway, v = Math.hypot(me.vx, me.vz), f = Motion.near(9, dt), still = calm.matches; if (d !== w.hd) { w.hd = d; w.draw = 1; }
+    w.run += ((me.on ? Math.min(1, v / FAST) : 0) - w.run) * f; w.ph += dt * (5 + v * .75); w.draw = Math.max(0, w.draw - dt * 3.2); const turn = clamp(diff(view.yaw, w.yaw), -.5, .5), nod = view.pitch - w.pitch; w.yaw = view.yaw; w.pitch = view.pitch;
+    w.x += (clamp(turn * 1.2, -.07, .07) - w.x) * f; w.y += (clamp(nod * 1.2, -.05, .05) - w.y) * f; if (!me.on) w.fall = Math.min(0, me.vy); else if (w.fall < -2) { w.dip = Math.min(.09, -w.fall * .009); w.fall = 0; } w.dip *= Math.exp(-7 * dt);
+    if (!q || !Inspect.can(q[0])) return; const e = Gfx.cam.eye, s = Math.sin(view.yaw), c = Math.cos(view.yaw), p = Math.cos(view.pitch), far = [e[0] + s * p * 1.7, e[1] - Math.sin(view.pitch) * 1.7, e[2] + c * p * 1.7]; w.wall += (1 - Math.min(1, Hub.sight(e, far)) - w.wall) * f;
+    const b = still ? 0 : w.run, dx = Math.sin(w.ph) * .02 * b + (still ? 0 : w.x), dy = -Math.abs(Math.cos(w.ph)) * .02 * b + (still ? 0 : Math.sin(tm * 1.7) * .003 - w.dip - w.y), C = T(...e, 1, 1, 1, view.yaw, view.pitch);
+    Inspect.view({ C, M: Mat.mul(C, Inspect.rest(q[0], dx, dy - w.draw * .3, w.wall)), type: q[0], c1: q[2], c2: q[3], q: Inspect.of(me), look: me.h, c: me.c, tm, em: .06 });
   }
   const say2 = (s, x, y, z, size, col, w = 0) => { const p = Gfx.project(x, y, z); if (p[2] > .5) w ? fitTxt(cx, s, p[0], p[1], size, w, col, 1) : txt(cx, s, p[0], p[1], size, col, 1); return p; };
   function words(all) {
@@ -193,7 +204,7 @@ const Show = window.Show = (() => {
   }
   function paint(ms) {
     const dt = clamp((ms - last) / 1000, 0, .1), tm = calm.matches ? 1 : ms / 1000; last = ms; for (let q = dt; q > 0; q -= .02) walkAbout(Math.min(q, .02)); for (const a of people.values()) follow(a, dt); Hub._.step(dt); if (!on) return; push(); if (Hub.mode && Hub.mode.covers) return; /* a panel hides the whole hub, so drawing it would only drain the battery */ aim(); if (Hub.jolt) Hub.jolt();
-    const all = [...people.values(), me], own = shownBy(); Hub._.draw(tm); STANDS.forEach((b, i) => stand1(b, own.get(i), tm)); crowd(all); all.forEach((a, i) => person(a, calm.matches ? 1 : ms / 1000, i)); Hub._.words(tm); if (!Hub.mode || !Hub.mode.bare) words(all); Bits.draw(); Gfx.flush(tm); Gfx.cam.sun = null;
+    const all = [...people.values(), me], own = shownBy(); Hub._.draw(tm); STANDS.forEach((b, i) => stand1(b, own.get(i), tm)); crowd(all); all.forEach((a, i) => person(a, calm.matches ? 1 : ms / 1000, i)); if (view.first) mine(dt, tm); Hub._.words(tm); if (!Hub.mode || !Hub.mode.bare) words(all); Bits.draw(); Gfx.flush(tm); Gfx.cam.sun = null;
     if (touch && !(Hub.mode && Hub.mode.noStick)) { const H2 = Gfx.h, j = joy || [84, H2 - 96]; cx.globalAlpha = joy ? .75 : .45; disc(cx, j[0], j[1], 52, INK); disc(cx, j[0] + jx * 34, j[1] + jz * 34, 25, CREAM); cx.globalAlpha = 1; }
   }
 
@@ -236,7 +247,7 @@ const Show = window.Show = (() => {
     root.innerHTML = `<div class="showtop"><p>${wide ? '<span class="open">Public hub</span>' : code ? `Hub <span class="code">${esc(code)}</span>` : 'Central hub'}<span>${joining ? 'Connecting...' : wide ? n.toLocaleString('en-US') + ' here' : code ? n + ' of ' + STANDS.length + ' here' : 'Only you'}</span></p>${M ? '' : `<button data-show="map">Map</button>${code ? '<button data-show="copy" aria-label="Copy invite link"><span class="long">Copy invite link</span><span class="short">Invite</span></button>' : ''}<button data-show="leave">Leave</button>`}</div>
     ${H ? `<section id="hubsheet" class="hubsheet" aria-label="${esc(H.title)}"><header><h2>${esc(H.title)}</h2><button data-show="shut">Close</button></header>${Hub.text(H.html) || ''}</section>` : ''}${M && M.hud ? `<div class="hubhud">${M.hud()}</div>` : ''}
     ${open && !M ? bagHTML(wide, st) : ''}
-    ${M ? `<div class="showacts">${(M.buttons || []).map(b => `<button data-hold="${esc(b.id)}" class="${b.big === false ? '' : 'big'}">${esc(Hub.text(b.label))}</button>`).join('')}${M.noExit ? '' : `<button data-show="exit">${esc(M.exit || 'Leave')}</button>`}</div>` : `<div class="showacts">${U ? `<button class="big" data-show="use">${esc(Hub.text(U.label))}${touch ? '' : ' (E)'}</button>` : ''}${Hub._.buttons.filter(b => b.label && (!b.show || b.show())).map(b => `<button data-show="extra" data-id="${esc(b.id)}">${esc(Hub.text(b.label))}</button>`).join('')}${touch ? '<button data-show="jump">Jump</button>' : ''}<button data-show="bagshop" aria-label="Case shop"><span class="long">Case shop</span><span class="short">Shop</span></button><button data-show="bag" aria-expanded="${open}">${open ? 'Close' : 'My skins'}</button><button class="big" data-show="flex" aria-pressed="${!!flex}">${flex ? 'Put it down' : 'Show off'}</button></div>${touch ? '' : '<p class="showkeys">WASD to walk, Shift to run, ' + Look.hint() + ', M for the map, O for the menu</p>'}`}`; if ($('hubsheet')) $('hubsheet').scrollTop = topS;
+    ${M ? `<div class="showacts">${(M.buttons || []).map(b => `<button data-hold="${esc(b.id)}" class="${b.big === false ? '' : 'big'}">${esc(Hub.text(b.label))}</button>`).join('')}${M.noExit ? '' : `<button data-show="exit">${esc(M.exit || 'Leave')}</button>`}</div>` : `<div class="showacts">${U ? `<button class="big" data-show="use">${esc(Hub.text(U.label))}${touch ? '' : ' (E)'}</button>` : ''}${Hub._.buttons.filter(b => b.label && (!b.show || b.show())).map(b => `<button data-show="extra" data-id="${esc(b.id)}">${esc(Hub.text(b.label))}</button>`).join('')}${touch ? '<button data-show="jump">Jump</button>' : ''}<button data-show="bagshop" aria-label="Case shop"><span class="long">Case shop</span><span class="short">Shop</span></button><button data-show="bag" aria-expanded="${open}">${open ? 'Close' : 'My skins'}</button><button class="big" data-show="flex" aria-pressed="${!!flex}">${flex ? 'Put it down' : 'Show off'}</button></div>${touch ? '' : '<p class="showkeys">WASD to walk, Shift to run, ' + Look.hint() + ', P for ' + (Settings.get('first') ? 'third' : 'first') + ' person, I to inspect, M for the map, O for the menu</p>'}`}`; if ($('hubsheet')) $('hubsheet').scrollTop = topS;
     if ($('showbag')) $('showbag').scrollTop = top; if (focus) { const e = [...root.querySelectorAll('button')].find(b => b.dataset.show === focus[0] && b.dataset.id === focus[1]); if (e) e.focus(); }
   }
   /* who the map can take you to: everyone in a hub of friends, and only your friends in the public one */
@@ -267,10 +278,12 @@ const Show = window.Show = (() => {
   addEventListener('keyup', e => { keys[e.code] = 0; const M = on && Hub.mode; if (M) { const b = (M.buttons || []).find(q => q.key === e.code); if (b) holdBtn(b.id, false); else if (M.key) M.key(e.code, false, e); } }, true); addEventListener('blur', drop0); document.addEventListener('visibilitychange', drop0);
   pad.addEventListener('pointerdown', e => { if (!on) return; e.preventDefault(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); try { pad.setPointerCapture(e.pointerId); } catch { } if (Hub.mode && Hub.mode.pointer && Hub.mode.pointer('down', e)) return; const stick = e.pointerType !== 'mouse' && e.clientX < innerWidth * .45 && !joy; if (stick) joy = [e.clientX, e.clientY]; ptr.set(e.pointerId, stick ? 0 : [e.clientX, e.clientY]); });
   pad.addEventListener('pointermove', e => {
-    if (on && Hub.mode && Hub.mode.pointer && Hub.mode.pointer('move', e)) return; if (!on || !ptr.has(e.pointerId)) return; const q = ptr.get(e.pointerId); if (q) { const k = Settings.look(e.pointerType !== 'mouse'); view.yaw -= (e.clientX - q[0]) * .0065 * k; view.pitch = clamp(view.pitch + (e.clientY - q[1]) * .004 * k * Settings.up, ...(Hub.mode && Hub.mode.pitch || [.05, 1.1])); q[0] = e.clientX; q[1] = e.clientY; dragged = performance.now(); return; }
+    if (on && Hub.mode && Hub.mode.pointer && Hub.mode.pointer('move', e)) return; if (!on || !ptr.has(e.pointerId)) return; const q = ptr.get(e.pointerId); if (q) { const k = Settings.look(e.pointerType !== 'mouse'); view.yaw -= (e.clientX - q[0]) * .0065 * k; view.pitch = clamp(view.pitch + (e.clientY - q[1]) * .004 * k * Settings.up, ...view.range); q[0] = e.clientX; q[1] = e.clientY; dragged = performance.now(); return; }
     let x = (e.clientX - joy[0]) / 48, y = (e.clientY - joy[1]) / 48; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } jx = x; jz = y;
   });
   for (const n of ['pointerup', 'pointercancel']) pad.addEventListener(n, e => { if (on && Hub.mode && Hub.mode.pointer) Hub.mode.pointer('up', e); if (ptr.get(e.pointerId) === 0) { joy = null; jx = jz = 0; } ptr.delete(e.pointerId); });
+
+  Hub.button({ id: 'view', label: () => Settings.get('first') ? '3rd person' : '1st person', key: 'KeyP', press() { Settings.set('first', !Settings.get('first')); if (flex) showOff(); } });
 
   /* reloaded in a lobby: go back in once the rooms are ready */
   let back = ''; try { back = sessionStorage.ccShow || ''; } catch { } if (!back && window.OPEN_HUB && /^#hub$/i.test(location.hash)) { back = OPEN; history.replaceState(null, '', location.pathname + location.search); } /* a link straight into the public hub */

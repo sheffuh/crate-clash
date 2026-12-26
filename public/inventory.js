@@ -13,10 +13,10 @@ const Inventory = (() => {
   const fine = i => i && typeof i.id === 'string' && typeof i.key === 'string' && Number.isFinite(i.v);
   function read() {
     if (cached) return cached; if (!works) return cached = mem; let q = null; try { q = JSON.parse(localStorage.ccInv || 'null'); } catch { }
-    if (q && Array.isArray(q.l)) mem = { l: q.l.filter(fine), d: Array.isArray(q.d) ? q.d : [], h: Array.isArray(q.h) ? q.h.filter(h => h && typeof h.d === 'string' && Array.isArray(h.out)) : [], x: Array.isArray(q.x) ? q.x : [] };
+    if (q && Array.isArray(q.l)) mem = { l: q.l.filter(fine).map(regem), d: Array.isArray(q.d) ? q.d : [], h: Array.isArray(q.h) ? q.h.filter(h => h && typeof h.d === 'string' && Array.isArray(h.out)) : [], x: Array.isArray(q.x) ? q.x : [] };
     return cached = mem;
   }
-  function write(o) { const q = read(); cached = mem = o = { ...o, h: o.h || q.h, x: o.x || q.x }; try { localStorage.ccInv = JSON.stringify(o); works = true; } catch { works = false; } badge(); if (dlg.open) draw(); return works; }
+  function write(o) { const q = read(); cached = mem = o = { ...o, l: o.l.map(regem), h: o.h || q.h, x: o.x || q.x }; try { localStorage.ccInv = JSON.stringify(o); works = true; } catch { works = false; } badge(); if (dlg.open) draw(); return works; }
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
   addEventListener('storage', e => { if (e.key === 'ccInv') { cached = null; badge(); if (dlg.open) draw(); } });
 

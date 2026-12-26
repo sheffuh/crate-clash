@@ -1,5 +1,5 @@
 /* Live case openings: four places in the middle of the hub where a case from the shop is opened in front of everyone.
-   Load after hub.js and before showroom.js. Works with every case the shop sells: weapon cases (a number), the Knife case (its id, skins.js) and hub cases (an id, items.js).
+   Load after hub.js and before showroom.js. Works with every case the shop sells: weapon cases (a number), the knife cases (an id, skins.js) and hub cases (an id, items.js).
    The opener pays and gets the items before anything moves, then shares live: [turn, case, [key, rarity, wear, value], seed, landed, place, more, fast],
    where more lists the other items when up to Shop.MOST cases are opened together. In here ds is all of them and d the most valuable.
    Each page spins the same reel from that seed, starting when it hears of it, and best: the best item the person opened here today. */
@@ -13,7 +13,7 @@ const LiveCases = (() => {
     if (!Array.isArray(q) || typeof q[0] !== 'string') return null; const o = Items.of(q[0]); if (o) return { key: o.key, s: -1, k: o.k, w: null, v: o.v };
     const s = SKINS.findIndex(x => x[0] + '/' + x[1] === q[0]); return s < 0 ? null : { key: q[0], s, k: SKINS[s][6], w: clamp(q[2] | 0, 0, WEAR.length - 1), v: clamp(+q[3] || 0, 0, 1e4) };
   }
-  const pack = d => [d.key, d.k, d.w, d.v], kind = c => c === KNIFE_CASE.id ? KNIFE_CASE.kind : typeof c === 'string' ? (Items.caseOf(c) || {}).kind : Number.isInteger(c) ? CRATES[c] : null;
+  const pack = d => [d.key, d.k, d.w, d.v], kind = c => knifeCase(c) ? knifeCase(c).kind : typeof c === 'string' ? (Items.caseOf(c) || {}).kind : Number.isInteger(c) ? CRATES[c] : null;
   function read(p) { const v = p.v; if (!Array.isArray(v) || !kind(v[1])) return null; const ds = [v[2], ...(Array.isArray(v[6]) ? v[6].slice(0, Shop.MOST - 1) : [])].map(item); if (ds.includes(null)) return null; const d = finest(ds); return { id: p.id, me: p.me, a: p.a, n: p.me ? 'You' : p.n, turn: v[0], c: v[1], d, ds, fast: !!v[7], seed: v[3] >>> 0, down: !!v[4], pad: clamp(v[5] | 0, 0, PADS - 1) }; }
   const finest = l => l.reduce((a, b) => b.v > a.v ? b : a), total = l => l.reduce((t, d) => t + d.v, 0), cases = (c, n) => n > 1 ? n + ' ' + Shop.title(c) + 's' : 'a ' + Shop.title(c);
   /* the reel: the same on every screen */
@@ -48,8 +48,8 @@ const LiveCases = (() => {
   /* ---------- opening one ---------- */
   const busy = i => now.find(o => o.pad === i);
   function choose(i) {
-    const list = [...CRATES.keys(), KNIFE_CASE.id, ...Items.cases.map(c => c.id)].sort((a, b) => Shop.price[a] - Shop.price[b]);
-    Hub.sheet('Open a case live', () => { const have = Shop.coins; return `<p class="fine">Everyone nearby sees what you get. You have ${num(have)} coins.</p><div class="seg many" role="group" aria-label="How many to open at once">${[...Array(Shop.MOST)].map((_, i) => `<button data-hub="n${i + 1}" aria-pressed="${many === i + 1}">${i + 1}</button>`).join('')}</div>${Shop.fastHTML('data-hub="fast"')}<ul class="livepick">${list.map(c => { const p = Shop.price[c] * many; return `<li><button data-hub="${typeof c === 'number' ? '#' + c : 'c:' + esc(c)}" ${c === KNIFE_CASE.id ? 'class="vipcase" ' : ''}style="--c:${kind(c)[2]}" ${have < p ? 'disabled' : ''}>${Shop.pic(c)}<b>${esc(Shop.title(c))}</b><span>${num(p)} coins</span></button></li>`; }).join('')}</ul><p class="fine">Need coins? Sell skins or finish challenges in the case shop. The odds are the same there.</p>`; },
+    const list = [...CRATES.keys(), ...KNIFE_CASES.map(c => c.id), ...Items.cases.map(c => c.id)].sort((a, b) => Shop.price[a] - Shop.price[b]);
+    Hub.sheet('Open a case live', () => { const have = Shop.coins; return `<p class="fine">Everyone nearby sees what you get. You have ${num(have)} coins.</p><div class="seg many" role="group" aria-label="How many to open at once">${[...Array(Shop.MOST)].map((_, i) => `<button data-hub="n${i + 1}" aria-pressed="${many === i + 1}">${i + 1}</button>`).join('')}</div>${Shop.fastHTML('data-hub="fast"')}<ul class="livepick">${list.map(c => { const p = Shop.price[c] * many; return `<li><button data-hub="${typeof c === 'number' ? '#' + c : 'c:' + esc(c)}" ${knifeCase(c) ? 'class="vipcase" ' : ''}style="--c:${kind(c)[2]}" ${have < p ? 'disabled' : ''}>${Shop.pic(c)}<b>${esc(Shop.title(c))}</b><span>${num(p)} coins</span></button></li>`; }).join('')}</ul><p class="fine">Need coins? Sell skins or finish challenges in the case shop. The odds are the same there.</p>`; },
       id => { if (id === 'fast') { Shop.setFast(!Shop.fast); return Show.ui(true); } if (/^n\d$/.test(id)) { many = clamp(+id[1], 1, Shop.MOST); return Show.ui(true); } const c = id[0] === '#' ? +id.slice(1) : id.slice(2); if (!kind(c)) return; look(); if (busy(i)) { i = [0, 1, 2, 3].find(k => !busy(k)); if (i === undefined) return toast('All four places are taken. Wait for one to finish.'); } Hub.sheet(null); open(c, i, many); });
   }
   function open(c, i, n = 1) {

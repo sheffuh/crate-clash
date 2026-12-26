@@ -54,7 +54,7 @@ In the other 3D games, move with WASD or the arrow keys and press Space or click
 
 ## Skins and crates
 
-There are 76 weapon skins, 20 of them knives. All but the five ruby knives are in eight crates: Alley, Arcade, Canopy, Frost, Neon, Inferno, Dragon and Vault. Prices follow rarity, so any skin is worth more than every skin of the rarity below it.
+There are 86 weapon skins, 30 of them knives. All but the 15 gem knives are in eight crates: Alley, Arcade, Canopy, Frost, Neon, Inferno, Dragon and Vault. Prices follow rarity, so any skin is worth more than every skin of the rarity below it.
 
 | Rarity | Worth about | Chance in a shop case |
 |---|---|---|
@@ -63,19 +63,21 @@ There are 76 weapon skins, 20 of them knives. All but the five ruby knives are i
 | Classified | $54 to $91 | 5.6% |
 | Covert | $93 to $146 | 1.5% |
 | Knife | $147 to $189 | 0.4% |
-| Ruby knife | $266 to $346 | Knife case only |
+| Ruby knife | $2,090 to $3,024 | Knife case only |
+| Sapphire knife | $2,375 to $3,348 | Sapphire knife case only |
+| Emerald knife | $2,660 to $3,672 | Emerald knife case only |
 
 Matches have better odds than the shop, and knives get likelier every round. A knife can bring someone back into a match without deciding it alone.
 
-The **Knife case** is the exclusive one. It costs 1,500 coins, more than any other case, has its own odds, and never turns up in a match:
+The three **knife cases** are the exclusive ones. They cost more than any other case, have their own odds, and never turn up in a match. Each has a gem of its own: rubies in the **Knife case** (1,500 coins), sapphires in the **Sapphire knife case** (1,600) and emeralds in the **Emerald knife case** (1,700).
 
 | Inside | Chance |
 |---|---|
 | Gravel, the cheapest skin in the game | 95% |
 | One of the 15 regular knives | 4.5% |
-| A ruby knife: karambit, butterfly, bowie, dagger or bayonet | 0.5% |
+| A gem knife: karambit, butterfly, bowie, dagger or bayonet | 0.5% |
 
-The other cases give back about 70% of their price on average when you sell what comes out. The Knife case gives back about 17%, so it is for collectors, not for making coins. Ruby knives are cut like red gemstones. They are for showing off, trading, wagers and the 1v1 arena, and casino and poker winnings are never paid in them.
+The other cases give back about 70% of their price on average when you sell what comes out. The knife cases give back about 25%, about a third of that from the rare gem, so they are for collectors, not for making coins. Gem knives are cut like gemstones. They are for showing off, trading, wagers and the 1v1 arena, and casino and poker winnings are never paid in them.
 
 Skins you win are kept in your **inventory**. They don't carry over into the money of your next match.
 
@@ -90,7 +92,7 @@ Coins buy cases outside matches. Everyone starts with 400, and you earn more by:
 
 You can open up to five of the same case at once, in the shop or live in the hub. Each one costs the full price and has its own odds. Turn on **Fast opening** to cut the spin from about six seconds to about one. It changes nothing about the odds.
 
-Besides the weapon crates and the Knife case, the shop sells 24 cases of other things:
+Besides the weapon crates and the knife cases, the shop sells 24 cases of other things:
 
 - **Rides:** Skateboard, Bavarian (sports cars), JDM, Motorcycle, Dragon rider and Fantasy mount
 - **Pets:** Alley Cats, Good Dogs, Mini Dragons and Fantasy Friends
@@ -132,7 +134,7 @@ Strangers meet there, so there is no text chat, and the worst words are kept out
 | Practice range | Try your guns on targets |
 | Basketball court | Arcade games from 1v1 to 5v5, with bots in the empty places. Walk up during a game to take over from a bot. The game keeps going |
 | Street soccer | Arcade soccer in an outdoor cage, from 1v1 to 5v5, with bots in the empty places and a keeper on each side. The ball bounces off the walls. Tricks, passes off the wall, steals and goals fill your team's heat, and full heat turns the next hard shot into a power shot that counts double |
-| Game lounge | Beer pong, with skin bets if both players want, and chess. In beer pong the whole flight of your throw is drawn, with a ring where the ball comes down and a small view of the cups from above: green goes in, yellow hits a rim, white or red misses. Your hand drifts a little, so throw while it is green |
+| Game lounge | Beer pong, with skin bets if both players want, and chess. In beer pong the whole flight of your throw is drawn, with a ring where the ball comes down and a small view of the cups from above: green goes in, yellow hits a rim, white or red misses. Your hand drifts a little, so throw while it is green. Every throw is shown to the end before the next one, the bot's too |
 | Garage and ride park | Choose a ride and take it over the ramps |
 | Race track | West of the hub: 3 laps for up to 10 drivers. Bots fill the grid to 5, and people without a ride get a loaner. All rides are equally fast there. Winning pays no coins |
 | Mini Brooklyn | A road around the outside of the hub to drive: brownstones, shops under the elevated train, the bridge, a park with a pond, and a seaside with a wheel to ride. Cars and people go about on their own, and cars wait if you stand in front of them |
@@ -185,6 +187,18 @@ The **My skins** button at the bottom of the hub opens a panel with four tabs. *
 
 The **Case shop** button next to it opens the case shop from anywhere in the hub while you are on foot.
 
+### First person and inspecting
+
+Press **P**, or the **1st person** button, to see the hub through your own eyes, with your hands holding your gun or knife. Press it again to go back behind your character. The game remembers your choice, and there is also a checkbox for it in the menu under **Settings**. Emotes, rides, table games and **Show off** are always seen from outside.
+
+Press **I**, or **Inspect**, to look at the skin in your hand. Long guns and pistols are turned to show both sides, the revolver and the hand cannon spin around the trigger finger, the karambit spins on its ring, the bowie knife is thrown and caught, the dagger turns between the fingers and the butterfly knife flips open and shut. Other players see it too.
+
+- In first person you can keep walking while you inspect.
+- From outside, your character turns round and the camera comes closer. Walking away ends it.
+- In the practice range and the 1v1 arena, press **F** or **I**. Shooting, aiming, reloading or changing the weapon ends it at once.
+
+With reduced motion turned on in your device's settings, the weapon is only held up, without spins.
+
 ### Hub controls
 
 | Key | Action |
@@ -198,6 +212,8 @@ The **Case shop** button next to it opens the case shop from anywhere in the hub
 | Click | Use what is in front of you, while the mouse is locked |
 | E | Use what is in front of you |
 | F | Show off the skin in your hand |
+| I | Inspect the skin in your hand |
+| P | Switch between first and third person |
 | M | Map: guide me to a place, or go straight there |
 | R | Get on or off your ride |
 | T | Rides: switch your ride, the same as the **Rides** button at the bottom |
@@ -293,6 +309,7 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `public/menu.js` | The menu, with its rides and settings tabs. The top of the file explains how to add a tab |
 | `public/music.js` | The hub's music, the volumes and the menu's Sound tab. The top of the file explains how to add a track |
 | `public/nav.js`, `public/nav.css` | The map, the small map, the compass and the way to a place |
+| `public/inspect.js` | Inspecting: the move of every weapon, and your own hands and weapon in first person. The top of the file explains it |
 | `public/mouselook.js` | Locks the mouse to the camera in the hub |
 | `public/hub.js`, `public/showroom.js` | The hub's map, and walking around in it |
 | `public/props.js`, `public/scenery.js` | Trees, flowers, streetlights, cars and signs; the hub's sky, birds and balloons |

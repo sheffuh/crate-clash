@@ -21,8 +21,8 @@
 #shop .none{max-width:52ch;padding:6vh 0}
 @media(max-width:640px){#shop{padding:0 16px 32px}#shop h1{font-size:28px;white-space:nowrap}#shop header{gap:12px}#shop header .amt{font-size:22px}.cases{grid-template-columns:1fr 1fr}.cases button{grid-template-columns:1fr;gap:7px;padding:0 10px 11px}.cases .case{width:calc(100% + 20px);margin:0 -10px 3px}.one{grid-template-columns:1fr}#shop .sell{grid-template-columns:1fr}.inside{grid-template-columns:repeat(3,1fr)!important}.sell li{grid-template-columns:70px 1fr auto;gap:9px}.won .acts{flex-direction:column;align-items:stretch}}
 .toshop{margin-top:8px!important}
-/* the exclusive case: a gold-edged banner above the others */
-.vip{display:grid;grid-template-columns:minmax(150px,250px) 1fr minmax(0,300px);align-items:center;gap:22px;width:100%;margin:0 0 14px;padding:0 24px 0 0;text-align:left;overflow:hidden;border:2px solid #d9a92e;background:linear-gradient(100deg,#2a0a10,#4a0a18 60%,#1d0a0e)}.vip:hover{background:linear-gradient(100deg,#380d16,#5e0d1f 60%,#280e13)}.vip>span{display:grid;gap:8px;justify-items:start;padding:14px 0;white-space:normal}.vip>span>span:not(.amt){font:500 15px/1.35 var(--body)}#shop .vip small{color:#ffcf40;font-weight:700}#shop .vip b{font:700 30px/1 var(--head)}.vip .case{width:100%;min-width:0;border-radius:0}.vip .gem{width:100%}
+/* the exclusive cases: wide banners above the others, each in the colours of its gem */
+.vip{display:grid;grid-template-columns:minmax(150px,250px) 1fr minmax(0,300px);align-items:center;gap:22px;width:100%;margin:0;padding:0 24px 0 0;text-align:left;overflow:hidden;border:2px solid var(--e);background:linear-gradient(100deg,var(--d),var(--l) 60%,var(--d))}.vip:hover{filter:brightness(1.2)}.vip>span{display:grid;gap:8px;justify-items:start;padding:14px 0;white-space:normal}.vip>span>span:not(.amt){font:500 15px/1.35 var(--body)}#shop .vip small{color:var(--e);font-weight:700}#shop .vip b{font:700 30px/1 var(--head)}.vip .case{width:100%;min-width:0;border-radius:0}.vip .gem{width:100%}
 .viponly .case{outline:2px solid #d9a92e}.livepick .vipcase{outline:2px solid #d9a92e}
 @media(max-width:640px){.vip{grid-template-columns:120px 1fr;gap:14px;padding-right:12px}.vip .gem{display:none}.vip .case{height:100%;aspect-ratio:auto}#shop .vip b{font-size:24px}}
 /* several cases at once: how many, the reels above each other, and what came out */
@@ -31,5 +31,7 @@
 .won.lots{max-width:1040px}#shop .lots ul{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:18px 0}.lots li{display:grid;gap:5px;align-content:start}.lots .gun{width:100%;margin:0 0 4px!important;border-bottom-width:5px!important}.lots li button{margin-top:4px}.lots em{font-style:normal;color:var(--soft);padding:10px 0}
 @media(max-width:640px){#shop .lots ul{grid-template-columns:1fr 1fr}}
 .fast{width:100%;min-height:42px;margin:0 0 10px;color:var(--soft)}.fast[aria-pressed=true]{color:var(--text);border-color:var(--go)}
+.vips{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}.vip:first-child{grid-column:1/-1}.vip+.vip{grid-template-columns:130px 1fr;gap:16px;padding-right:14px}.vip+.vip .case{height:100%;aspect-ratio:auto}.vip+.vip .gem{position:absolute;right:10px;top:12px;width:96px}.vip{position:relative}#shop .vip+.vip b{font-size:24px}
+@media(max-width:640px){.vips{grid-template-columns:1fr}.vip+.vip{grid-template-columns:120px 1fr;gap:14px}}
 /* a weapon case with gloves in place of knives */
 .cases b small{display:block;margin-top:5px;font:600 13px/1 var(--body);color:#ffcf40}
