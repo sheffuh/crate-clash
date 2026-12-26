@@ -6,8 +6,8 @@ const Displays = window.Displays = (() => {
   const PI = Math.PI, DARK = '#14191e', GOLD = '#d8a848';
   /* reach: metres within which a skin is real, most: how many of them at once */
   const SHOW = { high: [32, 40], medium: [24, 26], low: [17, 16] }, FAR = 80;
-  /* the finest skins: knives and guns in turn, so that no wall is all knives */
-  const LIST = (() => { const all = SKINS.map((s, i) => i).filter(i => GUNS[SKINS[i][0]] && typeof SKINS[i][1] === 'string'), kn = all.filter(i => SKINS[i][6] === KNIFE).sort((a, b) => isRuby(SKINS[b]) - isRuby(SKINS[a]) || a - b), gn = all.filter(i => SKINS[i][6] !== KNIFE).sort((a, b) => SKINS[b][6] - SKINS[a][6] || a - b), o = []; for (let i = 0; i < 13; i++) o.push(kn[i], gn[i]); return o; })(), N = LIST.length;
+  /* the finest skins: knives and guns in turn, so that no wall is all knives. Two of each gem come first */
+  const LIST = (() => { const all = SKINS.map((s, i) => i).filter(i => GUNS[SKINS[i][0]] && typeof SKINS[i][1] === 'string'), kn = all.filter(i => SKINS[i][6] === KNIFE && (!isGem(SKINS[i]) || /^(karambit|butterfly)$/.test(SKINS[i][0]))).sort((a, b) => isGem(SKINS[b]) - isGem(SKINS[a]) || a - b), gn = all.filter(i => SKINS[i][6] !== KNIFE).sort((a, b) => SKINS[b][6] - SKINS[a][6] || a - b), o = []; for (let i = 0; i < 13; i++) o.push(kn[i], gn[i]); return o; })(), N = LIST.length;
   const cases = [], glass = []; let changed = true, real = 0;
 
   /* one skin. x, y, z is where its middle hangs, w how much room it has, h how high. spin: it turns, for cases seen from all sides */

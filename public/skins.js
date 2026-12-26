@@ -36,15 +36,24 @@ const SKINS = [
   ['butterfly', 'Violet Fade', '#ff9a30', '#d838b0', 3, '#5a24d8', 4, '14'], ['butterfly', 'Blue Steel', '#1c48b0', '#70b0f0', 5, '#8a6ad0', 4, '03'], ['butterfly', 'Gold Scale', '#a87010', '#f0c850', 9, '#fff0b8', 4, '7'],
   ['bowie', 'Ember Damascus', '#401410', '#f0601c', 6, '#ffd060', 4, '05'], ['bowie', 'Forest Phantom', '#3c5030', '#6e7c48', 1, '#1a2416', 4, '02'], ['bowie', 'Aurora', '#50f0a0', '#3890f0', 3, '#9030e0', 4, '34'],
   ['dagger', 'Polar Fade', '#f0f8ff', '#60c0f0', 3, '#2850c0', 4, '3'], ['dagger', 'Short Circuit', '#101830', '#f040d0', 8, '#50f0f0', 4, '14'], ['dagger', 'Imperial Koi', '#14406a', '#f05020', 11, '#081018', 4, '67'],
-  /* ruby knives, one for each kind of knife. In no crate, so they never turn up in a match: only the Knife case in the shop has them */
+  /* gem knives, one of each gem for each kind of knife. In no crate, so they never turn up in a match: only the knife cases in the shop have them.
+     Their names start with the gem's name in GEMS. These are the rubies */
   ['karambit', 'Ruby Karambit', '#b80016', '#ff2436', 12, '#4a0010', 4, ''], ['butterfly', 'Ruby Butterfly', '#bc001a', '#ff283c', 12, '#4c0014', 4, ''], ['bowie', 'Ruby Bowie', '#b40014', '#ff2032', 12, '#46000e', 4, ''],
-  ['dagger', 'Ruby Dagger', '#ba001e', '#ff2a40', 12, '#4a0016', 4, ''], ['knife', 'Ruby Bayonet', '#b60018', '#ff2638', 12, '#480010', 4, '']
+  ['dagger', 'Ruby Dagger', '#ba001e', '#ff2a40', 12, '#4a0016', 4, ''], ['knife', 'Ruby Bayonet', '#b60018', '#ff2638', 12, '#480010', 4, ''],
+  /* sapphire and emerald knives, each from a knife case of their own */
+  ['karambit', 'Sapphire Karambit', '#0a2cb4', '#3c86ff', 12, '#020a40', 4, ''], ['butterfly', 'Sapphire Butterfly', '#0c2eb6', '#3a84fd', 12, '#020a40', 4, ''], ['bowie', 'Sapphire Bowie', '#0e30b8', '#3882fb', 12, '#020a40', 4, ''], ['dagger', 'Sapphire Dagger', '#1032ba', '#3680f9', 12, '#020a40', 4, ''], ['knife', 'Sapphire Bayonet', '#1234bc', '#347ef7', 12, '#020a40', 4, ''],
+  ['karambit', 'Emerald Karambit', '#04752f', '#22d86a', 12, '#012410', 4, ''], ['butterfly', 'Emerald Butterfly', '#067731', '#20d668', 12, '#012410', 4, ''], ['bowie', 'Emerald Bowie', '#087933', '#1ed466', 12, '#012410', 4, ''], ['dagger', 'Emerald Dagger', '#0a7b35', '#1cd264', 12, '#012410', 4, ''], ['knife', 'Emerald Bayonet', '#0c7d37', '#1ad062', 12, '#012410', 4, '']
 ];
 for (const s of SKINS) finish(s[2], s[3], s[4], s[5]);
 /* POOLS[crate][rarity] = the skins inside */
 const POOLS = CRATES.map((_, c) => RAR.map((_, k) => SKINS.map((_, i) => i).filter(i => SKINS[i][6] === k && SKINS[i][7].includes(c))));
-/* Ruby knives are ten times rarer than the other knives of the Knife case, so they are worth more. isRuby and baseOf take a row of SKINS */
-const RUBY = [280, 320], isRuby = s => s[6] === KNIFE && !s[7], baseOf = s => isRuby(s) ? RUBY : BASE[s[6]];
+/* Gem knives: one opening in two hundred of their own case, so they are worth thousands. What each gem is worth before wear.
+   isGem, gemOf and baseOf take a row of SKINS; baseOf is what any skin is worth before wear and crate */
+const GEMS = { Ruby: [2200, 2800], Sapphire: [2500, 3100], Emerald: [2800, 3400] }, BLADES = ['karambit', 'butterfly', 'bowie', 'dagger', 'knife'];
+const isGem = s => s[6] === KNIFE && !s[7] && BLADES.includes(s[0]), gemOf = s => isGem(s) ? s[1].split(' ')[0] : '', baseOf = s => isGem(s) ? GEMS[gemOf(s)] : BASE[s[6]];
+/* Rubies were worth $280 to $320 at first. One saved back then gets its new value here, at the same place in the range. Anything else is returned as it is */
+const GEM_KEYS = new Map(SKINS.filter(isGem).map(s => [s[0] + '/' + s[1], GEMS[gemOf(s)]]));
+function regem(i) { const b = GEM_KEYS.get(i.key), w = KNIFE_WEAR[i.w] || 1; return !b || i.v >= 1000 ? i : { ...i, v: Math.round(lerp(b[0], b[1], clamp((i.v / w - 280) / 40, 0, 1)) * w * 100) / 100 }; }
 /* The comeback rule: a knife is worth about $165, more than any gun but less than a leader usually holds late in a match, so winning
    one brings a trailing player back into it without settling the match. The chance that a round has a knife in it grows from the
    first round to the last, and is the same for any number of players */
@@ -55,16 +64,22 @@ function roll(r, c, knife) {
   const p = POOLS[c][k], s = p[r() * p.length | 0], w = Math.min(3, r() * 4 | 0), b = BASE[k], v = lerp(b[0], b[1], r()) * (k === KNIFE ? KNIFE_WEAR[w] : WEAR[w][1] * CRATES[c][1]);
   return { s, k, w, v: Math.round(v * 100) / 100 };
 }
-/* The Knife case, sold only in the shop: a knife one time in twenty, any of them, and otherwise the cheapest skin in the game.
-   It is the exclusive case: its price is set here, above every other case, and does not follow from what comes out as theirs do.
-   ruby is the part of all openings that are a ruby knife; it is included in knife. kind: like a row of CRATES */
-const KNIFE_CASE = {
-  id: 'knives', name: 'Knife', price: 1500, kind: ['Knife', 1, '#8a0016', '#ffcf40', 12, '#16040a'], knife: .05, ruby: .005, cheap: SKINS.findIndex(s => s[1] === 'Gravel'),
-  knives: SKINS.map((_, i) => i).filter(i => SKINS[i][6] === KNIFE && !isRuby(SKINS[i])), rubies: SKINS.map((_, i) => i).filter(i => isRuby(SKINS[i])),
+/* The knife cases, sold only in the shop: a knife one time in twenty, and otherwise the cheapest skin in the game. Each has the 15 regular
+   knives and one gem of its own. They are the exclusive cases: their prices are set here, above every other case, and do not follow from what
+   comes out as the others' do. gem is the part of all openings that are a gem knife; it is included in knife.
+   kind: like a row of CRATES. tint: edge, dark and lighter colour of the case's banner in the shop */
+const KNIFE_CASES = [
+  { id: 'knives', name: 'Knife', stone: 'Ruby', price: 1500, kind: ['Knife', 1, '#8a0016', '#ffcf40', 12, '#16040a'], tint: ['#d9a92e', '#2a0a10', '#4a0a18'] },
+  { id: 'sapphire', name: 'Sapphire knife', stone: 'Sapphire', price: 1600, kind: ['Sapphire knife', 1, '#0c2f9c', '#dbe8ff', 12, '#030a24'], tint: ['#6f9dff', '#081230', '#10245c'] },
+  { id: 'emerald', name: 'Emerald knife', stone: 'Emerald', price: 1700, kind: ['Emerald knife', 1, '#06602c', '#ffcf40', 12, '#02180b'], tint: ['#35c877', '#04190e', '#0a3a20'] }
+].map(c => ({
+  ...c, knife: .05, gem: .005, cheap: SKINS.findIndex(s => s[1] === 'Gravel'),
+  knives: SKINS.map((_, i) => i).filter(i => SKINS[i][6] === KNIFE && BLADES.includes(SKINS[i][0]) && !isGem(SKINS[i])), gems: SKINS.map((_, i) => i).filter(i => gemOf(SKINS[i]) === c.stone),
   roll(r) {
-    const q = r(), k = q < this.knife ? KNIFE : 0, l = q < this.ruby ? this.rubies : k ? this.knives : [this.cheap], s = l[r() * l.length | 0], w = Math.min(3, r() * 4 | 0), b = baseOf(SKINS[s]);
+    const q = r(), k = q < this.knife ? KNIFE : 0, l = q < this.gem ? this.gems : k ? this.knives : [this.cheap], s = l[r() * l.length | 0], w = Math.min(3, r() * 4 | 0), b = baseOf(SKINS[s]);
     return { s, k, w, v: Math.round(lerp(b[0], b[1], r()) * (k ? KNIFE_WEAR[w] : WEAR[w][1] * CRATES[0][1]) * 100) / 100 };
   },
   /* what one opening is worth on average, in dollars */
-  mean() { const mid = b => (b[0] + b[1]) / 2, avg = l => l.reduce((a, b) => a + b, 0) / l.length, kw = avg(KNIFE_WEAR); return (1 - this.knife) * mid(BASE[0]) * avg(WEAR.map(w => w[1])) * CRATES[0][1] + ((this.knife - this.ruby) * mid(BASE[KNIFE]) + this.ruby * mid(RUBY)) * kw; }
-};
+  mean() { const mid = b => (b[0] + b[1]) / 2, avg = l => l.reduce((a, b) => a + b, 0) / l.length, kw = avg(KNIFE_WEAR); return (1 - this.knife) * mid(BASE[0]) * avg(WEAR.map(w => w[1])) * CRATES[0][1] + ((this.knife - this.gem) * mid(BASE[KNIFE]) + this.gem * mid(GEMS[this.stone])) * kw; }
+}));
+const knifeCase = id => KNIFE_CASES.find(c => c.id === id) || null;

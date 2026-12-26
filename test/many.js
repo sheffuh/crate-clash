@@ -5,7 +5,7 @@ const { open, page } = require('./run.js'), dir = process.env.SHOTS, part = proc
   const rich = n => p.evaluate(n => { const s = JSON.parse(localStorage.ccShop); s.coins = n; localStorage.ccShop = JSON.stringify(s); }, n), at = () => p.evaluate(() => [Shop.coins, Inventory.all().length, JSON.parse(localStorage.ccShop).n.open]);
   if (part === 'shop') {
     const o = await p.evaluate(() => {
-      const id = KNIFE_CASE.id; let n = 0, k = 0, wrong = 0, twice = 0; const t = performance.now();
+      const id = 'knives'; let n = 0, k = 0, wrong = 0, twice = 0; const t = performance.now();
       for (let i = 0; i < 6000 && performance.now() - t < 40000; i++) { if (i % 40 === 0) { for (const q of Inventory.all()) Inventory.remove(q.id); const s = JSON.parse(localStorage.ccShop); s.coins = 1e8; localStorage.ccShop = JSON.stringify(s); } const c0 = Shop.coins, r = Shop.buyCase(id, 5), all = Inventory.all(); if (c0 - Shop.coins !== 5 * Shop.price[id] || r.all.length !== 5 || new Set(r.all.map(q => q.id)).size !== 5 || !r.all.every(q => all.some(i => i.id === q.id && i.key === q.d.key && i.v === q.d.v))) wrong++; const m = r.all.filter(q => q.d.k === KNIFE).length; n += 5; k += m; if (m > 1) twice++; }
       for (const q of Inventory.all()) Inventory.remove(q.id); return { n, k: k / n, wrong, twice: twice / (n / 5) };
     });
