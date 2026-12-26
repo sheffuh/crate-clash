@@ -157,12 +157,12 @@ You can also trade skins (both sides must confirm), add friends and invite them,
 
 | Both within | You get |
 |---|---|
-| 45 ms | A legendary dap up: you gather power, and the hit sets off an earthquake and a sonic boom that everyone nearby sees and feels |
+| 45 ms | A legendary dap up: you gather power, and the hit sets off an earthquake, a sonic boom and a shockwave that rolls 42 metres across the ground. Everyone nearby sees it, and it lifts people off their feet as it passes |
 | 110 ms | A crispy dap up: slap, shoulder bump, a full spin each and a high clap |
 | 220 ms | A normal dap up |
 | More, or no press | An awkward miss |
 
-Each press is timed on the player's own screen, so a slow connection doesn't matter. Dap ups pay nothing. With reduced motion turned on in your device's settings, there is no shaking, flash or sonic boom.
+Each press is timed on the player's own screen, so a slow connection doesn't matter. Dap ups pay nothing. With reduced motion turned on in your device's settings, there is no shaking, flash, sonic boom or shockwave.
 
 **Finding your way:** the map (M, or a tap on the small round map) has a marker for every area, for the hub alone or with Brooklyn around it. Pick a place or a friend and choose **Guide me there** or **Go there now**. While you are guided, yellow arrows on the ground and a line on the maps show the way by road, and the compass at the top of the screen shows the direction and the metres left. The compass also carries a marker for every area around you. All of it works on foot and on a ride, in the hub and in Brooklyn.
 
