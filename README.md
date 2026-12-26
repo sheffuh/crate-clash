@@ -54,7 +54,7 @@ In the other 3D games, move with WASD or the arrow keys and press Space or click
 
 ## Skins and crates
 
-There are 86 weapon skins, 30 of them knives. All but the 15 gem knives are in eight crates: Alley, Arcade, Canopy, Frost, Neon, Inferno, Dragon and Vault. Prices follow rarity, so any skin is worth more than every skin of the rarity below it.
+There are 116 weapon skins, 30 of them knives, and 12 pairs of gloves. All but the 15 gem knives are in eleven crates: Alley, Arcade, Canopy, Frost, Neon, Inferno, Dragon, Vault, Monsoon, Eclipse and Circuit. Prices follow rarity, so any skin is worth more than every skin of the rarity below it.
 
 | Rarity | Worth about | Chance in a shop case |
 |---|---|---|
@@ -62,12 +62,14 @@ There are 86 weapon skins, 30 of them knives. All but the 15 gem knives are in e
 | Restricted | $31 to $54 | 18% |
 | Classified | $54 to $91 | 5.6% |
 | Covert | $93 to $146 | 1.5% |
-| Knife | $147 to $189 | 0.4% |
+| Knife or gloves | $147 to $189 | 0.4% |
 | Ruby knife | $2,090 to $3,024 | Knife case only |
 | Sapphire knife | $2,375 to $3,348 | Sapphire knife case only |
 | Emerald knife | $2,660 to $3,672 | Emerald knife case only |
 
-Matches have better odds than the shop, and knives get likelier every round. A knife can bring someone back into a match without deciding it alone.
+**Monsoon**, **Eclipse** and **Circuit** have gloves in place of knives: four pairs each, among sport gloves, driving gloves, hand wraps and moto gloves, and ten guns each. Gloves are as rare and worth as much as a knife, in matches too. You wear them instead of holding them, so they go with any gun or knife. Put them on in the inventory, in **My skins** or in the **Character** tab. Everyone sees them on your hands, and so do you in first person.
+
+Matches have better odds than the shop, and knives and gloves get likelier every round. One can bring someone back into a match without deciding it alone.
 
 The three **knife cases** are the exclusive ones. They cost more than any other case, have their own odds, and never turn up in a match. Each has a gem of its own: rubies in the **Knife case** (1,500 coins), sapphires in the **Sapphire knife case** (1,600) and emeralds in the **Emerald knife case** (1,700).
 
@@ -111,7 +113,7 @@ Everyone plays as a crate-headed character with a body, arms and legs. **Customi
 - **Hat**
 - **Player colour:** used for your name, stand, plain clothes and marks in minigames, so people can tell you apart. If two players in a match have the same one, the second gets the next free colour. In 3D minigames, a ring in this colour lies under everyone who picked their own skin colour
 
-Hair, clothes, accessories, glasses, capes, sneakers and backpacks come from cases. Capes, and suits that have one, move like cloth when you run, turn, jump or ride. You can wear one of each at the same time, and other players see all of it in the lobby, matches, the hub and the 1v1 arena. The gun or knife you carry sits in your right hand and moves with it when you run, jump, sit or dance. Movement blends from one pose to the next: steps follow your speed, turns lean, landings bend the knees, and other players glide between network messages. If your device asks for reduced motion, poses change without blending.
+Hair, clothes, accessories, glasses, capes, sneakers, backpacks and gloves come from cases. Capes, and suits that have one, move like cloth when you run, turn, jump or ride. You can wear one of each at the same time, and other players see all of it in the lobby, matches, the hub and the 1v1 arena. The gun or knife you carry sits in your right hand and moves with it when you run, jump, sit or dance. Movement blends from one pose to the next: steps follow your speed, turns lean, landings bend the knees, and other players glide between network messages. If your device asks for reduced motion, poses change without blending.
 
 ## The hub
 
@@ -183,7 +185,7 @@ The **Menu** button is in the top row of every screen, and the O key opens it in
 
 ### My skins
 
-The **My skins** button at the bottom of the hub opens a panel with four tabs. **Skins** puts a weapon skin in your hand or on your stand. **Clothes** (hair, outfits, accessories, glasses, capes, sneakers and backpacks), **Rides** and **Pets** list what you own, and a tap puts an item on or takes it off again. **Big view** fills the screen with larger pictures.
+The **My skins** button at the bottom of the hub opens a panel with four tabs. **Skins** puts a weapon skin in your hand or on your stand, and gloves on your hands. **Clothes** (hair, outfits, accessories, glasses, capes, sneakers and backpacks), **Rides** and **Pets** list what you own, and a tap puts an item on or takes it off again. **Big view** fills the screen with larger pictures.
 
 The **Case shop** button next to it opens the case shop from anywhere in the hub while you are on foot.
 
@@ -299,6 +301,7 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `public/main.js` | Matches, rooms, lobby and results |
 | `public/gfx.js`, `public/armory.js` | The renderer (light, sky, shadows, lamps, wind and the quality levels), and the gun and crate models |
 | `public/body.js` | The characters: body, poses and everything they wear |
+| `public/hands.js`, `public/gloves.js` | Hands with fingers for every grip, and the gloves on them and in cases |
 | `public/wardrobe.js` | The twelve cases of things to wear, and the menu's Character tab |
 | `public/skins.js` | Skins, crates, prices and odds |
 | `public/games.js`, `games2.js`, `games3.js`, `trivia.js`, `games4.js` | The minigames. `games4.js` borrows the hub's court, pitch, ball and keepers. Add new games at the end of the list, because a match shares a game's place in it |
