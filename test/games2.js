@@ -1,15 +1,15 @@
-/* the minigames in games2.js. node games2.js 1|2|3: 1 = full rounds against bots with 2, 6 and 10 seats, 2 = two real pages in a room, 3 = screenshots, desktop and phone (OUT=folder, PHONE=1 or wide). IDS=bomb,snow picks games */
+/* the minigames in games2.js and games4.js. node games2.js 1|2|3: 1 = full rounds against bots with 2, 6 and 10 seats, 2 = two real pages in a room, 3 = screenshots, desktop and phone (OUT=folder, PHONE=1 or wide). IDS=bomb,snow picks games, NS=3,5 the numbers of seats */
 const { open, page } = require('./run.js'); const part = process.argv[2] || '1'; let bad = 0; const ok = (c, l) => { console.log(c ? 'ok  ' : 'FAIL', l); if (!c) bad++; };
-const IDS = process.env.IDS ? process.env.IDS.split(',') : ['break', 'walls', 'bomb', 'paint', 'snow', 'split', 'copy', 'count'], ms = t => new Promise(f => setTimeout(f, t));
+const IDS = process.env.IDS ? process.env.IDS.split(',') : ['break', 'walls', 'bomb', 'paint', 'snow', 'split', 'copy', 'count', 'three', 'street'], ms = t => new Promise(f => setTimeout(f, t));
 (async () => {
   const phone = part === '3' && process.env.PHONE, { b, c } = await open(phone ? (phone === 'wide' ? { w: 740, h: 360, touch: 1 } : { w: 390, h: 760, touch: 1 }) : part === '3' ? {} : { w: 300, h: 240 });
   const go = (p, id) => p.evaluate(id => { const i = GAMES.findIndex(g => g.id === id); G.S = null; G.g.rd = 0; G.g.seed = Math.random() * 4e9 >>> 0; G.g.W = []; G.g.q[0] = i; setPh('intro', { mi: i }); setPh('play', {}); }, id);
   if (part === '1') { /* whole rounds on a fast clock, every seat a bot */
     const p = await page(c, 'A'); await p.click('[data-do=solo]'); await ms(300);
-    const out = await p.evaluate(IDS => { requestAnimationFrame = () => 0; setInterval = () => 0; const res = []; render = () => { }; for (const id of IDS) for (const n of [2, 6, 10]) for (const sk of [0, 2]) for (let run = 0; run < 3; run++) {
+    const out = await p.evaluate(([IDS, NS]) => { requestAnimationFrame = () => 0; setInterval = () => 0; const res = []; render = () => { }; for (const id of IDS) for (const n of NS) for (const sk of [0, 2]) for (let run = 0; run < 3; run++) {
       const def = GAMES.find(g => g.id === id); G.g.cf.fill = n; G.g.cf.sk = sk; G.g.ph = 'lobby'; hostTick(); G.g.ph = 'play'; G.g.mi = GAMES.indexOf(def); G.g.rd = run; G.g.seed = 1000 + n * 7 + run; makeRound(); const S = G.S; S.A.forEach(a => { a.bot = true; a.me = false; }); S.me = null; let t = 0, tick = 0;
-      for (; t < def.dur; t += 1 / 120) { tick++; for (const a of S.A) { if (a.done) continue; if (tick & 1) a.inp = def.ai(a, t, S); def.step(a, a.inp || {}, 1 / 120, t, S); a.inp = { x: a.inp.x, z: a.inp.z }; } if (def.surv && S.A.filter(a => !a.done).length < 2) break; }
-      res.push({ id, n, sk, t: +t.toFixed(1), live: S.A.filter(a => !a.done).length, sc: S.A.map(a => Math.round(a.score * 10) / 10).join(' '), fin: S.A.every(a => [a.x, a.y, a.z, a.score, a.th || 0].every(Number.isFinite)) }); } return res; }, IDS);
+      for (; t < def.dur; t += 1 / 120) { tick++; for (const a of S.A) { if (a.done) continue; if (tick & 1) a.inp = def.ai(a, t, S); def.step(a, a.inp || {}, 1 / 120, t, S); a.inp = { x: a.inp.x, z: a.inp.z, a: a.inp.a }; } if (def.surv && S.A.filter(a => !a.done).length < 2) break; }
+      res.push({ id, n, sk, t: +t.toFixed(1), live: S.A.filter(a => !a.done).length, sc: S.A.map(a => Math.round(a.score * 10) / 10).join(' '), fin: S.A.every(a => [a.x, a.y, a.z, a.score, a.th || 0].every(Number.isFinite)) }); } return res; }, [IDS, (process.env.NS || '2,6,10').split(',').map(Number)]);
     for (const r of out) console.log(r.id, 'n' + r.n, 'sk' + r.sk, r.t + 's', 'left ' + r.live, '|', r.sc); ok(out.every(r => r.fin), 'every number stays finite');
   }
   if (part === '2') {
@@ -23,7 +23,7 @@ const IDS = process.env.IDS ? process.env.IDS.split(',') : ['break', 'walls', 'b
   }
   if (part === '3') {
     const p = await page(c, 'A'), dir = process.env.OUT || '/tmp', n = +process.env.N || 6; await p.click('[data-do=solo]'); await p.evaluate(n => { G.g.cf.fill = n; hostTick(); startMatch(); }, n); await ms(300);
-    for (const id of IDS) for (const at of (id === 'split' ? [2.5, 4.6] : id === 'count' ? [3, 6.5] : [6])) { await go(p, id); await p.evaluate(at => { phaseCheck(); G.g.t0 -= (3 + at) * 1000; const S = G.S; for (let t = 0, k = 1; t < at; t += 1 / 120, k++) for (const a of S.A) { if (a.done) continue; if (k & 1) a.inp = S.def.ai(a, t, S); S.def.step(a, a.inp || {}, 1 / 120, t, S); a.inp = { x: (a.inp || {}).x, z: (a.inp || {}).z }; } S.st = at; S.tick = at * 120 | 0; }, at); await ms(900); await p.screenshot({ path: `${dir}/${phone ? 'phone' : 'desk'}-${id}-${at}.jpg`, type: 'jpeg', quality: 80 }); }
+    for (const id of IDS) for (const at of (id === 'split' ? [2.5, 4.6] : id === 'count' ? [3, 6.5] : [6])) { await go(p, id); await p.evaluate(at => { phaseCheck(); G.g.t0 -= (3 + at) * 1000; const S = G.S; for (let t = 0, k = 1; t < at; t += 1 / 120, k++) for (const a of S.A) { if (a.done) continue; if (k & 1) a.inp = S.def.ai(a, t, S); S.def.step(a, a.inp || {}, 1 / 120, t, S); a.inp = { x: (a.inp || {}).x, z: (a.inp || {}).z, a: (a.inp || {}).a }; } S.st = at; S.tick = at * 120 | 0; }, at); await ms(900); await p.screenshot({ path: `${dir}/${phone ? 'phone' : 'desk'}-${id}-${at}.jpg`, type: 'jpeg', quality: 80 }); }
   }
   console.log(bad ? bad + ' FAILED' : 'ALL OK'); await b.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('FAIL', e.message); process.exit(1); });

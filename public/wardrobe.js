@@ -1,4 +1,4 @@
-/* Crate Clash wardrobe: hair, clothes, extras, glasses, capes, sneakers and backpacks from eleven hub cases, and the Character tab where they are put on.
+/* Crate Clash wardrobe: hair, clothes, extras, glasses, capes, sneakers and backpacks from twelve hub cases, and the Character tab where they are put on.
    Load after items.js and before shop.js, which sets the prices. The menu, the shop and the hub are only used once every file is in. The models and their numbers are in body.js: the numbers below are places in
    its lists: h HAIR, f FITS, x EXTRAS, e EYES, c CAPES, s KICKS, b BAGS. Never rename an item: saved ones are found by type and name.
    What is worn is folded into Me.h, which everyone already receives as the hat, so it shows in matches and in the hub. */
@@ -62,11 +62,15 @@ const Wardrobe = (() => {
   add('loud', 'Loud Packs', .95, ['#17181d', '#3cff9c', 11, '#ff3cac'], 'Streetwear backpacks with teeth, flames and drips.', [
     ['bag', 'Paint Drip', 0, { b: 11 }], ['bag', 'Checker Flash', 0, { b: 12 }], ['bag', 'Bolt Bag', 0, { b: 13 }], ['bag', 'Fang Grin', 1, { b: 14 }], ['bag', 'Flame Lick', 1, { b: 15 }], ['bag', 'Watching You', 1, { b: 16 }],
     ['bag', 'Deep Sea Bite', 2, { b: 17 }], ['bag', 'Winged Grin', 2, { b: 18 }], ['bag', 'Golden Jaws', 3, { b: 19 }], ['bag', 'Neon Fangs', 4, { b: 20 }]]);
+  /* original heroes in the spirit of the big comic worlds: no real names, emblems or logos */
+  add('heroes', 'Cape and Cowl', 1, ['#2f6fe0', '#ffd23c', 3, '#a3222e'], 'Superhero suits: flyers, sprinters, night watchers and a crew that trusts none of them.', [
+    ['outfit', 'Off the Books', 0, { f: 21 }], ['outfit', 'Rooftop Acrobat', 0, { f: 22 }], ['outfit', 'Redline Sprinter', 0, { f: 23 }], ['outfit', 'First Flight', 1, { f: 24 }], ['outfit', 'Old Guard', 1, { f: 25 }], ['outfit', 'Gargoyle', 1, { f: 26 }],
+    ['outfit', 'Star Envoy', 2, { f: 27 }], ['outfit', 'Daybreak', 2, { f: 28 }], ['outfit', 'Company Hero', 3, { f: 29 }], ['outfit', 'Forge Armor', 4, { f: 30 }]]);
 
   /* ---------- what I wear ---------- */
   const worn = g => { const it = Items.active(g); return it ? Items.of(it.key) : null; };
   function sync() {
-    const v = cleanLook(Body.pack(Me.h % 8, ...GROUPS.map(([g]) => { const d = worn(g); return d ? d[SLOT[g]] : 0; }))); if (v === Me.h) return; Me.h = v; changed();
+    const v = Body.wear(Me.h, Body.pack(Body.read(Me.h).hat, ...GROUPS.map(([g]) => { const d = worn(g); return d ? d[SLOT[g]] : 0; }))); if (v === Me.h) return; Me.h = v; changed();
   }
   function changed() { save(); if (Hub.me) Hub.me.h = Me.h; if (!(typeof Show !== 'undefined' && Show.on)) { me2room(); ui(true); } }
   Items.on(sync);
@@ -78,13 +82,24 @@ const Wardrobe = (() => {
   function html() {
     const row = ([g, , name]) => { const on = Items.active(g), seen = new Map(); for (const q of Items.mine(g)) if (!seen.has(q.key) || on && q.id === on.id) seen.set(q.key, q);
       return `<h3>${GROUPS.find(q => q[0] === g)[1]}</h3>${seen.size ? `<ul class="wearlist"><li><button data-menu="${g}:" aria-pressed="${!on}"><i></i><b>None</b><small>${name === 'Clothes' ? 'Plain clothes' : 'Nothing on'}</small></button></li>${[...seen.values()].map(q => { const l = Items.look(q); return `<li style="--c:${l.colour}"><button data-menu="${g}:${esc(q.id)}" aria-pressed="${!!on && on.id === q.id}"><img alt="" src="${l.img}"><b>${esc(l.name)}</b><small>${l.rare}</small></button></li>`; }).join('')}</ul>` : `<p class="fine">None yet.</p>`}`; };
-    return `<div class="wearme">${portrait()}<div><h3>Crate colour</h3><div class="wearcol">${COLORS.map((c, i) => `<button data-menu="col:${i}" style="background:${c[1]}" aria-label="${c[0]}" aria-pressed="${i === Me.c}"></button>`).join('')}</div><h3>Hat</h3><div class="wearhat">${HATS.map((n, i) => `<button data-menu="hat:${i}" aria-pressed="${Me.h % 8 === i}">${n}</button>`).join('')}</div></div></div>
+    const L = Body.read(Me.h), now = [L.skin, L.head, L.print, L.paint], dots = (id, l, on) => `<div class="wearcol">${l.map(([n, c], i) => `<button data-menu="${id}:${i}" style="background:${c || COLORS[Me.c][1]}" title="${n}" aria-label="${n}" aria-pressed="${i === on}">${c ? '' : '<span aria-hidden="true">Auto</span>'}</button>`).join('')}</div>`;
+    const cards = (id, l, on) => `<div class="wearpick">${l.map(([n], i) => `<button data-menu="${id}:${i}" aria-pressed="${i === on}">${thumb(id, i)}<b>${n}</b></button>`).join('')}</div>`; setTimeout(develop, 60);
+    return `<div class="wearme">${portrait()}<div><h3>Skin colour: ${Body.SKINTONES[L.skin][0]}</h3>${dots('skin', Body.SKINTONES, now[0])}<h3>Hat</h3><div class="wearhat">${HATS.map((n, i) => `<button data-menu="hat:${i}" aria-pressed="${L.hat === i}">${n}</button>`).join('')}</div>
+    <h3>Head crate</h3>${cards('head', Body.HEADS, now[1])}<h3>Pattern</h3>${L.print ? dots('paint', Body.PAINTS, now[3]) : ''}${cards('print', Body.PRINTS, now[2])}
+    <h3>Player colour</h3><p class="fine">For your name, your stand, plain clothes and your marks in minigames. If two players in a match have the same one, the second gets the next free colour.</p>${dots('col', COLORS, Me.c)}</div></div>
     ${GROUPS.map(row).join('')}<p class="fine">Everything you wear comes from the cases below. Everyone sees what you wear, in the hub and in matches.</p><div class="wearcases">${Items.cases.filter(c => c.group === 'outfit').map(c => `<button data-menu="case:${c.id}">${Shop.pic(c.id)}<b>${esc(c.name)}</b><small>${Shop.price[c.id].toLocaleString('en-US')} coins</small></button>`).join('')}</div>`;
+  }
+  /* heads and patterns on a plain figure. Each is photographed once, one at a time, so that opening the menu stays quick */
+  const PARTS = ['skin', 'head', 'print', 'paint'], shots = new Map(), thumb = (id, i) => { const u = shots.get(id + i); return u ? `<img alt="" src="${u}">` : `<i data-shot="${id}:${i}"></i>`; };
+  let busy = 0;
+  function develop() {
+    if (busy) return; const e = document.querySelector('#menu [data-shot]'); if (!e) return; const [id, i] = e.dataset.shot.split(':'), look = Body.shaped(id === 'print' ? Body.shaped(0, 3, 4) : 0, PARTS.indexOf(id), +i), url = Items.photo('part:' + id + i, .95, 0, () => drawHead(T(0, -.02, 0, 1.3, 1.3, 1.3, .35), DUMMY, look, .6, {}));
+    delete e.dataset.shot; if (url) { shots.set(id + i, url); const m = document.createElement('img'); m.alt = ''; m.src = url; e.replaceWith(m); } busy = setTimeout(() => { busy = 0; develop(); }, 16);
   }
   /* a photo of me as I look now */
   const portrait = () => { const k = 'me:' + Me.c + ':' + Me.h, url = Items.photo(k, 1.9, 1.24, () => drawChar(0, 0, 0, .55, Me.c, Me.h, .6)); return url ? `<img class="wearpic" alt="Your character" src="${url}">` : ''; };
   function click(id) {
-    const i = id.indexOf(':'), a = id.slice(0, i), b = id.slice(i + 1); if (a === 'case') { $('menu').close(); if (G.g) return toast('Leave the match first to open cases'); return Shop.show(b); } if (a === 'col') Me.c = colour(+b); else if (a === 'hat') Me.h = cleanLook(Me.h - Me.h % 8 + +b); else return Items.use(a, b || null);
+    const i = id.indexOf(':'), a = id.slice(0, i), b = id.slice(i + 1); if (a === 'case') { $('menu').close(); if (G.g) return toast('Leave the match first to open cases'); return Shop.show(b); } const part = PARTS.indexOf(a); if (a === 'col') Me.c = colour(+b); else if (a === 'hat') Me.h = Body.wear(Me.h, Body.worn(Me.h) - Body.read(Me.h).hat + +b); else if (part >= 0) Me.h = Body.shaped(Me.h, part, +b); else return Items.use(a, b || null);
     if (Hub.me) Hub.me.c = Me.c; changed();
   }
   return { html, click, sync };

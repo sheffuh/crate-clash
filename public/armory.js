@@ -193,14 +193,16 @@ const Armory = (() => {
 
   /* ---------- shader ---------- */
   const VS = `#version 300 es
-layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec2 a; uniform mat4 VP, LVP, M; out vec3 wp, wn, op, on; out vec4 lp; flat out int mt; out float ed;
-void main(){ vec4 w=M*vec4(p,1.); wp=w.xyz; wn=mat3(M)*n; op=p; on=n; mt=int(a.x+.5); ed=a.y; lp=LVP*w; gl_Position=VP*w; }`;
+layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec2 a; layout(location=3) in mat4 M; layout(location=7) in vec4 ia; layout(location=8) in vec4 ib; layout(location=9) in vec4 ic; layout(location=10) in vec4 ig; uniform mat4 VP, LVP; out vec3 wp, wn, op, on; out vec4 lp; flat out int mt; flat out vec4 qa, qb, qc, qg; out float ed;
+void main(){ qa=ia; qb=ib; qc=ic; qg=ig; vec4 w=M*vec4(p,1.); wp=w.xyz; wn=mat3(M)*n; op=p; on=n; mt=int(a.x+.5); ed=a.y; lp=LVP*w; gl_Position=VP*w; }`;
   const FN = `#version 300 es
 precision highp float; void main(){}`;
   const FS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DShadow;
 in vec3 wp, wn, op, on; in vec4 lp; flat in int mt; in float ed; out vec4 o;
-uniform sampler2DShadow sh; uniform sampler2D dec; uniform vec3 eye, L, A, B, C, glowc; uniform float dim, wear, em, useSh, crateLid; uniform int pat;
+uniform sampler2DShadow sh; uniform sampler2D dec; uniform vec3 eye, L; uniform float dim, useSh;
+/* what differs from copy to copy: three colours, the light inside a crate, pattern, wear, glow, and whether it is a lid */
+flat in vec4 qa, qb, qc, qg; vec3 A, B, C, glowc; float wear, em, crateLid; int pat;
 /* gem facets: which flat cut a point is in (xy) and how near it is to the next one (z) */
 vec3 facet(vec2 p){ vec2 i=floor(p), f=fract(p), id=vec2(0.); float a=9., b=9.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y), k=i+g, s=fract(sin(vec2(dot(k,vec2(127.1,311.7)),dot(k,vec2(269.5,183.3))))*43758.5453), d=g+s-f; float l=dot(d,d); if(l<a){ b=a; a=l; id=s; } else b=min(b,l); } return vec3(id,sqrt(b)-sqrt(a)); }
 float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
@@ -226,7 +228,7 @@ void paint(vec2 q, out vec3 c, out float me, out float ro){ me=.15; ro=.38; c=A;
  else if(pat==11){ vec2 p=q*vec2(6.,8.); float d=9.; for(int j=1;j>=-1;j--){ float r=floor(p.y)+float(j); vec2 g=vec2(fract(p.x+.5*mod(r,2.))-.5,p.y-r); float l=length(g); if(l<.72&&g.y>-.2) d=l; } c=mix(A,A*1.9+.03,smoothstep(.07,.04,abs(fract(d*3.6)-.5)*.5)); float k=fb(q*vec2(2.2,3.4)+13.); c=mix(c,vec3(.9,.87,.8),smoothstep(.52,.53,k)); c=mix(c,B,smoothstep(.55,.56,fb(q*vec2(2.4,3.2)+15.)*smoothstep(.48,.55,k)+.02)); c=mix(c,C,smoothstep(.012,.0,abs(k-.52))); ro=.2; me=.25; }
  else if(pat==12){ vec3 f=facet(q*vec2(4.5,7.)); c=mix(C,A,.3+.7*f.x); c=mix(c,B,smoothstep(.72,1.,f.y)*.8); c=mix(B,c,smoothstep(.0,.07,f.z)); me=.3; ro=.07; }
 }
-void main(){ vec3 n=normalize(wn), v=normalize(eye-wp); vec2 q=abs(on.y)>.7?vec2(op.x,op.y+op.z):abs(on.x)>.7?vec2(op.x+op.z,op.y):op.xy; float g=fb(q*23.), g2=ns(q*90.); vec3 c; float me=0., ro=.5; vec3 add=vec3(0.);
+void main(){ A=qa.rgb; B=qb.rgb; C=qc.rgb; glowc=qg.rgb; pat=int(qa.w+.5); wear=qb.w; em=qc.w; crateLid=qg.w; vec3 n=normalize(wn), v=normalize(eye-wp); vec2 q=abs(on.y)>.7?vec2(op.x,op.y+op.z):abs(on.x)>.7?vec2(op.x+op.z,op.y):op.xy; float g=fb(q*23.), g2=ns(q*90.); vec3 c; float me=0., ro=.5; vec3 add=vec3(0.);
  if(mt==0&&pat==12){ paint(q,c,me,ro); vec3 f=facet(q*vec2(4.5,7.)); n=normalize(n+vec3(f.xy-.5,0.)*.75); float nv0=max(dot(n,v),0.); add=c*(.1+.35*pow(nv0,3.)*f.y)+B*.25*pow(1.-nv0,3.); }
  else if(mt==0){ paint(q,c,me,ro); c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.88)*.86; vec2 s1=mat2(.94,.34,-.34,.94)*q; float sc=ns(s1*vec2(5.,150.))*ns(q*4.+7.); float w=ed*(.35+wear*.8)*g+wear*(smoothstep(.45,.75,fb(q*5.+51.))*.55+smoothstep(.5,.62,sc)*.5); float b=smoothstep(.42,.5,w*(.7+g*.6)); c*=1.-wear*.35*fb(q*7.); c=mix(c,vec3(.42,.41,.4)*(.7+.4*g),b); me=mix(me,.95,b); ro=mix(ro+(g-.5)*.12+wear*.12,.36,b); }
  else if(mt==1){ c=vec3(.028,.029,.032)*(.8+.5*g2); ro=.62+.1*g; }
@@ -249,16 +251,26 @@ void main(){ vec3 n=normalize(wn), v=normalize(eye-wp); vec2 q=abs(on.y)>.7?vec2
  col+=dif*mix(vec3(.1,.09,.085),vec3(.36,.39,.43),nn.y*.5+.5); vec3 Fe=f0+(max(vec3(1.-ro),f0)-f0)*pow(1.-nv,5.); col+=env(reflect(-v,nn),ro)*Fe*(1.-ro*.25)*1.25;
  col*=mix(.6,1.,dim)*1.35; col+=add+c*em*.5; col=(col*(2.51*col+.03))/(col*(2.43*col+.59)+.14); o=vec4(pow(clamp(col,0.,1.),vec3(1./2.2)),useSh>.5?clamp(dot(add,vec3(.5)),0.,1.):1.); }`;
 
-  let gl, main, shadow, tex, noSh, fbo = null, fbW = 0, fbH = 0, list = []; const mesh = {}, ID = Mat.trs(0, 0, 0);
+  /* a rough copy of a model for things on show a few steps away: points that share a cell of a grid become one. Its name is the model's with a ~ */
+  function rough(v, n = 34) {
+    const lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < v.length; i += 8) for (let j = 0; j < 3; j++) { lo[j] = Math.min(lo[j], v[i + j]); hi[j] = Math.max(hi[j], v[i + j]); }
+    const S = [(hi[0] - lo[0]) / n, (hi[0] - lo[0]) / n, (hi[2] - lo[2]) / 3], cells = new Map(), key = i => { let k = v[i + 6]; for (let j = 0; j < 3; j++) k = k * 64 + Math.min(63, Math.floor((v[i + j] - lo[j]) / S[j])); return k; }, o = [], had = new Set();
+    for (let i = 0; i < v.length; i += 8) { const k = key(i), c = cells.get(k) || [0, 0, 0, 0]; for (let j = 0; j < 3; j++) c[j] += v[i + j]; c[3]++; cells.set(k, c); }
+    for (let i = 0; i < v.length; i += 24) { const k = [key(i), key(i + 8), key(i + 16)]; if (k[0] === k[1] || k[1] === k[2] || k[0] === k[2]) continue; const f = k.indexOf(Math.min(...k)), id = k[f] + ',' + k[(f + 1) % 3] + ',' + k[(f + 2) % 3]; if (had.has(id)) continue; had.add(id); k.forEach((q, t) => { const c = cells.get(q); o.push(c[0] / c[3], c[1] / c[3], c[2] / c[3], ...v.slice(i + t * 8 + 3, i + t * 8 + 8)); }); }
+    return o;
+  }
+
+  let gl, main, shadow, tex, noSh, rows, fbo = null, fbW = 0, fbH = 0, list = [], sets = []; const mesh = {}, ID = Mat.trs(0, 0, 0);
   const bounds = {}; for (const k in MODELS) { const v = MODELS[k], b = [9, 9, 9, -9, -9, -9]; for (let i = 0; i < v.length; i += 8) for (let j = 0; j < 3; j++) { b[j] = Math.min(b[j], v[i + j]); b[j + 3] = Math.max(b[j + 3], v[i + j]); } bounds[k] = b; }
   function decal() {
     const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 512, 256); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
     x.font = '900 86px "Arial Black", Impact, sans-serif'; x.fillText('CLASH', 256, 74, 470); x.font = '700 34px "Courier New", monospace'; x.fillText('WEAPON CASE  CC-07', 256, 146, 470);
     x.save(); x.beginPath(); x.rect(20, 184, 472, 44); x.clip(); for (let i = -2; i < 14; i++) { x.beginPath(); x.moveTo(i * 44, 228); x.lineTo(i * 44 + 22, 228); x.lineTo(i * 44 + 66, 184); x.lineTo(i * 44 + 44, 184); x.fill(); } x.restore(); return c;
   }
+  function add(k, v) { const vao = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); [[3, 0], [3, 12], [2, 24]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 32, o); }); for (let i = 3; i < 11; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribDivisor(i, 1); } return mesh[k] = { vao, n: v.length / 8 }; }
   function setup(g, prog) {
-    gl = g; main = prog(VS, FS); shadow = prog(VS, FN); fbo = null; fbW = fbH = 0; list = [];
-    for (const k in MODELS) { const vao = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(MODELS[k]), gl.STATIC_DRAW); [[3, 0], [3, 12], [2, 24]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 32, o); }); mesh[k] = { vao, n: MODELS[k].length / 8 }; }
+    gl = g; main = prog(VS, FS); shadow = prog(VS, FN); fbo = null; fbW = fbH = 0; list = []; sets = [];
+    rows = gl.createBuffer(); for (const k in mesh) delete mesh[k]; for (const k in MODELS) add(k, MODELS[k]);
     tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, decal()); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     /* stand-in shadow map for icon renders: the sampler must always have a depth texture */
     noSh = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, noSh); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, 1, 1, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.bindVertexArray(null);
@@ -268,13 +280,22 @@ void main(){ vec3 n=normalize(wn), v=normalize(eye-wp); vec2 q=abs(on.y)>.7?vec2
   const lin = c => { if (typeof c !== 'string') return c.map(v => Math.pow(v, 2.2)); if (lc[c]) return lc[c]; ctx2.fillStyle = '#000'; ctx2.fillStyle = c; return lc[c] = hexRGB(ctx2.fillStyle).map(v => Math.pow(v, 2.2)); };
   const K0 = [0, 0, 0];
   function put(name, M, a, b, c, pat = 0, wear = .12, em = 0, glowc = K0) { list.push({ name, M, a: lin(a), b: lin(b), c: lin(c), pat, wear, em, glowc }); }
-  function draws(u, l) {
-    for (const d of l) { const m = mesh[d.name]; gl.uniformMatrix4fv(u.M, false, d.M); if (u.A) { gl.uniform3fv(u.A, d.a); gl.uniform3fv(u.B, d.b); gl.uniform3fv(u.C, d.c); gl.uniform3fv(u.glowc, d.glowc); gl.uniform1i(u.pat, d.pat); gl.uniform1f(u.wear, d.wear); gl.uniform1f(u.em, d.em); gl.uniform1f(u.crateLid, d.name === 'crateLid' ? 1 : 0); } gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.n); }
+  /* a thing to draw again and again: keep what row() gives and hand it to show(). flat: it throws no shadow. fine: false draws the rough copy */
+  const row = (name, M, a, b, c, pat = 0, wear = .12, em = 0, glowc = K0) => ({ name, M, a: lin(a), b: lin(b), c: lin(c), pat, wear, em, glowc, flat: true, fine: true });
+  const show = r => { list.push(r); };
+  /* every copy of a model is drawn in one go: send() sorts the list by model, those with a shadow first */
+  const FL = 32; let D = new Float32Array(FL * 32);
+  function send(l) {
+    const by = new Map(); for (const d of l) { const k = d.fine === false ? d.name + '~' : d.name; let q = by.get(k); if (!q) by.set(k, q = [[], []]); q[d.flat ? 1 : 0].push(d); }
+    if (D.length < l.length * FL) D = new Float32Array(l.length * FL * 2); let i = 0; const out = [];
+    for (const [k, [a, b]] of by) { const m = mesh[k] || add(k, rough(MODELS[k.slice(0, -1)])); out.push({ m, from: i, n: a.length + b.length, dark: a.length }); for (const q of [a, b]) for (const d of q) { const o = i++ * FL; D.set(d.M, o); D.set(d.a, o + 16); D[o + 19] = d.pat; D.set(d.b, o + 20); D[o + 23] = d.wear; D.set(d.c, o + 24); D[o + 27] = d.em; D.set(d.glowc, o + 28); D[o + 31] = d.name === 'crateLid' ? 1 : 0; } }
+    gl.bindBuffer(gl.ARRAY_BUFFER, rows); gl.bufferData(gl.ARRAY_BUFFER, D.subarray(0, i * FL), gl.DYNAMIC_DRAW); return out;
   }
-  function common(VP, LVP, eye, L, dim, shTex) { const u = main.u; gl.useProgram(main.p); gl.uniformMatrix4fv(u.VP, false, VP); gl.uniformMatrix4fv(u.LVP, false, LVP); gl.uniform3fv(u.eye, eye); gl.uniform3fv(u.L, L); gl.uniform1f(u.dim, dim); gl.uniform1f(u.useSh, shTex ? 1 : 0); gl.uniform1i(u.sh, 0); gl.uniform1i(u.dec, 1); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shTex || noSh); return u; }
+  function draws(l, dark) { gl.bindBuffer(gl.ARRAY_BUFFER, rows); for (const { m, from, n, dark: k } of l) { const c = dark ? k : n; if (!c) continue; gl.bindVertexArray(m.vao); for (let i = 0; i < 8; i++) gl.vertexAttribPointer(3 + i, 4, gl.FLOAT, false, FL * 4, (from * FL + i * 4) * 4); gl.drawArraysInstanced(gl.TRIANGLES, 0, m.n, c); } }
+  function common(VP, LVP, eye, L, dim, shTex) { const u = main.u; gl.useProgram(main.p); gl.uniformMatrix4fv(u.VP, false, VP); gl.uniformMatrix4fv(u.LVP, false, LVP); gl.uniform3fv(u.eye, eye); gl.uniform3fv(u.L, L); gl.uniform1f(u.dim, dim); gl.uniform1f(u.useSh, shTex ? 1 : 0); gl.uniform1i(u.sh, 0); gl.uniform1i(u.dec, 1); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shTex || noSh); }
   const layer = {
-    setup, shadow(LVP) { if (!list.length) return; gl.useProgram(shadow.p); gl.uniformMatrix4fv(shadow.u.VP, false, LVP); draws(shadow.u, list); },
-    main(o) { if (list.length) draws(common(o.vp, o.LVP, o.eye, o.L, o.dim, o.shTex), list); }, clear() { list = []; }
+    setup, shadow(LVP) { sets = list.length ? send(list) : []; if (!sets.length) return; gl.useProgram(shadow.p); gl.uniformMatrix4fv(shadow.u.VP, false, LVP); draws(sets, true); },
+    main(o) { if (!sets.length) return; common(o.vp, o.LVP, o.eye, o.L, o.dim, o.shTex); draws(sets); }, clear() { list = []; sets = []; }
   };
   /* one gun rendered to a canvas, side on and slightly turned; cached */
   const shots = new Map();
@@ -285,12 +306,12 @@ void main(){ vec3 n=normalize(wn), v=normalize(eye-wp); vec2 q=abs(on.y)>.7?vec2
     }
     const b = bounds[type], cxm = (b[0] + b[3]) / 2, cym = (b[1] + b[4]) / 2, w = b[3] - b[0], h = b[4] - b[1], half = Math.max(w * .53, h * .54 * asp), VP = new Float32Array([1 / half, 0, 0, 0, 0, asp / half, 0, 0, 0, 0, -.1, 0, 0, 0, 0, 1]), M = Mat.mul(Mat.trs(0, 0, 0, 1, 1, 1, -.2, .16), Mat.trs(-cxm, -cym, 0));
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    draws(common(VP, ID, [0, 0, 30], [.38, .74, .555], 1, null), [{ name: type, M, a: lin(c1), b: lin(c2), c: lin(c3), pat, wear, em: 0, glowc: K0 }]);
+    { const one = send([row(type, M, c1, c2, c3, pat, wear)]); common(VP, ID, [0, 0, 30], [.38, .74, .555], 1, null); draws(one); }
     const px = new Uint8ClampedArray(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(px.buffer)); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindVertexArray(null);
     const big = document.createElement('canvas'); big.width = W; big.height = H; big.getContext('2d').putImageData(new ImageData(px, W, H), 0, 0); const out = document.createElement('canvas'); out.width = W / 2; out.height = H >> 1; const x = out.getContext('2d'); x.imageSmoothingQuality = 'high'; x.translate(0, out.height); x.scale(1, -1); x.drawImage(big, 0, 0, W / 2, out.height);
     if (shots.size > 90) shots.delete(shots.keys().next().value); shots.set(key, out); return out;
   }
-  return { layer, put, shot, lin, get ready() { return !!gl && Gfx.ok; }, BH, HZ };
+  return { layer, put, row, show, shot, lin, bounds, get ready() { return !!gl && Gfx.ok; }, BH, HZ };
 })();
 Gfx.layer(Armory.layer);
 
@@ -299,6 +320,13 @@ const GUNS = { pistol: 1, smg: 1, rifle: 1, sniper: 1, shotgun: 1, knife: 1, han
 function drawGun3D(type, c1, c2, x, y, z, s, ry, rx = 0, em = .12) {
   if (!Armory.ready) return; const f = FINISH[c1 + c2] || [4, '#15171b'];
   Armory.put(type, Mat.trs(x, y, z, s, s, s, ry, rx), c1, c2, f[1], f[0], .12, em * .25);
+}
+/* where a hand holds each of them, on the model, and how far a blade is tipped up in the fist */
+const GRIPS = { pistol: [-.42, -.28], handcannon: [-.42, -.3], revolver: [-.5, -.22], smg: [-.3, -.25], rifle: [-.32, -.25], carbine: [-.4, -.28], shotgun: [-.72, 0], sniper: [-.85, -.3], knife: [-.6, .12, .4], karambit: [-.6, .12, .4], butterfly: [-.65, .1, .4], bowie: [-.6, .1, .4], dagger: [-.6, .12, .4] };
+/* a gun or knife in someone's hand. H: the hand as drawChar returns it with st.hold, or any matrix with +z where the barrel points */
+function heldGun(type, c1, c2, H, s, em = .05) {
+  if (!Armory.ready || !H) return; const f = FINISH[c1 + c2] || [4, '#15171b'], [x, y, up = 0] = GRIPS[type] || [0, 0];
+  Armory.put(type, Mat.mul(Mat.mul(H, T(0, 0, 0, s, s, s, -Math.PI / 2, 0, up)), T(-x, -y, 0)), c1, c2, f[1], f[0], .12, em);
 }
 function drawGun2D(c, type, c1, c2, pat, w, h) {
   const f = FINISH[c1 + c2] || [4, '#15171b'], im = Armory.shot(type, c1, c2, f[1], f[0], .12, w / h); if (im) c.drawImage(im, -w * .455, -h * .455, w * .91, h * .91);

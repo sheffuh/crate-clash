@@ -7,17 +7,19 @@
   const world = { ground: (x, z, y) => Hub.ground(x, z, y), top: Hub.TOP, wall(me, r) {
     let hit = Hub.collide(me, r); if (me.y < 1.4) for (const [x, z, rot] of Hub.RIMS) { const cx0 = x + Math.sin(rot) * 2.1, cz = z + Math.cos(rot) * 2.1, dx = me.x - cx0, dz = me.z - cz, d = Math.hypot(dx, dz), R = r + .9; if (d < R && d > .001) { me.x = cx0 + dx / d * R; me.z = cz + dz / d * R; hit = true; } } return hit;
   } };
+  /* the ride switcher: the Rides tab of the menu, which can also get on or off */
+  const rides = () => Menu.show('rides');
   function ride() {
     if (mode) return Hub.release(mode); const me = Hub.me, key = Riding.mount(me); if (key === null) return pick(); const s = Riding.spec(me), extra = Riding.cam(me); me.y = Math.max(me.y, 0); me.rise = 0; yaw = Hub.view.yaw; Hub.share('ride', key); Snd.jump(); let dist = 6; const t0 = performance.now();
     mode = Hub.take({
       id: 'ride', exit: 'Get off', nav: true, pitch: s.fly ? [-.5, 1.2] : [.05, 1.1],
-      buttons: [...s.fly ? [{ id: 'down', label: 'Down', key: 'KeyC', big: false }, { id: 'up', label: 'Up', key: 'Space' }] : [{ id: 'up', label: s.hop ? 'Jump' : 'Drift', key: 'Space' }], { id: 'boost', label: 'Boost', key: 'ShiftLeft' }],
-      hud: () => { const n = Items.of(key).name; return performance.now() - t0 > 8000 ? '' : touch ? esc(n) : esc(n) + '. WASD to ride, ' + (s.fly ? 'Space to climb, C to go down' : s.hop ? 'Space to jump' : 'Space to drift') + ', Shift to boost, R to get off'; },
+      buttons: [...s.fly ? [{ id: 'down', label: 'Down', key: 'KeyC', big: false }, { id: 'up', label: 'Up', key: 'Space' }] : [{ id: 'up', label: s.hop ? 'Jump' : 'Drift', key: 'Space' }], { id: 'boost', label: 'Boost', key: 'ShiftLeft' }, { id: 'rides', label: 'Rides', key: 'KeyT', big: false, press: rides }],
+      hud: () => { const n = Items.of(key).name; return performance.now() - t0 > 8000 ? '' : touch ? esc(n) + '. Pull back to brake, then reverse' : esc(n) + '. WASD to ride, S to brake and reverse, ' + (s.fly ? 'Space to climb, C to go down' : s.hop ? 'Space to jump' : 'Space to drift') + ', Shift to boost, R to get off, T to switch'; },
       key(code, down) { if (code === 'KeyR' && down) { Hub.release(mode); return true; } return false; },
       move(me, inp, dt) {
         const v = Hub.view, h = Hub.held; if (Math.abs(v.yaw - yaw) > 1e-6) turned = performance.now(); Riding.step(me, dt, { x: inp.x, z: inp.z, yaw: v.yaw, jump: h.up, down: h.down, boost: h.boost || inp.run }, world);
         /* the camera swings round behind the ride, unless the player is looking around */
-        if (performance.now() - turned > 1200 && Math.hypot(me.vx, me.vz) > 1) v.yaw += Math.sin(me.ang - v.yaw) * dt * (inp.z > .5 ? .3 : 1.5); yaw = v.yaw;
+        if (performance.now() - turned > 1200 && Math.hypot(me.vx, me.vz) > 1) v.yaw += Math.sin(me.ang - v.yaw) * dt * 1.5; yaw = v.yaw;
       },
       aim(me, v) {
         const a = Math.sin(v.yaw), b = Math.cos(v.yaw), c = Math.cos(v.pitch), u = Math.sin(v.pitch), far = (tallView() ? 7.4 : 6.6) + extra.dist + Math.min(2.5, Math.hypot(me.vx, me.vz) * .08), top = me.y + 1.7 + extra.up, eye = d => [me.x - a * c * d, Math.max(.4, top + u * d), me.z - b * c * d], k = Math.max(2.5, Hub.sight([me.x, top, me.z], eye(far)) * far);
@@ -31,7 +33,9 @@
   Items.on(() => { if (!mode) return; const it = Items.active('ride'), me = Hub.me; if (it && it.key === me.rd) return; const { x, y, z, ang } = me, { yaw: a, pitch } = Hub.view; Hub.release(mode); if (!it) return; Object.assign(me, { x, y, z, ang }); Object.assign(Hub.view, { yaw: a, pitch }); ride(); Hub.collide(me); });
   /* what others share is checked before it is drawn */
   Hub.wear('ride', { step(a, v, dt) { a.rd = Riding.clean(v); a.rdt = dt; }, draw(a, v, tm) { if (a.rd) Riding.paint(a, tm, a.rdt || .016); }, pose: a => a.rd ? { hide: true } : null });
-  Hub.button({ id: 'ride', label: () => Items.active('ride') ? 'Ride (R)'.slice(0, touch ? 4 : 8) : 'Rides', key: 'KeyR', press: ride });
+  /* the button opens the switcher and R gets on or off. The key has no button of its own, so the menu shows it */
+  Hub.button({ id: 'rides', label: 'Rides', key: 'KeyT', press: rides });
+  Hub.button({ id: 'ride', label: '', key: 'KeyR', press: ride });
 
   function pick() {
     Hub.sheet('Your rides', () => {

@@ -11,9 +11,11 @@ const Poker = window.Poker = (() => {
   /* ---------- stakes of unfinished games ---------- */
   const load = () => { try { const o = JSON.parse(localStorage.ccPoker || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch { return {}; } }, save = o => { try { localStorage.ccPoker = JSON.stringify(o); return true; } catch { return false; } };
   const fresh = () => { if (window.Show && Show.on && Show.refresh) Show.refresh(); };
+  /* the game starts once the stake is stored for good, also in an account */
+  const staked = gid => Account.sure().then(y => { const q = load()[gid]; if (q) send(y ? { t: 'staked', gid, v: Stakes.value(q.bet) } : { t: 'fail', gid }); });
   function takeStake(t) {
     const own = t.mode === 'coins' ? { coins: t.buy, ids: [] } : { ids: picker().get().ids, coins: 0 }; if (t.mode === 'skins' && !own.ids.length) return send({ t: 'fail', gid: t.gid }); const b = Stakes.take(own); if (!b) return send({ t: 'fail', gid: t.gid, why: t.mode });
-    if (!save({ ...load(), [t.gid]: { bet: b, t: Date.now() } })) { Stakes.pay(b, 1); return send({ t: 'fail', gid: t.gid }); } fresh(); send({ t: 'staked', gid: t.gid, v: Stakes.value(b) });
+    if (!save({ ...load(), [t.gid]: { bet: b, t: Date.now() } })) { Stakes.pay(b, 1); return send({ t: 'fail', gid: t.gid }); } fresh(); staked(t.gid);
   }
   /* the first to remove the record pays it, so nothing is paid twice */
   function result(gid, r) {
@@ -34,7 +36,7 @@ const Poker = window.Poker = (() => {
     s.onclose = e => { if (s !== ws) return; ws = null; up = false; next = performance.now() + Math.min(8000, 400 * 2 ** tries++) + Math.random() * 400; if (e.code === 4005) { stolen = true; if (cur >= 0) { toast('Poker is open in another tab'); shut(); } T.length = 0; } draw(); };
   }
   function tick() {
-    if (!Swap.site) return; if (cur >= 0 && T[cur] && T[cur].ph === 'open') draw(); /* coins or skins may have changed */ const t = performance.now(), r = wantRoom(), want = !stolen && (r || waiting()); if (ws && t - heard > 20000) { const s = ws; s.onclose({}); s.close(); } if (!ws && want && t > next) dial();
+    if (!Swap.site) return; if (cur >= 0 && T[cur] && T[cur].ph === 'open') draw(); /* coins or skins may have changed */ const t = performance.now(), r = wantRoom(), want = !stolen && Account.ready && (r || waiting()); if (ws && t - heard > 20000) { const s = ws; s.onclose({}); s.close(); } if (!ws && want && t > next) dial();
     else if (ws && up && !want) { const s = ws; ws = null; up = false; s.close(); T.length = 0; } else if (up && r !== room) { room = r; if (!r) T.length = 0; send({ t: 'room', room: r }); }
   }
 
@@ -48,7 +50,7 @@ const Poker = window.Poker = (() => {
   const playing = t => t.me >= 0 && t.ph !== 'open' && !(t.seats[t.me].out || t.ph === 'over');
   const people = t => t.seats.filter(s => s && !s.bot), friends = t => t.mode === 'skins' && people(t).length > 1;
   async function stake(t) {
-    if (handled === t.gid) { if (load()[t.gid]) send({ t: 'staked', gid: t.gid, v: Stakes.value(load()[t.gid].bet) }); return; } handled = t.gid; if (!friends(t)) return takeStake(t); if (t.host !== t.seats[t.me].id) return;
+    if (handled === t.gid) { if (load()[t.gid]) staked(t.gid); return; } handled = t.gid; if (!friends(t)) return takeStake(t); if (t.host !== t.seats[t.me].id) return;
     const l = people(t).filter(s => s.id !== t.host), d = await Trade.wager(l.map(s => s.id), 'Poker', Object.fromEntries(l.map(s => [s.id, s.n]))); if (!d) send({ t: 'fail', gid: t.gid });
   }
   /* everyone's skins are set aside: any of the pages may tell the poker table, which checks it with swap.js on the server */
@@ -137,7 +139,7 @@ const Poker = window.Poker = (() => {
       [[-5, -8, 0], [5, 0, 0], [-5, 7.5, 0]].forEach(([x, z, r], i) => { const q = tables[i] = p.sub(x, z, r); q.solid(0, 0, 3.6, 2.6, 1); q.thing({ id: 'table' + i, x: 0, z: 0, r: 4.6, label: () => { const t = T[i]; return t && t.ph !== 'open' && t.me < 0 ? 'Watch the poker game' : 'Sit down at poker'; }, use: () => come(i) }); });
     },
     still(p) {
-      const D = p.draw; D('box', 0, .02, 0, 24, .04, 30, '#1b2a26'); D('box', 0, 3, -14.6, 24, 6, .8, '#24443a', .3); D('box', 0, 5.7, -14.1, 24, .16, .2, GOLD, .6); D('box', 0, .3, -14.1, 24, .6, .2, '#14201c'); for (const s of [-1, 1]) { D('box', s * 11.6, 3, 0, .8, 6, 30, '#24443a', .3); D('box', s * 11.1, 5.7, 0, .2, .16, 30, GOLD, .6); D('box', s * 9.2, .55, 14.6, 4.4, 1.1, .8, '#1b2a26'); D('box', s * 9.2, 1.14, 14.6, 4.4, .08, .9, GOLD, .4); for (const z of [-8, 2]) D('box', s * 11.05, 3.4, z, .12, 2, .5, '#ffd88a', 1); }
+      const D = p.draw; D('box', 0, 3, -14.6, 24, 6, .8, '#24443a', .3); D('box', 0, 5.7, -14.1, 24, .16, .2, GOLD, .6); D('box', 0, .3, -14.1, 24, .6, .2, '#14201c'); for (const s of [-1, 1]) { D('box', s * 11.6, 3, 0, .8, 6, 30, '#24443a', .3); D('box', s * 11.1, 5.7, 0, .2, .16, 30, GOLD, .6); D('box', s * 9.2, .55, 14.6, 4.4, 1.1, .8, '#1b2a26'); D('box', s * 9.2, 1.14, 14.6, 4.4, .08, .9, GOLD, .4); for (const z of [-8, 2]) D('box', s * 11.05, 3.4, z, .12, 2, .5, '#ffd88a', 1); }
       /* the four suits on the back wall */
       [-6, -2, 2, 6].forEach((x, i) => { const c = i % 2 ? '#d8434a' : '#eef1f0', y = 3.2; if (i === 1) { D('box', x, y, -14.1, 1, 1, .1, c, .4, 0, 0, Math.PI / 4); for (const s of [-1, 1]) D('ball', x + s * .36, y + .36, -14.1, 1, 1, .1, c, .4); } else if (i === 3) D('box', x, y, -14.1, 1.15, 1.15, .1, c, .4, 0, 0, Math.PI / 4); else { D('box', x, y - .7, -14.1, .2, .7, .1, c, .4); if (i) { for (const [a, b] of [[-.42, -.1], [.42, -.1], [0, .5]]) D('ball', x + a, y + b, -14.1, .85, .85, .1, c, .4); } else { D('box', x, y + .1, -14.1, 1, 1, .1, c, .4, 0, 0, Math.PI / 4); for (const s of [-1, 1]) D('ball', x + s * .36, y - .26, -14.1, 1, 1, .1, c, .4); } } });
       for (const q of tables) { q.draw('box', 0, .03, 0, 8, .04, 6.8, '#4d1f28'); q.draw('cyl', 0, .4, 0, 1.6, .8, 1.2, '#22262b'); q.draw('cyl', 0, .88, 0, 5.2, .16, 3.8, WOOD); q.draw('cyl', 0, .97, 0, 4.7, .06, 3.3, FELT); q.draw('box', .95, 1.02, -.85, .4, .06, .54, '#74262a'); for (let i = 0; i < 3; i++) q.draw('cyl', -1.1 + i * .3, 1.04 + i * .02, -.85, .24, .1 + i * .04, .24, ['#b52b30', '#4b69ff', '#14181a'][i], .1); for (let k = 0; k < SEATS; k++) { const [x, z] = chair(k); q.draw('cyl', x, .46, z, .8, .12, .8, '#7a2630'); q.draw('box', x, .22, z, .14, .44, .14, '#22262b'); } }

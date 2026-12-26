@@ -25,7 +25,8 @@ const Swap = window.Swap = (() => {
   const slim = i => { const { s, t, src, m, ...o } = i; return o; }, sig = d => JSON.stringify(d.ps.map(p => [p.id, p.items]));
 
   /* ---------- connection: open while in a room, or while a deal may still need an answer from this browser ---------- */
-  const wanted = () => site && (room() || deals.size || Inventory.holds().length || Inventory.closed().length);
+  /* not while another device may be playing with the same account: it would hear this browser's answers */
+  const wanted = () => site && Account.ready && (room() || deals.size || Inventory.holds().length || Inventory.closed().length);
   function dial() {
     const s = ws = new WebSocket(`${location.protocol === 'http:' ? 'ws' : 'wss'}://${location.host}/swap`); heard = performance.now();
     s.onopen = () => s.send(JSON.stringify({ t: 'hi', key, ...facts() }));
@@ -45,23 +46,25 @@ const Swap = window.Swap = (() => {
     /* what is not on this list was forgotten in a restart, before anything was set aside */
     if (m.t === 'now') { for (const [k, d] of deals) if (d.ph !== 'done' && !m.l.includes(k)) hear({ ...d, ph: 'done', res: 'back', why: 'restart' }); return; }
     if (m.t === 'yes' || m.t === 'no') { const a = asks.get(m.q); asks.delete(m.q); if (a) m.t === 'yes' ? a.yes(m.d) : a.no({ why: m.why }); return; }
-    if (m.t !== 'deal' || !Array.isArray(m.ps)) return; const old = deals.get(m.d), d = m, was = old ? old.ph : ''; d.me = d.ps.findIndex(p => p.id === id); if (d.me < 0) return; if (was === 'done') return send({ t: 'ack', d: d.d });
+    if (m.t !== 'deal' || !Array.isArray(m.ps)) return; const old = deals.get(m.d), d = m, was = old ? old.ph : ''; d.me = d.ps.findIndex(p => p.id === id); if (d.me < 0) return; if (was === 'done') return surely({ t: 'ack', d: d.d });
     deals.set(d.d, d); if (d.ph === 'hold' && !d.ps[d.me].held) aside(d); if (d.ph === 'play' && votes.has(d.d)) send({ t: 'finish', d: d.d, win: votes.get(d.d) }); if (d.ph === 'done') close(d); for (const f of [...fns]) try { f(d, was); } catch (e) { console.error(e); }
     if (d.ph === 'done') setTimeout(() => deals.delete(d.d), 5000);
   }
   /* put my skins aside, but only for the exact deal I said ok to */
   function aside(d) {
-    const own = d.ps[d.me].items, had = Inventory.holds().some(h => h.d === d.d); if (had) return send({ t: 'held', d: d.d });
+    const own = d.ps[d.me].items, had = Inventory.holds().some(h => h.d === d.d); if (had) return surely({ t: 'held', d: d.d });
     if (agreed.get(d.d) !== sig(d)) return send({ t: 'fail', d: d.d }); const all = d.ps.reduce((n, p) => n + p.items.length, 0); if (Inventory.count() + all > Inventory.CAP) return send({ t: 'fail', d: d.d, why: 'room' });
     const kept = Inventory.hold(d.d, own.map(i => i.id), { kind: d.kind, game: d.game, ps: d.ps.map(p => p.id), me: d.me, stakes: d.ps.map(p => p.items) }); if (kept && Show.refresh) Show.refresh();
-    send(kept ? { t: 'held', d: d.d } : { t: 'fail', d: d.d });
+    kept ? surely({ t: 'held', d: d.d }, { t: 'fail', d: d.d }) : send({ t: 'fail', d: d.d });
   }
   function close(d) {
     const h = Inventory.holds().find(x => x.d === d.d); d.gain = []; agreed.delete(d.d); votes.delete(d.d);
     if (h) { const all = d.res === 'to:' + id, others = h.stakes.filter((_, i) => i !== h.me).flat(), r = Inventory.settle(d.d, d.res, d.res === 'back' || all, d.res === 'swap' || all ? others : []); if (!r) return; /* not saved: no ack, so the server keeps the result and it is tried again on the next connection */ d.gain = r; }
-    if (h && Show.refresh) Show.refresh(); send({ t: 'ack', d: d.d });
+    if (h && Show.refresh) Show.refresh(); surely({ t: 'ack', d: d.d });
   }
 
+  /* with an account, a step counts only once the account's save has it. Otherwise a second device could bring back skins that were given away */
+  const surely = (o, no) => Account.sure().then(y => { if (y) send(o); else if (no) send(no); });
   const act = (t, d, o) => send({ t, d, ...o });
   return {
     get id() { return id; }, get key() { return key; }, /* poker.js signs in with the same key */ get up() { return up; }, site, deals, sig,

@@ -74,9 +74,12 @@ Hub.release(m);
 vehicles, balls and bullets. `Hub.sheet(title, html, click)` opens a panel. `Hub.onLeave(f)` runs when the player leaves the hub.
 
 `Hub.button({ id, label, key: 'KeyG', press, show })` adds a button beside "My skins" for while people walk around. Taken keys:
-WASD and arrows, Shift, Space, E, F, M, O, Z, X, and from `emotes.js` G, H and the number keys. `Hub.mode` is set while the player is seated, riding or playing something.
+WASD and arrows, Shift, Space, E, F, M, O, Q, Z, X, and from `emotes.js` G, H and the number keys (during a dap up, H, Space and any tap are the timed press; its timing and effects are in `dap-fx.js`). `Hub.mode` is set while the player is seated, riding or playing something.
 
 To animate a whole body yourself, return `{ hide: true }` from `pose` and draw your own in `draw` (see `Hub.wear` below).
+
+On a computer the mouse is locked to the camera while people walk and ride (`public/mouselook.js`). It is freed by itself in a mode with `pointer`,
+`covers`, `noStick` or `data-hub` buttons in its `hud`, and while a sheet or dialog is open. Set `look: true` or `look: false` on a mode to decide yourself.
 
 ## Sharing with the others
 
@@ -108,12 +111,14 @@ Everyone on the website shares one public hub (`Show.open` is true there), so th
 
 ## Coins and skins
 
+`Shop.once(id, n)` pays something a single time, like an easter egg (`public/eggs.js`), and returns true that time. Its id starts with `o`, and `Shop.has(id)` tells whether it was paid.
+
 `Shop.coins`, `Shop.earn(n)`, `Shop.spend(n)` (false if there are not enough), `Shop.buyCase(crate)`, and `Inventory.all()`, `.add(...)`, `.remove(id)`.
 
 ## Keep it smooth on phones
 
 - Use `still` for what does not move, and few `ball`, `cyl` and `rbox`; `box` is by far the cheapest
-- Guns and crates are costly: at most about ten in sight. Check `Hub.near(x, z, 25)` and `Hub.inView(x, z, radius)` for small things
+- Guns and crates have many triangles. All of one kind are one draw call, so ten rifles cost no more calls than one. `Armory.row(...)` makes one to keep and `Armory.show(row)` draws it this frame; `row.fine = false` draws a rough copy for a few metres away, and `row.flat` leaves out its shadow. Check `Hub.near(x, z, 25)` and `Hub.inView(x, z, radius)` for small things
 - Heights up to 45 are allowed for flying
 - Everything together should stay under 400,000 triangles and 250 draw calls with ten people. `node test/speed.js crowd` counts it. Each shape name in sight is one draw call, colours are free
 - Bodies, pets and rides get simpler with distance and in crowds: `a.lod` is 0 near, 1 for simpler shapes and 2 for a plain body. `Gfx.crowd` people are drawn in full. `Gfx.plain(f)` makes the rough model that rides get at the back (`Items.plain`)
@@ -135,24 +140,32 @@ Everyone on the website shares one public hub (`Show.open` is true there), so th
 - `Props.squares(size)` keeps scattered scenery in squares and draws only those in view.
 - A glow below zero makes a part sway in the wind. Each new shape name costs a draw call, so change the colour rather than the shape.
 - `Hub.hour = 0..1` holds the time of day still (0 noon, .5 sunset, .72 midnight), and `null` lets it run. `Hub.quiet = true` takes the traffic off the avenue; tests use both.
-- `Decor` (decor.js) builds walls and decorations: `wall`, `half` (a half wall with plants), `hedge`, `column`, `bench`, `planter`, `cabinet`, and `frame(F, picture, x, y, z, width)` for a framed picture on the +z side. Each leaves itself out when it would touch a wall, a road or a thing people use; `Decor.skipped` lists those. There is room for 64 pictures and they cost one draw together. Its place is after all sections, so it sees what they built.
+- `Decor` (decor.js) builds walls and decorations: `wall`, `half` (a half wall with plants), `hedge`, `column`, `bench`, `planter`, `cabinet`, and `frame(F, picture, x, y, z, width)` for something on the +z side of a wall. The picture is `'wide'` or `'tall'` for an advert that is chosen by itself, `'wide:casino'` for a certain one, or a number for a real skin in a glass case (`displays.js`). Each leaves itself out when it would touch a wall, a road or a thing people use; `Decor.skipped` lists those. All small pictures cost one draw together, and all adverts one more. `column` is a glass tower with two skins. Its place is after all sections, so it sees what they built.
 - After adding anything solid, run `node test/decor.js`. It walks and drives to every section.
+- The floor of every plot is drawn in `public/hub.js`, with its top at .04. Give it the colour you want there, and keep carpets and markings above that height. Two floors at one height flicker: `node test/floors.js` finds them.
 - Keep new solids out of `Hub.PATHS` and the gate roads. `Hub.lawn(x, z, pad)` is true on open grass.
+
+## Adverts
+
+- A new place gets its advert in `ADS` in `public/adverts.js`: a slogan, colours, a background from `BACK` and a scene for its photo. Its name comes from the map. `node test/decor.js` fails when a plot has none
+- `Gfx.snap(width, height, { eye, at, base }, draw)` takes a photo of 3D models with nothing behind them, on a canvas. Never call it while a frame is being drawn; use a timeout
+- They are painted on each player's computer in the first seconds in the hub, so they cost no traffic. Boards are dark until then
 
 ## Rides, items and the button bar
 
 - `public/items.js` explains how to add cases with things that are not weapon skins, `public/riding.js` how to make something that can be ridden or flown
 - `public/smoke-hub.js` is the vapes, the bongs and their lounge. A `pose` with `hand` from 0 to 1 raises the arm on the +x side to the mouth. When several parts pose the same person, their poses are combined and `hide` wins
-- `Hub.button` adds a button beside My skins while walking. Its R key is taken by rides
+- `Hub.button` adds a button beside My skins while walking. R (get on or off) and T (the ride switcher) are taken by rides. A button with an empty label is a key only
 - `Hub.wear('ride', ...)` in `garage.js` draws whatever people ride. A person on a ride has `a.rd`, its key
 - `public/play.js` is the match hall. People who watch a match have `v` and no `j` in their presence; `G.watch` is set on their page and `G.S.me` is empty, so a minigame must draw without it. One that shows a single player's view uses `S.me || S.eye || S.A[0]` and goes in `FOLLOW` in `main.js`
 - `public/menu.js` is the menu with rides and settings. `Menu.tab` adds a tab. Anything that turns the view by mouse or finger multiplies by `Settings.look(byTouch)` or `Settings.aim(byTouch, zoom)`, and `Settings.up` for up and down
 
 ## Characters
 
-- `drawChar(x, y, z, turn, colour, look, tm, state, scale)` in `public/body.js` draws a person. `state` takes the poses above, plus `show`, `hold` (1 a gun in one hand, 2 in both), `punch`, `both`, `bib` (a team colour) and `far: true`, which draws only six boxes for people in the distance
-- `look` is one whole number, shared as `h`: hat, hair, clothes, accessory, glasses, cape, sneakers and backpack. It is larger than 32 bits, so read it with `Body.read` and make it with `Body.pack`, not with `>>`. Put a number from another player through `cleanLook` before drawing it
-- To add something to wear, add it to the **end** of `HAIR`, `FITS`, `EXTRAS`, `EYES`, `CAPES`, `KICKS` or `BAGS` (up to 63 each), then to a case in `public/wardrobe.js`. Looks are shared by their place in those lists, so never reorder them
+- `drawChar(x, y, z, turn, colour, look, tm, state, scale)` in `public/body.js` draws a person. `state` takes the poses above, plus `show`, `hold` (1 a gun in one hand, 2 in both), `aim` (how far up they point it), `punch`, `both`, `bib` (a team colour) and `far: true`, which draws only six boxes for people in the distance. With `hold` it returns the right hand as a matrix: pass that to `Hub.carry(person, hand)` or `heldGun` in `armory.js`, so what they hold goes wherever the hand goes. Never place a held gun by the person's position. `GRIPS` in `armory.js` says where each model is held
+- Pass `id: a` in `state`, any object that stays with that person, whenever the same person is drawn every frame. `Motion` in `body.js` then blends between poses, times the steps by the ground covered and adds the lean and the landing. Leave it out for pictures and crowds. A new pose belongs in the list of numbers in `drawChar`, and its state in the key next to it. `node test/motion.js` measures that nothing jumps
+- `look` is shared as `h`. It is one whole number, or text such as `1234.567` for someone who changed their body: before the dot what is worn, after it skin, head shape, pattern and its colour. Never do sums with it: `Body.read(look)` takes it apart, `Body.wear` changes what is worn and `Body.shaped` the body. The worn number holds hat, hair, clothes, accessory, glasses, cape, sneakers and backpack. It is larger than 32 bits, so make it with `Body.pack`, not with `>>`. Put a number from another player through `cleanLook` before drawing it
+- To add something to wear, add it to the **end** of `HAIR`, `FITS`, `EXTRAS`, `EYES`, `CAPES`, `KICKS` or `BAGS` (up to 63 each), then to a case in `public/wardrobe.js`. An outfit's `mask` goes on the head. Cloth below the hips follows the legs: name it in `HANG` or `SPLIT`, and give its size in `DROPS`, so it never clips. Capes near the camera move by themselves (`flow` in `public/body.js`) for anyone drawn with an `id`; only the cape's own shape is needed. `node test/capes.js` checks them. Looks are shared by their place in those lists, so never reorder them
 - Every different shape costs draw calls. Nine people who each wear seven different things add about 150 in a frame, so reuse the shapes that are there
 
 ## Buildings (public/buildings.js)
@@ -161,3 +174,5 @@ Everyone on the website shares one public hub (`Show.open` is true there), so th
 - What stands inside goes into the building with `Decor` (it notices by itself) or `stand(h, ...)`. What hangs from the ceiling goes into `o.inside`, which never casts shadows
 - An inside is only drawn when it can be seen (`h.open`). `still`, `draw` and `words` of a section on that plot follow by themselves. A section on an open plot names its building: `house: 'cloud'`. Check your own `Hub.world` drawing with `Hub.unseen(x, y, z)`, and skip it when `Hub.indoors && Hub.indoors.shut`
 - Ceilings are 6.6 to 10 high. Keep doorways clear: `node test/decor.js` checks them, the camera indoors and the roofs
+- Skins, head shapes, patterns and their colours are in `SKINTONES`, `HEADS`, `PRINTS` and `PAINTS`, also only added to at the end. Patterns are painted onto any head from `FORMS`, so a new shape gets all of them
+- `colour` tells players apart, so use it, not the skin, for rings, marks and names

@@ -19,7 +19,7 @@ const Floor = (() => {
       const z = { crash: 2.6, roulette: 2.2, wheel: 2, blackjack: 2.1 }; for (const [id, name] of GAMES4) q[id].thing({ id, x: 0, z: z[id], r: 3.4, label: 'Play ' + name.toLowerCase(), use: () => Casino.show(id) });
     },
     still(p) {
-      const D = p.draw; D('box', 0, .02, 0, 52, .04, 46, '#471a22'); D('box', 0, .05, 6, 5, .03, 33, '#7a2630'); for (const s of [-1, 1]) D('box', s * 2.6, .06, 6, .14, .03, 33, GOLD, .3);
+      const D = p.draw; D('box', 0, .05, 6, 5, .03, 33, '#7a2630'); for (const s of [-1, 1]) D('box', s * 2.6, .06, 6, .14, .03, 33, GOLD, .3);
       D('box', 0, 3.5, -22.6, 52, 7, .8, '#5a3340', .3); D('box', 0, 6.7, -22.1, 52, .16, .2, GOLD, .6); D('box', 0, .3, -22.1, 52, .6, .2, '#171216');
       for (const s of [-1, 1]) { D('box', s * 25.6, 3.5, 0, .8, 7, 46, '#5a3340', .3); D('box', s * 25.1, 6.7, 0, .2, .16, 46, GOLD, .6); D('box', s * 15.5, .55, 22.6, 20.2, 1.1, .8, '#2a2026'); D('box', s * 15.5, 1.14, 22.6, 20.2, .08, .9, GOLD, .4); D('box', s * 5.6, 3, 22.6, 1.2, 6, 1.2, '#3a2a30'); for (const z of [-14, 8]) D('box', s * 25.05, 3.6, z, .12, 2.4, .5, '#ffd88a', 1); }
       D('box', 0, 6.4, 22.6, 12.6, 1.4, 1, '#2a2026'); D('box', 0, 7.2, 22.6, 12.8, .14, 1.2, GOLD, .7); D('box', 0, 5.65, 22.6, 12.8, .1, 1.2, GOLD, .7);
@@ -38,7 +38,7 @@ const Floor = (() => {
       const r = q.roulette, s = calm.matches ? 0 : tm * .9 % 1.16; if (Hub.inView(r.x, r.z, 6, 2)) for (let i = 0; i < 7; i++) { const k = i + Math.floor(calm.matches ? 0 : tm * .9 / 1.16); r.draw('box', -3.5 + i * 1.16 - s + .3, 1.6, -1.05, 1, 1, .08, k % 15 === 0 ? TILE[0] : TILE[1 + k % 2], .45); }
     },
     words(p) {
-      const top = { crash: [6.5, -2], roulette: [2.9, -1.2], wheel: [8.4, -1.2], blackjack: [2.2, 0] }; for (const [id, name] of GAMES4) q[id].say(name, 0, ...top[id], 18, INK);
+      const top = { crash: [6.5, -2], roulette: [2.9, -1.2], wheel: [8.4, -1.2], blackjack: [2.2, 0] }; const at = Hub.peers('cas').filter(o => !o.me); GAMES4.forEach(([id, name], i) => { const n = at.filter(o => o.v === i).length; q[id].say(name, 0, ...top[id], 18, INK); if (n) q[id].say(n + ' playing, join in', 0, top[id][0] - .5, top[id][1], 14, GOLD); });
       if (Hub.near(p.at(-13, -22)[0], p.at(-13, -22)[1], 34)) { p.say('Latest wins', -13, 5.2, -21.9, 16, GOLD); if (!wins.length) p.say('None yet', -13, 4.4, -21.9, 14, UI.soft); wins.forEach((w, i) => p.say(`${w.n}, ${usd(w.v)} at ${GAMES4[w.g][1]}`, -13, 4.6 - i * .55, -21.9, 14, INK)); }
       if (Hub.near(p.at(13, -22)[0], p.at(13, -22)[1], 34)) { p.say('What comes back on average', 13, 5.2, -21.9, 16, GOLD);[['Blackjack', 'about 99%'], ['Crash', '96%'], ['Wheel of fortune', '96%'], ['Roulette', '93%']].forEach(([a, b], i) => p.say(a + ', ' + b, 13, 4.6 - i * .55, -21.9, 14, INK)); }
       for (const o of Hub.peers('cas')) if (!o.me && GAMES4[o.v]) Hub.say('Playing ' + GAMES4[o.v][2], o.a.x, (o.a.y || 0) + 2.75, o.a.z, 13, GOLD);

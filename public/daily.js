@@ -1,16 +1,18 @@
 /* Crate Clash daily trivia: five questions a day for 500 shop coins. Load after shop.js.
    A missed question comes back at the end, so everyone who finishes earns the full amount.
-   There are no accounts: the day's progress is kept in localStorage.ccDaily. Clearing the browser's data, a private
+   The day's progress is kept in localStorage.ccDaily, and goes along with an account (account-store.js). Without one, clearing the browser's data, a private
    window, another device or a changed clock can therefore earn the coins again. Nothing here is sent to a room. */
 'use strict';
 const Daily = (() => {
-  const PAY = 500, POP = 3, GEN = 2, ALL = POP + GEN;
+  const PAY = 500;
   /* days since 1970 by the player's own calendar, so that a new set starts at their midnight */
   const today = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
-  /* the same five questions for everybody on one day. Each list is walked in a fixed mixed order, so nothing repeats until it runs out */
-  const order = [TRIVIA.pop, TRIVIA.general].map((l, i) => shuffle([...l], rng(hash(i, 2612))));
-  const take = (l, d, n) => Array.from({ length: n }, (_, i) => l[(d * n + i) % l.length]);
-  const questions = d => [...take(order[0], d, POP), ...take(order[1], d, GEN)];
+  /* the same five questions for everybody on one day, easiest first and each from its own category. The categories take turns, and
+     each list is walked in a fixed mixed order, so nothing repeats until a list runs out */
+  const LEVELS = ['easy', 'easy', 'medium', 'medium', 'hard'], ALL = LEVELS.length;
+  const order = shuffle(Object.values(TRIVIA.cats), rng(2612)).map((c, i) => Object.fromEntries(TRIVIA.levels.map((v, k) => [v, shuffle([...c[v]], rng(hash(i * 3 + k, 2612)))])));
+  const N = order.length, STEP = Math.floor(N / ALL);
+  const questions = d => LEVELS.map((v, i) => { const l = order[(d + i * STEP) % N][v], per = LEVELS.filter(x => x === v).length, nth = i - LEVELS.indexOf(v); return l[(Math.floor((d + i * STEP) / N) * per + nth) % l.length]; });
 
   /* ---------- saved: { day, left: numbers of the questions still to answer }. Read again before every change, for two open tabs ---------- */
   let D = null, kept = true;
@@ -31,7 +33,7 @@ const Daily = (() => {
     if (!cur) return `<h2>${won ? 'All five right' : 'Done for today'}</h2><p class="lead">${won ? `${PAY} coins are in your balance. ` : ''}Five new questions arrive at midnight.</p><p>You have ${coins(Shop.coins)}</p><div class="acts"><button class="big" data-daily="shop">Open a case</button><button class="big alt" data-daily="close">Done</button></div>`;
     const said = cur.pick >= 0, ok = said && cur.opt[cur.pick] === cur.q[1], n = ALL - D.left.length;
     return `<p class="lead">Answer five questions to earn ${PAY} coins. A question you miss comes back at the end.</p>
-    <p class="step"><span>${n} of ${ALL} right</span><span class="bar"><i style="width:${n / ALL * 100}%"></i></span></p><h2 id="dailyq">${esc(cur.q[0])}</h2>
+    <p class="step"><span>${n} of ${ALL} right</span><span class="bar"><i style="width:${n / ALL * 100}%"></i></span></p><p class="topic">${esc(cur.q.cat)}, ${cur.q.level}</p><h2 id="dailyq">${esc(cur.q[0])}</h2>
     <div class="answers" role="group" aria-labelledby="dailyq">${cur.opt.map((o, i) => `<button data-answer="${i}" ${said ? 'disabled' : ''} class="${!said ? '' : o === cur.q[1] ? 'right' : i === cur.pick ? 'wrong' : 'rest'}"><i aria-hidden="true">${i + 1}</i>${esc(o)}</button>`).join('')}</div>
     <div class="after"><p role="status">${!said ? '' : ok ? 'Correct.' : `The answer is ${esc(cur.q[1])}. This one will come back.`}</p>${said ? `<button class="big" data-daily="next">${D.left.length ? 'Next question' : `Collect ${PAY} coins`}</button>` : ''}</div>`;
   }

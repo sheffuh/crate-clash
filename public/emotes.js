@@ -1,6 +1,7 @@
 /* Emotes in the hub: dances and moves (G or the Emotes button), and a dap up that two people do together (H).
    Load between hub.js and showroom.js. Shared keys: `em` is [emote id, number], a new number each time.
    `dap` is ['ask', their id, number] for an offer, then ['ok', their id, number, x, z, angle, side] from both once it is accepted.
+   Then both press in time with the rings (dap-fx.js), and each adds how many milliseconds they were off as an eighth value.
    Everything others share is checked before use. */
 'use strict';
 (() => {
@@ -21,11 +22,11 @@
     const hip = HIP + p.y;
     return { hip, Up: T(p.x, hip, p.z, 1, 1, 1, p.turn, p.lean, p.roll), arms: [Body.arm(1, p.lx, p.ly, p.lz), Body.arm(-1, p.rx, p.ry, p.rz)], legs: [Body.leg(1, p.x, hip, p.z, p.ax, p.ay, p.az, p.af), Body.leg(-1, p.x, hip, p.z, p.bx, p.by, p.bz, p.bf)] };
   }
-  function body(x, y, z, ang, c, hat, tm, pose, k = 1) {
+  function body(x, y, z, ang, c, hat, tm, pose, k = 1, id = null) { /* id: whose cape it is */
     const p = mix(pose, k), r = rig(p), S = .92;
     let B = T(x, y + p.py * S, z, S, S, S, ang); if (p.spin) B = Mat.mul(Mat.mul(B, T(0, .75, 0, 1, 1, 1, 0, p.spin)), T(0, -.75, 0));
-    if (!Hub.near(x, z, 40)) return drawChar(x, y, z, ang, c, hat, tm, { far: true, cheer: p.ry > .5 }, S);
-    r.wind = .2; const U = Body.draw(B, r, c, hat, tm); drawHead(Mat.mul(U, T(0, Body.HEAD, 0, 1, 1, 1, p.ht, p.hx, p.hr)), c, hat, tm, { cheer: p.face > .5 });
+    if (!Hub.near(x, z, 40)) return void drawChar(x, y, z, ang, c, hat, tm, { far: true, cheer: p.ry > .5 }, S);
+    r.wind = .2; r.id = id; const U = Body.draw(B, r, c, hat, tm); drawHead(Mat.mul(U, T(0, Body.HEAD, 0, 1, 1, 1, p.ht, p.hx, p.hr)), c, hat, tm, { cheer: p.face > .5 }); return Body.grip(U, r.arms[1]);
   }
 
   /* ---------- the emotes: at(t in seconds) gives a pose. len: how long a move lasts, dances go on until you stop. go: walking speed while dancing ---------- */
@@ -61,7 +62,7 @@
   const began = new WeakMap(), since = (a, v) => { const k = v[0] + '/' + v[1]; let b = began.get(a); if (!b || b.k !== k) began.set(a, b = { k, t: sec() }); return sec() - b.t; };
   Hub.wear('em', {
     step(a, v) { if (valid(v)) since(a, v); }, pose: (a, v) => valid(v) ? { hide: true } : null,
-    draw(a, v, tm) { const e = valid(v); if (!e) return; const t = since(a, v), still = calm.matches, k = still ? 1 : min(1, t / .18, e.len ? max(0, e.len - t) / .18 : 1); body(a.x, a.y, a.z, a.ang, a.c, a.h, tm, e.at(still ? e.pic : e.len ? min(t, e.len) : tm), k); }
+    draw(a, v, tm) { const e = valid(v); if (!e) return; const t = since(a, v), still = calm.matches, k = still ? 1 : min(1, t / .18, e.len ? max(0, e.len - t) / .18 : 1); const hand = body(a.x, a.y, a.z, a.ang, a.c, a.h, tm, e.at(still ? e.pic : e.len ? min(t, e.len) : tm), k, a); if (!a.fx && (a === Hub.me || Hub.near(a.x, a.z, 40))) Hub.carry(a, hand); }
   });
 
   /* ---------- doing one ---------- */
@@ -96,14 +97,14 @@
   const icons = {}, list = l => `<div class="emotes">${l.map(e => { const i = EMOTES.indexOf(e); return `<button data-hub="${e.id}">${icons[e.id] || (icons[e.id] = icon(e))}<span>${touch || i > 9 ? '' : `<i>${(i + 1) % 10}</i> `}${e.name}</span></button>`; }).join('')}</div>`;
   function menu() {
     if (mode) Hub.release(mode); if (Hub._.live.sheet && Hub._.live.sheet.title === 'Emotes') return Hub.sheet(null); if (Hub.mode) return;
-    Hub.sheet('Emotes', () => `<h3>Dances</h3>${list(EMOTES.filter(e => !e.len))}<h3>Moves</h3>${list(EMOTES.filter(e => e.len))}<p class="fine">Dances go on until you stop. You can walk around while doing the Griddy and the Moonwalk. To dap someone up, stand next to them${touch ? '' : ' and press H'}.</p>`, start);
+    Hub.sheet('Emotes', () => `<h3>Dances</h3>${list(EMOTES.filter(e => !e.len))}<h3>Moves</h3>${list(EMOTES.filter(e => e.len))}<p class="fine">Dances go on until you stop. You can walk around while doing the Griddy and the Moonwalk. To dap someone up, stand next to them${touch ? '' : ' and press H'}. Then you both ${touch ? 'tap' : 'press H'} when the rings meet: the closer you both are, the better the dap up.</p>`, start);
   }
   Hub.button({ id: 'emotes', label: 'Emotes', key: 'KeyG', press: menu });
   EMOTES.slice(0, 10).forEach((e, i) => Hub.button({ id: 'em-' + e.id, label: '', key: 'Digit' + (i + 1) % 10, show: () => !document.body.classList.contains('reacting'), press: () => start(e.id) }));
 
   /* ---------- the dap up ---------- */
-  const REACH = 4, LEN = 3.1, GAP = .8, WAIT = 12, BUSY = ['sit', 'ride', 'sofa', 'bb', 'ar'];
-  let ask = null, offer = null, near = null, joined = null, shown = '', told = 0; const pairs = new Map(); /* number: when both were first seen ready */
+  const REACH = 4, LENS = [2.1, 2.4, 2.8, 3.8], GAP = .8, WAIT = 12, BUSY = ['sit', 'ride', 'sofa', 'bb', 'ar'];
+  let ask = null, offer = null, near = null, joined = null, shown = '', told = 0; const pairs = new Map(); /* number: { t: when both were first seen ready, r: when both results were in, tier, ms: [side 0, side 1], did: effects played } */
   const dapOf = a => a && a.sh && Array.isArray(a.sh.dap) ? a.sh.dap : null, nick = a => String(a.n || 'Someone').slice(0, 14), gone = a => !a || !Hub.people.includes(a);
   const dist = a => hypot(a.x - Hub.me.x, a.z - Hub.me.z) + (abs(a.y - Hub.me.y) > 1 ? 99 : 0);
   const others = () => Hub.people.filter(a => a !== Hub.me);
@@ -112,7 +113,9 @@
   /* where someone in a dap stands and how far it has got, or null when what they share makes no sense */
   function dapState(a, v) {
     if (!agreed(v)) return null; const p = spotOf(v, v[6]); if (hypot(p[0] - a.x, p[1] - a.z) > 8) return null; const id = a === Hub.me ? Hub.id : a.id, o = Hub.people.find(q => (q === Hub.me ? Hub.id : q.id) === v[1]), w = o && (o === Hub.me ? joined && joined.v : dapOf(o));
-    const ready = agreed(w) && w[1] === id && w[2] === v[2] && w[6] !== v[6]; if (ready && !pairs.has(v[2])) { pairs.set(v[2], { t: sec(), did: 0 }); if (pairs.size > 40) pairs.delete(pairs.keys().next().value); } const q = pairs.get(v[2]); return { p, side: v[6], pair: q, t: q ? sec() - q.t : -1 };
+    const ready = agreed(w) && w[1] === id && w[2] === v[2] && w[6] !== v[6]; if (ready && !pairs.has(v[2])) { pairs.set(v[2], { t: sec(), r: 0, tier: 0, ms: [], did: 0 }); if (pairs.size > 40) pairs.delete(pairs.keys().next().value); }
+    const q = pairs.get(v[2]); if (q && !q.r) { for (const o of ready ? [v, w] : [v]) if (DapFx.valid(o[7])) q.ms[o[6]] = o[7]; if (q.ms[0] !== undefined && q.ms[1] !== undefined) { q.r = max(sec(), q.t + DapFx.AT); q.tier = DapFx.outcome(q.ms[0], q.ms[1]); } }
+    return { p, side: v[6], pair: q, t: q ? sec() - q.t : -1, u: q && q.r ? sec() - q.r : -1 };
   }
   /* side 0 and side 1 mirror each other by facing, so one pose does both. hug: how close they pull in. Even numbers end in a fist bump, odd ones in a finger snap */
   const HIT = .95;
@@ -123,18 +126,54 @@
     o.hand = on * (1 - off); o.hz = hz - pull; o.hy = 1 + shake - .1 * hug + .02 * last; o.rx = lerp(-.37, -.7, up); o.ry = lerp(-.15, .72, up); o.rz = lerp(.06, -.05, up);
     o.lx = lerp(.5, .5, hug); o.ly = lerp(-.1, .3 + pat, hug); o.lz = lerp(.06, .92, hug); return o;
   }
+  /* the other endings. u: seconds since both results were in. HITS: when the hands meet, for each tier */
+  const HITS = [[], [HIT - .74, 1.8], [.22, 1.62], [1]], mid = GAP / .92;
+  /* nobody's hands meet: both swing past, stumble, and scratch their heads */
+  function dapMiss(u) {
+    const go = ease(0, .22, u), past = ease(.12, .34, u) * (1 - ease(.6, .95, u)), oops = ease(.8, 1.1, u) * (1 - ease(1.75, 2, u)), s = sin(u * 16) * oops;
+    return { turn: lerp(-.3, .75 * past, go), lean: .5 * past, z: .16 * past, y: -.05 * past, hx: .1 * past + .22 * oops, ht: -.3 * oops, bz: .3 * past, ay: .12 * past, az: -.2 * past, rx: lerp(lerp(-.7, -.05, go), -.3 + .05 * s, oops), ry: lerp(lerp(.72, .1 * past, go), .95, oops), rz: lerp(lerp(-.05, .8 * past, go), .14, oops), lx: .5, ly: -.1 + .4 * past, lz: -.3 * past };
+  }
+  /* crisp: a hard slap and a held grip, shoulders in, a full spin each, and a high clap to finish */
+  function dapCrisp(u) {
+    const a = ease(.08, .22, u) * (1 - ease(.82, .95, u)), b = ease(1.46, 1.62, u) * (1 - ease(2.35, 2.6, u)), hug = ease(.42, .56, u) * (1 - ease(.7, .85, u)), sp = clamp((u - .9) / .56, 0, 1), up = bump(.9, 1.46, u), ring = u > .22 && u < .42 ? .05 * sin(u * 120) : u > 1.62 && u < 1.8 ? .05 * sin(u * 120) : 0, wind = 1 - ease(0, .08, u) * .4;
+    return { yaw: TAU * sp * sp * (3 - 2 * sp), py: .3 * up, y: -.08 * a - .1 * bump(1.4, 1.7, u), z: .12 * a + .26 * hug + .16 * b, turn: -.35 * wind * (1 - a) * (1 - b) + .2 * a + .2 * b, lean: .14 * a + .06 * b, roll: -.1 * hug, hx: -.1 * b, face: u > .22 ? 1 : 0, bz: .14 * max(a, b), az: -.14 * max(a, b), ay: .14 * up, by: .14 * up,
+      hand: max(a, b), hz: mid - .2 * hug, hy: (u < 1.2 ? 1.02 : 1.36) + ring, rx: lerp(-.7, -.3, up), ry: lerp(.72, .3, up), rz: lerp(-.05, .3, up), lx: lerp(.5, .3, up), ly: lerp(-.1, .3, max(up, hug)), lz: lerp(.06, .85, hug) };
+  }
+  /* legendary: both sink back and gather power, then the hands crash together and hold while the ground breaks */
+  function dapLegend(u) {
+    const c = ease(0, .35, u) * (1 - ease(.86, 1, u)), on = ease(.88, 1, u) * (1 - ease(3.3, 3.55, u)), hold = ease(1, 1.12, u) * (1 - ease(2.5, 2.8, u)), hug = ease(2.6, 2.8, u) * (1 - ease(3.1, 3.3, u)), jit = sin(u * 90) * (.02 * c + .035 * hold * max(0, 1 - (u - 1) / 1.1));
+    return { z: -.4 * c + .14 * on + .2 * hug, y: -.2 * c - .13 * hold, turn: -.75 * c + .24 * on, lean: .3 * c + .16 * hold, roll: -.1 * hug, hx: .1 * c - .12 * hold, ht: .5 * c, face: u > 1 ? 1 : 0, az: -.1 * c + .22 * hold, bz: -.55 * c - .3 * hold, ax: .17 + .12 * max(c, hold), bx: -.17 - .12 * max(c, hold),
+      hand: on, hz: mid - .22 * hug, hy: 1.08 + jit, rx: lerp(-.7, -.52, c), ry: lerp(.72, .02 + jit, c), rz: lerp(-.05, -.5, c), lx: lerp(.5, .3, max(c, hug)), ly: lerp(-.1, .3, max(c, hug)) + .15 * hold, lz: lerp(.06, .5, c) + .7 * hug - .2 * hold };
+  }
+  /* hands stay up until both results are in, moving with the beeps */
+  const dapWait = t => { const o = dapPose(min(t, .72), false), b = DapFx.BEATS.reduce((m, q) => max(m, bump(q - .04, q + .26, t)), 0); o.y = -.07 * b; o.lean = .06 * b; return o; };
+  const dapNow = (d, v) => d.u < 0 ? dapWait(max(0, d.t)) : [dapMiss, u => dapPose(u + .74, v[2] % 2 === 0), dapCrisp, dapLegend][d.pair.tier](d.u);
+  const STILLS = [1.2, .36, 1.8, 1.6]; /* the moment shown with reduced motion */
   /* put the right hand on a point in the space of the feet, so that both hands truly meet whatever the shoulders do */
   function reach(o) { if (!o.hand) return o; const c = cos(o.turn), s = sin(o.turn), cl = cos(o.lean), sl = sin(o.lean), cr = cos(o.roll), sr = sin(o.roll), X = 0, Y = o.hy - HIP, Z = o.hz - (o.z || 0), a = X * c - Z * s, b = X * s + Z * c, y = Y * cl - b * sl, z = Y * sl + b * cl, x = a * cr + y * sr, w = -a * sr + y * cr; o.rx = lerp(o.rx, x, o.hand); o.ry = lerp(o.ry, w, o.hand); o.rz = lerp(o.rz, z, o.hand); return o; }
   Hub.wear('dap', {
     pose(a, v) { if (agreed(v)) return dapState(a, v) ? { hide: true } : null; return asking(a, v) ? { hide: true } : null; },
     draw(a, v, tm) {
-      if (!agreed(v)) { if (asking(a, v)) { body(a.x, a.y, a.z, a.ang, a.c, a.h, tm, { rx: -.26, ry: .4 + .04 * sin(tm * 5), rz: .62, turn: .12, face: 1 }); const to = v[1] === Hub.id; if (to && !Hub.mode || to && mode) Hub.say(nick(a) + ' wants to dap you up', a.x, a.y + 2.65, a.z, Gfx.w < 700 ? 13 : 16, UI.go); } return; }
-      const d = dapState(a, v); if (!d) return; const k = ease(0, .35, d.t), t = calm.matches ? 1.1 : max(0, d.t); if (d.t > LEN + 1) return body(a.x, a.y, a.z, a.ang, a.c, a.h, tm, {}, 0);
-      const q = d.p[2] - a.ang, pose = reach(dapPose(t, d.pair && v[2] % 2 === 0)); body(lerp(a.x, d.p[0], k), a.y, lerp(a.z, d.p[1], k), a.ang + atan2(sin(q), cos(q)) * k, a.c, a.h, tm, pose, min(1, max(0, d.t) / .3, max(0, LEN - d.t) / .2));
-      /* sparks and sound, once for the pair */
-      if (d.pair && !calm.matches) { const hits = (d.t > HIT) + (v[2] % 2 === 0 ? d.t > 2.55 : d.t > 2.75); if (hits > d.pair.did) { d.pair.did = hits; const x = v[3], y = a.y + .92, z = v[4], close = hypot(x - Hub.me.x, z - Hub.me.z) < 18; Bits.burst(x, y, z, hits === 1 ? 14 : 26, ['#ffffff', SUN, COLORS[a.c][1]], 4); if (close) hits === 1 ? Snd.hit() : Snd.coin(2); if (joined) buzz(40); } }
+      if (!agreed(v)) { if (asking(a, v)) { body(a.x, a.y, a.z, a.ang, a.c, a.h, tm, { rx: -.26, ry: .4 + .04 * sin(tm * 5), rz: .62, turn: .12, face: 1 }, 1, a); const to = v[1] === Hub.id; if (to && !Hub.mode || to && mode) Hub.say(nick(a) + ' wants to dap you up', a.x, a.y + 2.65, a.z, Gfx.w < 700 ? 13 : 16, UI.go); } return; }
+      const d = dapState(a, v); if (!d) return; const len = d.u < 0 ? 99 : LENS[d.pair.tier]; if (d.u > len + 1) return body(a.x, a.y, a.z, a.ang, a.c, a.h, tm, {}, 0, a);
+      const k = ease(0, .35, d.t), q = d.p[2] - a.ang, still = calm.matches ? d.u < 0 ? { pair: d.pair, t: .72, u: -1 } : { pair: d.pair, u: STILLS[d.pair.tier] } : d, pose = reach(dapNow(still, v)), x = lerp(a.x, d.p[0], k), z = lerp(a.z, d.p[1], k);
+      body(x, a.y, z, a.ang + atan2(sin(q), cos(q)) * k + (pose.yaw || 0), a.c, a.h, tm, pose, min(1, max(0, d.t) / .3, max(0, len - d.u) / .2), a); if (d.u < 0 || calm.matches) return;
+      /* power gathers around both before the biggest one, and a spin leaves a golden trail */
+      if (d.pair.tier === 3 && d.u < 1.9) { const c = COLORS[a.c][1], g = ease(0, .8, d.u) * (1 - ease(1.2, 1.9, d.u)), w = 1 + .14 * sin(d.t * 47 + d.side); Gfx.glow('ball', T(x, a.y + .9, z, 2.1 * w, 3 * w, 2.1 * w), c, .4 * g); Gfx.glow('cone', T(x, a.y + 1.7, z, 1.9 * w, 3.6 * w, 1.9 * w), c, .4 * g); for (let i = 0; i < 9; i++) { const f = (d.t * 1.5 + i / 9) % 1, r = .5 + i % 3 * .22; Gfx.draw('box', T(x + sin(i * 2.4) * r, a.y + f * 2.8, z + cos(i * 2.4) * r, .06, .3, .06), c, 1); } }
+      if (d.pair.tier === 2 && d.u > .9 && d.u < 1.6) for (let i = 0; i < 2; i++) Gfx.glow('ring', T(x, a.y + .6 + i * .55, z, 1.7, 1, 1.7, 0, .15, .1), '#ffd257', .8 * bump(.9, 1.6, d.u));
+    },
+    step(a, v) {
+      const d = dapState(a, v); if (!d || !d.pair) return; const X = v[3], Z = v[4], Y = a.y + .95, near = hypot(X - Hub.me.x, Z - Hub.me.z), q = d.pair; if (d.u < 0) return;
+      const tier = q.tier, n = tier ? HITS[tier].filter(h => d.u >= h).length : 1; if (n <= q.did) return; q.did = n; q.hit = sec(); const loud = near < 18, own = joined && joined.v[2] === v[2], late = d.u - HITS[tier][n - 1] > .6; if (late) return; /* came into view after it happened */
+      if (!tier) { if (loud) { Snd.tone(300, .3, 'triangle', .6, 150); Snd.tone(220, .4, 'triangle', .6, 90, .22); } if (own) redraw(); return; }
+      const cols = tier === 3 ? ['#ff8a2e', '#fff0c8'] : tier === 2 ? ['#ffd257', '#ffffff', '#fff3b0'] : ['#ffffff', SUN, COLORS[a.c][1]]; if (!calm.matches) Bits.burst(X, Y, Z, [0, 14, n > 1 ? 40 : 26, 60][tier], cols, [0, 4, 6, 10][tier]); if (own) { buzz(40); redraw(); }
+      if (tier === 3) DapFx.quake(X, a.y, Z, v[5], cols); else if (loud) { Snd.hit(); if (tier === 2) { Snd.tone(1900, .07, 'square', .7, 500); Snd.puff(.7); if (n > 1) Snd.land(4); } }
     }
   });
+  /* the outcome over the pair, for everyone close by, and the flash of the hit */
+  Hub.world({ words() {
+    const done = new Set(); for (const { a, v } of Hub.peers('dap')) { if (!agreed(v) || done.has(v[2])) continue; const q = pairs.get(v[2]); if (!q || !q.r || !Hub.near(v[3], v[4], 32)) continue; done.add(v[2]); const u = sec() - q.r, first = HITS[q.tier][0] || .3, own = joined && joined.v[2] === v[2]; if (own || !Hub.mode) DapFx.title(q.tier, v[3], a.y + 3, v[4], u - first); if (own && q.tier === 2 && u > .22) DapFx.lines(v[3], a.y + 1, v[4], .8 - (u - .22) * 2, '#fff3b0'); }
+  } });
   /* the hand goes out while the one who asks stands still */
   const asking = (a, v) => Array.isArray(v) && v[0] === 'ask' && a.on !== false && hypot(a.vx || 0, a.vz || 0) < .3 && !(a.sh && BUSY.concat('em').some(k => k in a.sh));
 
@@ -150,13 +189,30 @@
     if (r === undefined) return toast('No room for a dap up here. Move to open ground.'); cancel(); offer = null; join(a, ['ok', a.id, o.n, +x.toFixed(2), +z.toFixed(2), +r.toFixed(3), 1]);
   }
   function join(a, v) {
-    let t = 0, m, eye = null; const p = spotOf(v, v[6]), from = [...Gfx.cam.eye], look = [...Gfx.cam.at], me = Hub.me, y = me.y, X = v[3], Z = v[4];
+    v = v.slice(0, 7); let t = 0, m, eye = null, mine = null; const pair = () => pairs.get(v[2]), left = () => pair() ? DapFx.AT - (sec() - pair().t) : 9; let beeps = 0;
+    /* only the first press counts, and one long before the time is left out, so a double tap on the offer does no harm */
+    function hit() { const l = left(); if (mine !== null || l > DapFx.OPEN) return; score(clamp(Math.round(-l * 1000), -DapFx.MISSED, DapFx.MISSED)); }
+    function score(ms) { mine = ms; v = joined.v = [...v, ms]; Hub.share('dap', v); if (abs(ms) < DapFx.MISSED) { [Snd.out, Snd.tick, Snd.beep, () => Snd.beep(1)][DapFx.grade(ms)](); buzz(20); } redraw(); }
+    const other = q => q.ms[1 - v[6]], title = s => s[0].toUpperCase() + s.slice(1); const p = spotOf(v, v[6]), from = [...Gfx.cam.eye], look = [...Gfx.cam.at], me = Hub.me, y = me.y, X = v[3], Z = v[4];
     /* watch from the side, whichever is nearer and not behind a wall */
     const sides = [1, -1].map(s => [X + cos(v[5]) * 4 * s, y + 2, Z - sin(v[5]) * 4 * s]).sort((b, c) => hypot(b[0] - from[0], b[2] - from[2]) - hypot(c[0] - from[0], c[2] - from[2])); eye = sides.find(e => Hub.sight([X, y + 1.4, Z], e) === 1) || null; if (!eye) { const e = sides[0], k = max(.45, Hub.sight([X, y + 1.4, Z], e)); eye = [lerp(X, e[0], k), e[1], lerp(Z, e[2], k)]; }
     m = Hub.take({
-      id: 'dap', noExit: true, noStick: true, hud: () => 'Dap up with ' + esc(nick(a)),
-      move(q, input, dt) { t += dt; const f = min(1, dt * 9), d = p[2] - q.ang; q.x += (p[0] - q.x) * f; q.z += (p[1] - q.z) * f; q.ang += atan2(sin(d), cos(d)) * f; q.vx = q.vz = 0; stand(q, dt); const s = pairs.get(v[2]); if (s ? sec() - s.t > LEN : t > 4) { if (!s) toast(nick(a) + ' walked off'); Hub.release(m); } },
-      aim() { const k = calm.matches ? 1 : ease(0, .6, t); Gfx.cam.eye = from.map((b, i) => lerp(b, eye[i], k)); Gfx.cam.at = look.map((b, i) => lerp(b, [X, y + 1.1, Z][i], k)); },
+      id: 'dap', noExit: true, noStick: true, left, hit, get buttons() { return mine === null ? [{ id: 'dapnow', label: 'Dap' + (touch ? '' : ' (H)'), key: 'KeyH', press: hit }] : []; },
+      key(code, down, e) { if (code !== 'Space') return false; if (down && !(e && e.repeat)) hit(); return true; }, pointer(kind) { if (kind === 'down') hit(); return true; },
+      hud: () => { const q = pair(); return '<span class="dapup">' + (mine === null ? (touch ? 'Tap' : 'Press H') + ' when the rings meet' : q && q.r ? 'You: ' + DapFx.tell(mine) + '<br>' + esc(nick(a)) + ': ' + DapFx.tell(other(q)) : title(DapFx.tell(mine)) + '. Waiting for ' + esc(nick(a))) + '</span>'; },
+      move(q, input, dt) { t += dt; const f = min(1, dt * 9), d = p[2] - q.ang; q.x += (p[0] - q.x) * f; q.z += (p[1] - q.z) * f; q.ang += atan2(sin(d), cos(d)) * f; q.vx = q.vz = 0; stand(q, dt); 
+        const s = pair(), l = left(); if (!s) { if (t > 4) { toast(nick(a) + ' walked off'); Hub.release(m); } return; } if (s.r) { if (sec() - s.r > LENS[s.tier]) Hub.release(m); return; }
+        while (beeps < DapFx.BEATS.length && DapFx.AT - l >= DapFx.BEATS[beeps]) { beeps++; Snd.tone(620, .07, 'square', .4); }
+        if (mine === null && l < -DapFx.LATE) score(DapFx.MISSED); if (gone(a) || l < -3) { toast(nick(a) + ' walked off'); Hub.release(m); }
+      },
+      aim() {
+        const k = calm.matches ? 1 : ease(0, .6, t), s = pair(), u = s && s.r && !calm.matches ? sec() - s.r : -1, at = [X, y + 1.1, Z]; let e = eye;
+        /* the biggest one: creep in low while they gather power, then thrown back by the blast. The crisp one gets a short push in */
+        if (u >= 0 && s.tier === 3) { const c = ease(0, .95, u) * .42, b = ease(1, 1.3, u) * (1 - ease(2.7, 3.7, u)); e = eye.map((q, i) => lerp(q, at[i], c * (1 - ease(1, 1.15, u)))); e[1] -= .7 * ease(0, .9, u) * (1 - ease(1, 1.2, u)); if (b) { const w = [lerp(X, eye[0], 2.1), y + 3.6, lerp(Z, eye[2], 2.1)], g = Hub.sight(eye, w); e = eye.map((q, i) => lerp(q, w[i], b * g)); } Gfx.cam.dim = 1 - .45 * ease(0, .8, u) * (1 - ease(.98, 1.02, u)); }
+        else if (u >= 0 && s.tier === 2) { const c = .22 * ease(.15, .24, u) * (1 - ease(.5, .9, u)) + .22 * ease(1.55, 1.64, u) * (1 - ease(2, 2.5, u)); e = eye.map((q, i) => lerp(q, at[i], c)); }
+        Gfx.cam.eye = from.map((b, i) => lerp(b, e[i], k)); Gfx.cam.at = look.map((b, i) => lerp(b, at[i], k));
+      },
+      words() { const s = pair(); if (!s) return; if (!s.r) return DapFx.cue(X, y + 1.05, Z, left(), mine); if (s.tier === 3) { const u = sec() - s.r; DapFx.lines(X, y + 1, Z, u < 1 ? u : 1.5 - u, '#ffffff'); DapFx.flash(u - 1); } },
       leave() { joined = null; Hub.share('dap', null); }
     });
     joined = { m, v }; Hub.share('dap', v); redraw();

@@ -46,7 +46,7 @@ const Arena = window.Arena = (() => {
 
   /* ---------- sound ---------- */
   const Bang = (() => {
-    let ac = null, out, noise; const up = () => { if (!Snd.on) return null; if (!ac) try { ac = new (window.AudioContext || webkitAudioContext)(); out = ac.createDynamicsCompressor(); out.connect(ac.destination); noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } catch { return null; } if (ac.state === 'suspended') ac.resume().catch(() => { }); return ac.state === 'running' ? ac : null; };
+    let ac = null, out, loud, noise; const up = () => { if (!Snd.on) return null; if (!ac) try { ac = new (window.AudioContext || webkitAudioContext)(); out = ac.createDynamicsCompressor(); loud = ac.createGain(); out.connect(loud).connect(ac.destination); noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } catch { return null; } loud.gain.value = Snd.level; if (ac.state === 'suspended') ac.resume().catch(() => { }); return ac.state === 'running' ? ac : null; };
     const puff = (f, len, vol, type = 'lowpass') => { const c = up(); if (!c) return; const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime; s.buffer = noise; b.type = type; b.frequency.setValueAtTime(f * 4, t); b.frequency.exponentialRampToValueAtTime(f * .5, t + len); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len); s.connect(b).connect(g).connect(out); s.start(t, Math.random() * .5, len + .05); };
     const tone = (f, to, len, vol, ty = 'sine') => { const c = up(); if (!c) return; const o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.type = ty; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g).connect(out); o.start(t); o.stop(t + len); };
     return {
@@ -254,9 +254,10 @@ const Arena = window.Arena = (() => {
     P('rbox', 0, 1.36, 0, 1.24, 1, 1.06, '#b89a68'); for (const y of [1, 1.72]) P('box', 0, y, 0, 1.27, .1, 1.09, '#5c4a30'); for (const [r, c, z] of [[.74, '#eef1f0', .535], [.5, '#d83c34', .55], [.24, '#eef1f0', .565]]) P('cyl', 0, 1.36, z, r, .02, r, c, hot ? .8 : .15, Math.PI / 2);
   }
   function person(a, tm) {
-    const down = D && a === D.foe && !hpFoe(), run = Math.min(1, Math.hypot(a.vx || 0, a.vz || 0) / 5), it = a.item || loans[0]; drawChar(a.x, a.y, a.z, a.yaw, a.c, a.h, tm + a.c, { run: a.on ? run : 0, tilt: down ? -1.45 : 0, sad: down, hold: isGun(it.type) ? 2 : 1 }, SC); if (down) return;
-    const s = Math.sin(a.yaw), c = Math.cos(a.yaw), g = isGun(it.type), k = g ? .5 : .5, x = a.x - c * (g ? .22 : .34) + s * .64, z = a.z + s * (g ? .22 : .34) + c * .64, y = a.y + (g ? 1.18 : .95); gunAt(it, T(x, y, z, k, k, k, a.yaw - Math.PI / 2, 0, a.pitch + (g ? 0 : .5)), .06);
-    while (a.sh < (a.want == null ? a.sh0 || 0 : a.want) || a.peer === 'bot' && a.sh > (a.sh0 || 0)) { if (a.peer === 'bot') a.sh0 = (a.sh0 || 0) + 1; else a.sh++; const d = dirOf(a.yaw, a.pitch), o = [a.x, a.y + EYE, a.z]; Bang.shot(it.type, Math.hypot(a.x - me.x, a.z - me.z)); if (g) lines.push({ a: [x + d[0] * .9, y + .15 + d[1] * .9, z + d[2] * .9], b: o.map((v, i) => v + d[i] * wallAt(map(), o, d)), t: 0 }); }
+    const down = D && a === D.foe && !hpFoe(), run = Math.min(1, Math.hypot(a.vx || 0, a.vz || 0) / 5), it = a.item || loans[0], g = isGun(it.type), hand = drawChar(a.x, a.y, a.z, a.yaw, a.c, a.h, tm + a.c, { id: a, run: a.on ? run : 0, tilt: down ? -1.45 : 0, sad: down, hold: g ? 2 : 1, aim: a.pitch }, SC); if (down || !hand) return;
+    /* a gun sits in the hand but points exactly where they aim, so that shots leave from it. A knife turns with the hand */
+    const x = hand[12], y = hand[13], z = hand[14]; g ? heldGun(it.type, it.c1, it.c2, T(x, y, z, 1, 1, 1, a.yaw, -a.pitch), .5, .06) : heldGun(it.type, it.c1, it.c2, hand, .5 / SC, .06);
+    while (a.sh < (a.want == null ? a.sh0 || 0 : a.want) || a.peer === 'bot' && a.sh > (a.sh0 || 0)) { if (a.peer === 'bot') a.sh0 = (a.sh0 || 0) + 1; else a.sh++; const d = dirOf(a.yaw, a.pitch), o = [a.x, a.y + EYE, a.z]; Bang.shot(it.type, Math.hypot(a.x - me.x, a.z - me.z)); if (g) lines.push({ a: [x + d[0], y + .15 + d[1], z + d[2]], b: o.map((v, i) => v + d[i] * wallAt(map(), o, d)), t: 0 }); }
   }
   function inHand(tm) {
     const q = held(), g = GUN[q.type], z = W.zoom, C = view(), run = Math.min(1, Math.hypot(me.vx, me.vz) / 5) * (me.on ? 1 : 0) * (1 - z * .8), bx = Math.sin(tm * 9) * .012 * run, by = Math.abs(Math.cos(tm * 9)) * .014 * run, low = Math.max(W.draw / .3, W.load ? Math.min(1, Math.min(W.load, GUN[W.gun.type].rl - W.load) * 5) : 0), col = COLORS[Me.c][1], near = clamp((1.75 - wallAt(map(), [me.x, me.y + EYE, me.z], dirOf(me.yaw, me.pitch))) / 1.1, 0, 1);
@@ -370,6 +371,7 @@ const Arena = window.Arena = (() => {
 
   /* ---------- coming and going ---------- */
   function open(o = {}) {
+    dispatchEvent(new Event('blur')); /* the hub lets go of its keys */
     if (on) close(); on = true; onLeave = o.onLeave || null; before = { fog: Gfx.cam.fog, range: Gfx.cam.range, sh: Gfx.cam.sh, sky: Gfx.cam.sky }; Gfx.cam.sky = null; code = String(o.code || '').toUpperCase(); D = pair = drill = null; md = 'range'; panel = ''; sig = sent = ''; people.clear(); myPeer = ''; calmDown(); last = performance.now(); readBag(); W.slot = 'gun'; for (const k in stats) stats[k] = 0; hits = []; lines = []; marks = []; note = null; byTouch = touch; Bits.l = []; toRange();
     if (/^[A-Z]{4}$/.test(code) && Lobby) join(code); if (o.mode === 'queue' && code && Lobby) md = 'wait'; else if (o.mode) panel = o.mode === 'range' ? '' : 'duel'; draw(true);
   }
@@ -397,7 +399,7 @@ if (typeof Hub !== 'undefined') {
     still(p) {
       const B = (...a) => p.draw('box', ...a); B(0, 4.5, -4, 42, 9, 36, dark); B(0, 9.1, -4, 43, .5, 37, mid); B(0, .3, -4, 42.6, .6, 36.6, '#1c2126'); for (let i = -5; i <= 5; i++) if (i) B(i * 3.8, 4.6, 14.1, .5, 8, .3, mid);
       B(0, 2.1, 14.15, 6, 4.2, .4, '#14171b'); B(0, 2, 14.4, 5, 4, .1, p.colour, .35); B(0, 2, 14.47, .12, 4, .06, '#14171b'); for (const s of [-1, 1]) B(s * 2.8, 2.2, 14.6, .5, 4.4, .7, p.colour, .5); B(0, 4.5, 14.6, 6.1, .5, .7, p.colour, .5);
-      B(0, .02, 20, 5, .04, 11, '#2a2f36'); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) B(s * 2.4, .05, 16.4 + i * 2.4, .16, .05, 1.4, p.colour, .8);
+      B(0, .03, 20, 5, .04, 11, '#2a2f36'); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) B(s * 2.4, .05, 16.4 + i * 2.4, .16, .05, 1.4, p.colour, .8);
       if (id === 'range') for (const s of [-1, 1]) { for (const [r, c, z] of [[4.6, '#eef1f0', 14.4], [3.1, '#d83c34', 14.5], [1.6, '#eef1f0', 14.6], [.6, '#d83c34', 14.7]]) p.draw('cyl', s * 12, 4.7, z, r, .12, r, c, .3, 0, Math.PI / 2); for (const x of [9, 15]) { p.draw('cyl', s * x, .4, 20, .16, .8, .16, '#6b737d'); p.draw('rbox', s * x, .9, 20, .74, .6, .52, '#a98d5f'); p.draw('rbox', s * x, 1.7, 20, 1.24, 1, 1.06, '#b89a68'); p.draw('cyl', s * x, 1.7, 20.54, .6, .03, .6, '#d83c34', .2, 0, Math.PI / 2); } }
       else for (const s of [-1, 1]) { B(s * 12, 4.7, 14.4, 5.4, 5.4, .3, '#14171b'); B(s * 12, 4.7, 14.6, 4.8, 4.8, .1, s < 0 ? '#4f9ae8' : '#ff8478', .45); p.draw('cyl', s * 12, .5, 20, 3.2, 1, 3.2, '#2a2f36'); p.draw('cyl', s * 12, 1.03, 20, 3.4, .1, 3.4, s < 0 ? '#4f9ae8' : '#ff8478', .5); }
     },

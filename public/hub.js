@@ -103,17 +103,19 @@ const Hub = window.Hub = (() => {
   /* ---------- using things, and taking over ---------- */
   /* m: { id, name, move(me, input, dt), aim(me, view), draw(tm), words(tm), key(code, down), pointer(kind, e), hud(), click(id, button),
      buttons: [{ id, label, key, hold }], pitch: [low, high], bare, hideMe, noExit, leave() }. Everything is optional */
-  function take(m) { if (live.mode) release(); live.mode = m; live.held = {}; live.thing = null; sheet(null); if (who) { who.stop(); who.redraw(); } return m; }
+  function take(m) { if (live.mode) release(); live.mode = m; live.held = {}; live.thing = null; sheet(null); if (who) { if (m.pointer || m.noStick || m.covers) who.me.vx = who.me.vz = 0; who.stop(); who.redraw(); } return m; }
   function release(m) { const o = live.mode; if (!o || m && m !== o) return; live.mode = null; live.held = {}; if (who) who.stop(); if (o.leave) try { o.leave(); } catch (e) { console.error(e); } if (who) who.redraw(); }
   function use() { const t = live.thing; if (t && !live.mode) { try { t.use(t); } catch (e) { console.error(e); } if (who) who.redraw(); } }
   /* a panel over the hub. html: text or a function; buttons in it with data-hub="something" call click(something, button) */
-  function sheet(title, html, click, closed) { const o = live.sheet; live.sheet = title === null ? null : { title, html, click, closed }; if (o && o.closed) o.closed(); if (who) who.redraw(); }
+  function sheet(title, html, click, closed) { const o = live.sheet; if (title !== null && !o && who) who.stop(); live.sheet = title === null ? null : { title, html, click, closed }; if (o && o.closed) o.closed(); if (who) who.redraw(); }
   /* draws something with every person who shares that key: draw(a, value, tm), and pose(a, value) may return { hide, lift, run, air, tilt, roll }. step(a, value, dt) runs every frame, seen or not */
   function wear(key, o) { wears[key] = o; }
   const worn = (a, f) => { const sh = a === who.me ? mine : a.sh; let all; if (!sh) return; for (const k in wears) if (k in sh && wears[k][f] && !(f === 'draw' && a.lod > 1 && k !== 'ride')) try { const r = wears[k][f](a, sh[k], calm.matches ? 1 : performance.now() / 1000); if (f === 'pose' && r) all = { ...r, ...all }; } catch (e) { console.error(e); } return all; };
   /* items that are not guns: draw(item row from SKINS, x, y, z, size, turn, glow) */
   function model(type, f) { models[type] = f; }
   function item(row, x, y, z, s, ry, em) { models[row[0]] ? models[row[0]](row, x, y, z, s, ry, em) : drawGun3D(row[0], row[2], row[3], x, y, z, s, ry, 0, em); }
+  /* the skin a person has in hand, in the hand matrix that drawChar returns with st.hold */
+  function carry(a, H) { const q = a.hd && SKINS[a.hd.s]; if (!q || !H) return; models[q[0]] ? models[q[0]](q, H[12], H[13], H[14], .46, a.ang - Math.PI / 2, .2) : heldGun(q[0], q[2], q[3], H, .5); }
   /* a button beside My skins while walking around, with a key of its own: { id, label, key: 'KeyG', press(), show() (optional) } */
   const buttons = []; function button(o) { buttons.push(o); }
   const action = o => button({ ...o, press: o.use }); /* the same with use() in place of press(), for files written before button */
@@ -161,10 +163,10 @@ const Hub = window.Hub = (() => {
       for (const [w, y, c, e, m] of [[29, .05, '#59636d', 0, '@tile'], [30, .035, '#8b949c', 0, '@tile'], [34.2, .02, '#6c7680', 0, '@tile'], [34.7, 0, '#e8a03a', .9, ''], [ROAD[0] * 2 - 1.6, -.02, '#626c76', 0, '@tile'], [ROAD[0] * 2, -.04, '#9aa2a8', 0, '@tile'], [ROAD[1] * 2, -.06, '#3a3f45', 0, '@tar'], [ROAD[1] * 2 + 3, -.08, '#8f979d', 0, '@tile'], [640, -.13, '#437538', 0, '@grass']]) D('cyl' + m, T(0, y - .25, 0, w, .5, w), c, e);
       for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; D('box@tile', T(Math.sin(a) * 78, -.235, Math.cos(a) * 78, 9, .5, 62, a), '#8d8478'); }
       for (const p of PATHS) { const x = (p.x0 + p.x1) / 2, z = (p.z0 + p.z1) / 2; D('box@tile', T(x, -.325, z, p.w, .5, p.l + 2, p.a), '#a09684'); for (const s of [-1, 1]) D('box', T(x + p.v * s * (p.w / 2 + .1), -.312, z - p.u * s * (p.w / 2 + .1), .22, .5, p.l, p.a), (plots[p.id] || { colour: '#ffcf50' }).colour, .12); }
-      for (const p of Object.values(plots)) if (p.w > 10 && p.id !== 'stage') { p.draw('box', 0, -.23, 0, p.w + 1.4, .5, p.d + 1.4, p.colour, .3); const [m, c] = { casino: ['box', '#6a2a38'], poker: ['box', '#24523e'], lounge: ['box@wood', '#8a6448'], park: ['box@tar', '#5a626a'], play: ['box@wood', '#6a7280'] }[p.id] || ['box@tile', '#5d666f']; p.draw(m, 0, -.21, 0, p.w, .5, p.d, c); }
+      for (const p of Object.values(plots)) if (p.w > 10 && p.id !== 'stage') { /* the top of this floor is at .04: a section that lays its own floor or carpet over it must stay above that, or the two flicker */ p.draw('box', 0, -.23, 0, p.w + 1.4, .5, p.d + 1.4, p.colour, .3); const [m, c] = { casino: ['box', '#471a22'], poker: ['box', '#1b2a26'], lounge: ['box@wood', '#8a6448'], park: ['box@tar', '#5a626a'], play: ['box', '#262c33'] }[p.id] || ['box@tile', '#5d666f']; p.draw(m, 0, -.21, 0, p.w, .5, p.d, c); }
       /* paving rings and spokes, and a crossing where each path meets the road */
       for (let i = 0; i < 24; i++) { const a = (i + .5) / 24 * TAU; D('box', T(Math.sin(a) * 25.7, -.002, Math.cos(a) * 25.7, .12, .01, 16, a), i % 2 ? '#a0a8ae' : '#e8a03a', i % 2 ? 0 : .7); }
-      for (let i = 0; i < 4; i++) for (let k = -4; k <= 4; k++) { const a = i * Math.PI / 2, s = Math.sin(a), c = Math.cos(a); D('box', T(41 * s + k * c, -.04, 41 * c - k * s, .5, .02, 9.5, a), '#e4e7e8', .06); }
+      for (let i = 0; i < 4; i++) for (let k = -4; k <= 4; k++) { const a = i * Math.PI / 2, s = Math.sin(a), c = Math.cos(a); D('box', T(41 * s + k * c, -.032, 41 * c - k * s, .5, .02, 9.5, a), '#e4e7e8', .06); }
       for (let i = 0; i < 48; i++) { const a = i / 48 * TAU, r = (ROAD[0] + ROAD[1]) / 2; D('box', T(Math.sin(a) * r, -.04, Math.cos(a) * r, .22, .02, 2.4, a + Math.PI / 2), '#f0d890', .14); }
       for (const [x, z, u, v] of GATES) { const r = 34, X = u ? u * (INNER - r - 6) : x, Z = v ? v * (INNER - r - 6) : z, L = r * 2 + 14; D('box@tar', T(X, -.3, Z, u ? L : 12, .5, v ? L : 12), '#3a3f45'); for (let k = 50; k < INNER - 2; k += 7) D('box', T(u ? u * k : x, -.045, v ? v * k : z, u ? 2.6 : .2, .02, u ? .2 : 2.6), '#f0d890', .14); for (const s of [-1, 1]) for (const [a, b] of [[49, INNER]]) D('box', T(u ? u * (a + b) / 2 : x + s * 6.15, -.26, v ? v * (a + b) / 2 : z + s * 6.15, u ? b - a : .3, .5, v ? b - a : .3), '#9aa2a8'); }
       for (const [x, z, w, d] of WALLS) { D('box@brick', T(x, 1.5, z, w, 3, d), '#8a5244'); D('box', T(x, 3.08, z, w + .3, .2, d + .3), '#d8cbb4'); D('box', T(x, 3.24, z, w > d ? w : .16, .12, w > d ? .16 : d), '#e8a03a', .9); }
@@ -226,7 +228,7 @@ const Hub = window.Hub = (() => {
   const bind = o => { who = o; }, byes = [], quit = () => { release(); for (const f of byes) try { f(); } catch (e) { console.error(e); } if (live.sheet) sheet(null); for (const s of sections[live.here] || []) if (s.leave) s.leave(s.p); live.here = ''; live.thing = null; for (const k in mine) delete mine[k]; gone.clear(); post.length = 0; who = null; };
   return {
     /* onLeave(f): f runs whenever this player leaves the hub, for whatever reason, so an open bet can be settled */
-    onLeave: f => { byes.push(f); }, SIZE, INNER, GATES, spots, world, TOP, ROAD, LAMPS, TREES, PATHS, lawn, road, paved: live.paved, plots, RIMS, frame, section, things, solids, strips: [], houses: [], indoors: null, unseen, ground, collide, sight, inView, near, say, share, peers, lead, emit, on, take, release, use, sheet, wear, model, item, button, action, go, text,
+    onLeave: f => { byes.push(f); }, SIZE, INNER, GATES, spots, world, TOP, ROAD, LAMPS, TREES, PATHS, lawn, road, paved: live.paved, plots, RIMS, frame, section, things, solids, strips: [], houses: [], indoors: null, unseen, ground, collide, sight, inView, near, say, share, peers, lead, emit, on, take, release, use, sheet, wear, model, item, carry, button, action, go, text,
     get me() { return who && who.me; }, get view() { return who && who.view; }, get input() { return who && who.input(); }, get mode() { return live.mode; }, get here() { return live.here; }, get held() { return live.held; }, get id() { return who ? who.id() : ''; }, get people() { return who ? [...who.people.values(), who.me] : []; }, get online() { return !!who && who.online(); },
     _: { live, buttons, press, draw, words, step, bind, quit, pack, unpack, worn, sent: () => gone.clear() }
   };

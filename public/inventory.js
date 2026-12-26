@@ -1,4 +1,5 @@
 /* Crate Clash inventory: every skin you win is kept in this browser (localStorage.ccInv), across matches.
+   For someone who is logged in, account-store.js copies it to their account.
    It is a collection only: nothing here feeds into the money of a match.
    A skin is saved as "type/Name", never by its index, so adding or reordering SKINS keeps old wins valid.
    Load after main.js. */
@@ -60,7 +61,7 @@ const Inventory = (() => {
     dlg.innerHTML = `<header><div><h2 id="invh">Inventory</h2><p>${l.length ? `${many(l.length, l)} worth <b>${usd(sum(l))}</b>` : now ? 'Nothing won this match yet' : 'No skins yet'}</p></div><button data-inv="close" autofocus>Close</button></header>
     <div class="invf">${match ? `<div class="seg" role="group" aria-label="Show">${[['match', 'This match'], ['all', 'All']].map(([v, t]) => `<button data-inv="view" data-v="${v}" aria-pressed="${v === view}">${t}</button>`).join('')}</div>` : ''}${gs.length ? `<div class="seg" role="group" aria-label="Kind">${[['', 'All'], ['skin', 'Weapon skins'], ...gs.map(g => [g.id, g.name])].map(([v, t]) => `<button data-inv="group" data-v="${v}" aria-pressed="${v === pick}">${t}</button>`).join('')}</div>` : ''}${l.length > 1 ? `<div class="seg" role="group" aria-label="Sort">${[['new', 'Newest'], ['val', 'Top value']].map(([v, t]) => `<button data-inv="sort" data-v="${v}" aria-pressed="${v === sort}">${t}</button>`).join('')}</div>` : ''}</div>
     <div id="invl" tabindex="-1">${l.length ? `<ul>${l.slice(0, shown).map(cardHTML).join('')}</ul>${l.length > shown ? `<button data-inv="more">Show ${Math.min(STEP, l.length - shown)} more</button>` : ''}` : `<p class="none">Win a minigame and every skin in the pot lands here.</p>`}</div>
-    ${read().h.length ? `<p class="fine held">${many(read().h.reduce((n, h) => n + h.out.length, 0))} set aside for a trade or wager that is still open.</p>` : ''}<p class="fine">${works ? 'Saved in this browser on this device.' : 'This browser is not letting the game save, so these will be gone when you close the page.'} Past wins do not add to your money in a match.</p>`;
+    ${read().h.length ? `<p class="fine held">${many(read().h.reduce((n, h) => n + h.out.length, 0))} set aside for a trade or wager that is still open.</p>` : ''}<p class="fine">${works ? window.Account ? esc(Account.place) : 'Saved in this browser on this device.' : 'This browser is not letting the game save, so these will be gone when you close the page.'} Past wins do not add to your money in a match.</p>`;
     $('invl').scrollTop = top; if (f && f.inv) { const e = dlg.querySelector(`[data-inv="${f.inv}"]${f.v ? `[data-v="${f.v}"]` : ''}`); if (e) e.focus(); }
   }
   /* against bots the match waits while the inventory is open. Online it cannot, so it opens only when you have nothing to play */
@@ -90,6 +91,8 @@ const Inventory = (() => {
   const all = () => fresh().l.map(i => ({ ...i, s: find(i.key) })).sort((a, b) => b.v - a.v);
   /* saves one skin { key, k, w, v } and returns it with its id, or null if it could not be saved */
   function add(q, src = 'shop') { const o = fresh(), i = { id: uid(), key: q.key, k: q.k, w: q.w, v: q.v, t: Date.now(), src }; if (!fine(i)) return null; if (write({ l: trim([...o.l, i]), d: o.d })) return { ...i }; write(o); return null; }
+  /* several at once in one write, so that either all of them are saved or none. Returns them with their ids, or null */
+  function addAll(l, src = 'shop') { const o = fresh(), t = Date.now(), add = l.map(q => ({ id: uid(), key: q.key, k: q.k, w: q.w, v: q.v, t, src })); if (!add.every(fine)) return null; if (write({ l: trim([...o.l, ...add]), d: o.d })) return add.map(i => ({ ...i })); write(o); return null; }
   /* returns the removed skin, or null if it is already gone */
   function remove(id) { const o = fresh(), i = o.l.find(q => q.id === id); if (!i) return null; if (write({ l: o.l.filter(q => q !== i), d: o.d })) return { ...i }; write(o); return null; }
   /* ---------- for swap.js: skins put aside for a trade or a wager. Each step is one save, so a page closed halfway leaves either all of it or none ---------- */
@@ -106,6 +109,6 @@ const Inventory = (() => {
   const holds = () => fresh().h, closed = () => fresh().x.filter(x => Date.now() - x.t < 4 * 864e5);
   /* puts back a skin that remove() returned, with the same id and in its old place, so it stays on its owner's stand. Null if it could not be saved */
   function restore(q) { const { s, ...i } = q, o = fresh(); if (!fine(i)) return null; if (o.l.some(x => x.id === i.id)) return { ...i }; const n = o.l.findIndex(x => x.t > i.t), l = [...o.l]; l.splice(n < 0 ? l.length : n, 0, i); if (write({ l: trim(l), d: o.d })) return { ...i }; write(o); return null; }
-  return { home, open, all, add, remove, restore, hold: setAside, settle, holds, closed, face: faceHTML, count: () => fresh().l.length, CAP };
+  return { home, open, all, add, addAll, remove, restore, hold: setAside, settle, holds, closed, face: faceHTML, count: () => fresh().l.length, CAP };
 })();
 ui(true); /* the home screen was first drawn before this file loaded */

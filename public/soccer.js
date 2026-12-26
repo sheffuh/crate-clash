@@ -119,7 +119,7 @@ const Soccer = window.Soccer = (() => {
   function crowd(tm) { const up = clock - cheerT < 2; for (let i = 0; i < 8; i++) drawChar(O[0] - 8.6 + i * 2.45, .6 + i % 2 * .22, O[1] - 8.6 - i % 2 * 1.1, 0, (i * 7 + 4) % COLORS.length, (i + 3) % 7, tm + i * 1.7, { cheer: up && i % 3 ? 1 : 0 }, .85); }
   function player(a, tm) {
     const p = S.R[a.i], t = TEAM[a.team], has = S.b.st === H.HELD && S.b.h === a.i, sp = Math.hypot(a.vx, a.vz), slide = a.sl > 0, down = a.stun > .3 && !slide, win = S.ph === 'end' && (S.sc[0] > S.sc[1] ? 0 : 1) === a.team, x = a.x + O[0], z = a.z + O[1], k = a.bk ? clock - a.bk[0] : 9, air = k < .5, up = air ? Math.sin(k / .5 * Math.PI) : 0, me = a.i === seat && on;
-    drawChar(x, (down || slide ? .28 : 0) + up * .9, z, a.ang + (a.spin > 0 ? tm * 14 : 0) + (air && a.bk[1] ? Math.PI : 0), p.c, p.h, tm + a.i, { run: !down && !slide && !air ? Math.min(1, sp / 5) : 0, air, sad: down, tilt: down || slide ? -1.1 : air ? -up * (a.bk[1] ? 1.7 : .5) : 0, cheer: win ? 1 : 0, bib: down || win ? 0 : t[1] }, .92);
+    drawChar(x, (down || slide ? .28 : 0) + up * .9, z, a.ang + (a.spin > 0 ? tm * 14 : 0) + (air && a.bk[1] ? Math.PI : 0), p.c, p.h, tm + a.i, { id: a, run: !down && !slide && !air ? Math.min(1, sp / 5) : 0, air, sad: down, tilt: down || slide ? -1.1 : air ? -up * (a.bk[1] ? 1.7 : .5) : 0, cheer: win ? 1 : 0, bib: down || win ? 0 : t[1] }, .92);
     D('ring', a.x, .13, a.z, me ? 1.5 : 1.15, .25, me ? 1.5 : 1.15, t[1], me ? .9 : .35); if (has && S.heat[a.team] >= 1) Gfx.glow('ball', T(x, .5, z, 1.9), SUN, .3);
     if (has) { const s = Math.sin(a.ang), c = Math.cos(a.ang), q = 1 - a.fl / .55, over = a.fl > 0 && a.fk === 1, d = over ? -.35 + 1.7 * q : a.fl > 0 ? .5 + Math.sin(q * Math.PI) * 1.4 : a.spin > 0 ? .4 : .52 + (sp > 1 ? Math.abs(Math.sin(tm * 9)) * .22 : 0); orb(a.x + s * d, over ? H.BALL + Math.sin(q * Math.PI) * 2.5 : H.BALL, a.z + c * d, sp > .5 ? tm * 9 : 0, a.ang); }
   }
@@ -129,7 +129,7 @@ const Soccer = window.Soccer = (() => {
     const x = H.keeperX(t), z = S.kz[t], g = -H.side(t), b = S.b, got = b.st === H.DEAD && !b.net && !!b.to === !!t, k = clock - dive[t], fly = k < .55, up = fly ? Math.sin(k / .55 * Math.PI) : 0, w = b.z >= z ? 1 : -1; drawChar(x + O[0], up * .5, z + O[1] + (fly ? w * up * .5 : 0), -g * Math.PI / 2, t ? 7 : 4, 0, tm + t * 3, { run: 0, air: fly, roll: fly ? w * g * up * 1.1 : 0, punch: got ? 1 : 0, both: 1, bib: shade(TEAM[t][1], -.35) }, .98); if (got) orb(x - g * .55, 1.05, z, 0);
   }
   function scene(tm) {
-    if (!hung && window.Decor) { hung = true; for (let i = 0; i < 6; i++) Decor.pic('mural' + (i * 3 + 1) % 8, O[0] - 10.8 + i * 4.32, .56, O[1] - H.WIDE - .03, 0, 2.7, .98, .15); }
+    if (!hung && window.Decor) { hung = true; for (let i = 0; i < 6; i++) Decor.pic('wide', O[0] - 10.8 + i * 4.32, .56, O[1] - H.WIDE - .03, 0, 2.7, .98, .15); }
     if (Hub.near(O[0], O[1], 48)) crowd(tm); if (!S || !S.A.length) return orb(0, H.BALL, 0, .4); keeper(0, tm); keeper(1, tm); if (S.ph === 'set') { S.A.forEach(a => player(Object.assign(a, { stun: 0 }), tm)); orb(0, H.BALL, 0, .4); return; } S.A.forEach(a => player(a, tm)); const b = S.b;
     if (b.st === H.FREE || b.st === H.WAIT || b.net) { orb(b.x, b.y, b.z, Math.hypot(b.vx, b.vz) > .4 ? clock * 14 : 0, Math.atan2(b.vx, b.vz)); if (b.st === H.FREE && b.kind) for (let i = 0; i < 4; i++) Gfx.glow('ball', T(b.x + O[0] - b.vx * i * .02, b.y + .1 - b.vy * i * .02, b.z + O[1] - b.vz * i * .02, (b.kind === 2 ? 1.5 : .7) - i * .12), b.kind === 2 ? i ? '#ff7a30' : SUN : '#ffffff', b.kind === 2 ? .4 : .14); }
   }
@@ -212,5 +212,7 @@ const Soccer = window.Soccer = (() => {
   });
   /* a player on the pitch is drawn by the game */
   Hub.wear('fb', { pose: a => { const id = a === Hub.me ? Hub.id : a.id; return S && S.A.length && S.R.some(q => q.id === id) ? { hide: true } : null; } });
-  return { enter, get on() { return on; }, get state() { return { S, chief, seat, wish, id: myId() }; } };
+  /* for the street soccer minigame (games4.js): the same pitch and ball at the middle of the world */
+  const away = f => { const o = O; O = [0, 0]; try { f(); } finally { O = o; } };
+  return { stage: () => away(pitch), orb: (...a) => away(() => orb(...a)), enter, get on() { return on; }, get state() { return { S, chief, seat, wish, id: myId() }; } };
 })();

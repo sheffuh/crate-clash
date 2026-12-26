@@ -1,10 +1,11 @@
 /* Crate Clash server: hands out the game's files and runs its rooms. In a room, every player's state is passed on to
-   the others. Nothing is stored, so a restart only means that everyone's page connects again by itself. */
+   the others. Nothing about a room is stored, so a restart only means that everyone's page connects again by itself. */
 'use strict';
-const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto'), { WebSocketServer } = require('ws'), swap = require('./swap.js'), poker = require('./poker.js');
+const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto'), { WebSocketServer } = require('ws'), swap = require('./swap.js'), poker = require('./poker.js'), accounts = require('./accounts-server.js');
 
 const PORT = process.env.PORT || 3000, MAX_PEOPLE = 14, MAX_WATCH = 8, SLOW = 200, MAX_ROOMS = 200, MAX_BYTES = 8192, TICK = 50, QUIET = 25000;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+const casino = require('./casino.js'); process.on('SIGTERM', casino.close); /* the shared casino tables */
 
 /* ---------- files: read once, sent compressed ---------- */
 const files = new Map(), dir = path.join(__dirname, 'public');
@@ -13,6 +14,7 @@ files.set('/', files.get('/index.html'));
 
 const server = http.createServer((q, s) => {
   const url = q.url.split('?')[0]; if (url === '/healthz') { s.writeHead(200, { 'content-type': 'text/plain' }); return s.end('ok'); }
+  if (url.startsWith('/account/')) return accounts.handle(q, s); /* logging in and saves, see accounts-server.js */
   const f = files.get(url); if (!f || !['GET', 'HEAD'].includes(q.method)) { s.writeHead(f ? 405 : 404, { 'content-type': 'text/plain' }); return s.end('Not found'); }
   const h = { 'content-type': f.type, etag: f.tag, 'cache-control': 'no-cache', vary: 'accept-encoding', 'x-content-type-options': 'nosniff' };
   if (q.headers['if-none-match'] === f.tag) { s.writeHead(304, h); return s.end(); }
@@ -31,10 +33,12 @@ const adminServer = require('./admin-server.js'), admin = adminServer(rooms, cod
 /* people who only watch a match say so in the address they connect to, and with `v` in their state until they take a seat (`j`).
    They have places of their own, so they never keep a player out, and get their updates less often to save traffic */
 function watches(p) { return p.state ? !!p.state.v && !p.state.j : p.watch; }
+/* how someone looks: a number, or two of them as text. See public/body.js */
+const look = v => Number.isInteger(v) && v >= 0 && v < 2 ** 45 || typeof v === 'string' && /^\d{1,14}\.\d{1,8}$/.test(v) ? v : 0;
 /* what the hub shows about a match: whether it is running, the round, the minigame, and who plays */
 function live(r) {
   if (!r || r.open) return 0; const people = [...r.people.values()], h = people.find(p => p.state && obj(p.state.g)); if (!h) return 0; const g = h.state.g, int = (v, b) => Number.isInteger(v) && v >= 0 && v <= b ? v : 0;
-  return { ph: String(g.ph).slice(0, 6), rd: int(g.rd, 20), R: int(obj(g.cf) && g.cf.R, 20), mi: int(g.mi, 200), w: people.filter(watches).length, max: MAX_WATCH, P: (Array.isArray(g.P) ? g.P : []).slice(0, 10).filter(obj).map(p => [String(p.n).slice(0, 14), int(p.c, 30), int(p.h, 2 ** 45 - 1), String(p.id).startsWith('bot:') ? 1 : 0]) };
+  return { ph: String(g.ph).slice(0, 6), rd: int(g.rd, 25), R: int(obj(g.cf) && g.cf.R, 25), mi: int(g.mi, 200), w: people.filter(watches).length, max: MAX_WATCH, P: (Array.isArray(g.P) ? g.P : []).slice(0, 10).filter(obj).map(p => [String(p.n).slice(0, 14), int(p.c, 30), look(p.h), String(p.id).startsWith('bot:') ? 1 : 0]) };
 }
 
 server.on('upgrade', (q, sock, head) => {
@@ -42,7 +46,9 @@ server.on('upgrade', (q, sock, head) => {
   let u, from = ''; try { u = new URL(q.url, 'http://x'); from = new URL(q.headers.origin).host; } catch { return no(400, 'Bad Request'); }
   if (u.pathname === '/swap') return from === q.headers.host ? swap.upgrade(q, sock, head) : no(403, 'Forbidden'); /* trades and wagers, see swap.js */
   if (u.pathname === '/poker') return from === q.headers.host ? poker.upgrade(q, sock, head) : no(403, 'Forbidden'); /* the poker tables, see poker.js */
+  if (u.pathname === '/account/live') return from === q.headers.host ? sockets.handleUpgrade(q, sock, head, ws => accounts.live(ws, q)) : no(403, 'Forbidden');
   if (u.pathname === '/friends') return from === q.headers.host ? sockets.handleUpgrade(q, sock, head, friends.enter) : no(403, 'Forbidden');
+  if (u.pathname === '/casino') return from === q.headers.host ? casino.upgrade(q, sock, head) : no(403, 'Forbidden'); /* the shared casino tables, see casino.js */
   const name = (/^\/room\/([a-z0-9][a-z0-9_.-]{0,47})$/.exec(u.pathname) || [])[1], id = u.searchParams.get('id') || '', key = u.searchParams.get('key') || '';
   if (!name || !/^[a-z0-9]{16}$/.test(id) || !/^[a-z0-9]{16}$/.test(key)) return no(400, 'Bad Request');
   if (from !== q.headers.host) return no(403, 'Forbidden'); /* only this site's own page may use the rooms */
@@ -88,4 +94,4 @@ function pass(r, out, watching) {
 setInterval(() => { const t = Date.now(); for (const r of [...rooms.values()]) for (const [id, p] of [...r.people]) { p.n = 0; if (t - p.heard > QUIET) { p.ws.terminate(); if (r.people.get(id) === p) r.open ? r.leave(id) : leave(r, id); } } }, 5000).unref();
 
 server.listen(PORT, '0.0.0.0', () => console.log('Crate Clash is running on port ' + PORT));
-process.on('SIGTERM', () => { swap.close(); poker.close(); for (const ws of sockets.clients) ws.close(1012, 'restarting'); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref(); });
+process.on('SIGTERM', () => { swap.close(); poker.close(); accounts.close(); for (const ws of sockets.clients) ws.close(1012, 'restarting'); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref(); });

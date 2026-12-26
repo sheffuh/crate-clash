@@ -165,6 +165,6 @@ const SoccerSim = (() => {
     }
     const o = S.A[(1 - a.team) * S.n + a.i - a.team * S.n], ex = -gx - o.x, el = Math.hypot(ex, o.z) || 1, g = Math.min(2.4, el * .35); go(mix(o.x + ex / el * g, b.x, .15), mix(o.z - o.z / el * g, b.z, .15), .3); inp.t = a.tb > .4 && gap(a, o) > 4; return inp;
   }
-  return { HALF, WIDE, GOAL, HIGH, BALL, METER, RED, CREASE, HELD, FREE, DEAD, WAIT, LEVELS, game, line, start, drive, flight, keepers, keeperX, host, think, deed, kicked, set, take, holder, owner, side, teamOf, num, turn, gap };
+  return { strike, HALF, WIDE, GOAL, HIGH, BALL, METER, RED, CREASE, HELD, FREE, DEAD, WAIT, LEVELS, game, line, start, drive, flight, keepers, keeperX, host, think, deed, kicked, set, take, holder, owner, side, teamOf, num, turn, gap };
 })();
 if (typeof module !== 'undefined') module.exports = SoccerSim;
