@@ -111,6 +111,8 @@ Everyone plays as a crate-headed character with a body, arms and legs. **Customi
 - **Hat**
 - **Player colour:** used for your name, stand, plain clothes and marks in minigames, so people can tell you apart. If two players in a match have the same one, the second gets the next free colour. In 3D minigames, a ring in this colour lies under everyone who picked their own skin colour
 
+Bodies are smooth, with real hands and feet. The hands have fingers that close round whatever you hold: knives by the handle, guns by the grip with a finger on the trigger, and in the 1v1 arena the other hand supports the barrel or the pistol.
+
 Hair, clothes, accessories, glasses, capes, sneakers and backpacks come from cases. Capes, and suits that have one, move like cloth when you run, turn, jump or ride. You can wear one of each at the same time, and other players see all of it in the lobby, matches, the hub and the 1v1 arena. The gun or knife you carry sits in your right hand and moves with it when you run, jump, sit or dance. Movement blends from one pose to the next: steps follow your speed, turns lean, landings bend the knees, and other players glide between network messages. If your device asks for reduced motion, poses change without blending.
 
 ## The hub
@@ -299,6 +301,7 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `public/account-store.js`, `public/account.js` | The browser's side of accounts: keeping the save the same, and the screens. A new `localStorage` name that belongs to a player has to be added to `KEYS` in the first and to `SAVES` in `accounts-server.js` |
 | `public/main.js` | Matches, rooms, lobby and results |
 | `public/gfx.js`, `public/armory.js` | The renderer (light, sky, shadows, lamps, wind and the quality levels), and the gun and crate models |
+| `public/hands.js` | The hands, their grips, and the smooth shapes of hands and feet |
 | `public/body.js` | The characters: body, poses and everything they wear |
 | `public/wardrobe.js` | The twelve cases of things to wear, and the menu's Character tab |
 | `public/skins.js` | Skins, crates, prices and odds |
