@@ -267,7 +267,8 @@ const Arena = window.Arena = (() => {
     const q = held(), g = GUN[q.type], z = W.zoom, C = view(), run = Math.min(1, Math.hypot(me.vx, me.vz) / 5) * (me.on ? 1 : 0) * (1 - z * .8), bx = Math.sin(tm * 9) * .012 * run, by = Math.abs(Math.cos(tm * 9)) * .014 * run, low = Math.max(W.draw / .3, W.load ? Math.min(1, Math.min(W.load, GUN[W.gun.type].rl - W.load) * 5) : 0), near = clamp((1.75 - wallAt(map(), [me.x, me.y + EYE, me.z], dirOf(me.yaw, me.pitch))) / 1.1, 0, 1);
     if (fell() || g && g.scope && z > .75) return; let M;
     if (g) M = Mat.mul(C, T(lerp(g.x, 0, z) + bx, lerp(g.y, g.y * .72, z) + by - low * .2 - near * .1, g.z - W.kick * 1.2 - near * .1, g.s, g.s, g.s, -Math.PI / 2, 0, W.kick * 1.6 - low * .7 + near * .9));
-    else { const u = clamp(W.swing / .3, 0, 1), k = u < 1 ? Math.sin(u * Math.PI) : 0; M = W.heavy ? Mat.mul(C, T(-.24 + k * .14 + bx, -.24 + by - low * .3, .72 + k * .4, .36, .36, .36, -Math.PI / 2 - k * .1, 0, .75 - k * .75)) : Mat.mul(C, T(-.27 + k * .42 + bx, -.24 + by + k * .1 - low * .3, .74 + k * .16, .36, .36, .36, -Math.PI / 2 + .25 + k * 1.1, k * .6, .75 - k * .5)); }
+    /* a slash comes across from the right, a heavy one down from above */
+    else { const u = clamp(W.swing / .3, 0, 1), k = u < 1 ? Math.sin(u * Math.PI) : 0; M = Mat.mul(C, W.heavy ? Inspect.blade(q.type, k * .14 + bx, by + k * .1 - low * .3, k * .22, { pitch: .5 + Math.sin(u * Math.PI * 2) * .55 * +(u < 1), roll: -.45 + k * .35 }) : Inspect.blade(q.type, k * .32 + bx, by + k * .1 - low * .3, k * .12, { yaw: .3 + k * .75, roll: -.45 - k * .8 })); }
     Inspect.view({ C, M, type: q.type, c1: q.c1, c2: q.c2, q: Inspect.at(q.type, W.look), look: Me.h, c: Me.c, tm, em: .05 });
   }
   const at2 = (s, x, y, z, size, col) => { const p = Gfx.project(x, y, z); if (p[2] > .5) txt(cx, s, p[0], p[1], size, col, 1); };
@@ -336,8 +337,8 @@ const Arena = window.Arena = (() => {
   /* first in line, so that the hub under the arena does not also act on these keys */
   addEventListener('keydown', e => {
     if (!on || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return; e.stopImmediatePropagation(); if (e.code === 'Escape') { if (panel) { panel = ''; draw(true); } return; } if (/BUTTON/.test(e.target.tagName) && /Space|Enter/.test(e.code) || e.code === 'Tab') return;
-    if (!closed()) { if (e.code === 'KeyB' && panel === 'bag') { panel = ''; draw(true); } return; } if (WASD[e.code] || /^(Arrow|Space|Key[BRQFI]$|Digit[123])/.test(e.code)) e.preventDefault(); if (e.repeat) return; byTouch = false; keysDown[e.code] = 1;
-    if (e.code === 'Space') inp.jump = 1; else if (e.code === 'KeyR') reload(); else if (e.code === 'KeyF' || e.code === 'KeyI') inspect(); else if (e.code === 'Digit1') swap('gun'); else if (e.code === 'Digit2' || e.code === 'Digit3') swap('blade'); else if (e.code === 'KeyQ') swap(W.slot === 'gun' ? 'blade' : 'gun'); else if (e.code === 'KeyB') show('bag'); else if (e.code === 'Enter' && !D) show('duel');
+    if (!closed()) { if (e.code === 'KeyB' && panel === 'bag') { panel = ''; draw(true); } return; } if (WASD[e.code] || /^(Arrow|Space|Key[BRQF]$|Digit[123])/.test(e.code)) e.preventDefault(); if (e.repeat) return; byTouch = false; keysDown[e.code] = 1;
+    if (e.code === 'Space') inp.jump = 1; else if (e.code === 'KeyR') reload(); else if (e.code === 'KeyF') inspect(); else if (e.code === 'Digit1') swap('gun'); else if (e.code === 'Digit2' || e.code === 'Digit3') swap('blade'); else if (e.code === 'KeyQ') swap(W.slot === 'gun' ? 'blade' : 'gun'); else if (e.code === 'KeyB') show('bag'); else if (e.code === 'Enter' && !D) show('duel');
   }, true);
   addEventListener('keyup', e => { keysDown[e.code] = 0; }); addEventListener('blur', () => { if (on) calmDown(); });
 

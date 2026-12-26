@@ -106,11 +106,12 @@ const Shoot = window.Shoot = (() => {
     const me = a === Hub.me, r = me ? { out: W.out, up: aimUp + W.kick, swing: W.swing, heavy: W.heavy } : recs.get(a), t = typeOf(a); if (!r || !armed(t) || a.fx || sec() - r.out > (isGun(t) ? CALM : SWING)) return null;
     if (isGun(t)) return { hold: 2, aim: r.up, point: [a.ang, -r.up] }; return { strike: path(r.heavy ? STABS : CUTS, r.swing / SWING) };
   } });
-  /* first person: M is where the weapon rests in view, in the space C of the camera. Returns where it is now */
-  function held(type, C, M) {
-    const g = Inspect.SITS[type]; if (g) { const z = W.zoom, n = guns()[type], low = W.load ? min(1, min(W.load, n.rl - W.load) * 5) : 0; return W.kick < .001 && z < .001 && !low ? Mat.mul(C, M) : Mat.mul(Mat.mul(Mat.mul(C, T(-g[1] * z, -g[2] * .28 * z - low * .2, -W.kick * 1.2)), M), T(0, 0, 0, 1, 1, 1, 0, 0, W.kick * 1.6 - low * .7)); }
-    const u = clamp(W.swing / .3, 0, 1), k = u < 1 ? sin(u * PI) : 0; if (!k) return Mat.mul(C, M); const [x, y, z] = [M[12], M[13], M[14]];
-    return Mat.mul(C, W.heavy ? T(x + k * .17, y, z + k * .38, .36, .36, .36, -PI / 2 + .25 * (1 - k) - k * .1, 0, .75 - k * .75) : T(x + k * .42, y + k * .1, z + k * .16, .36, .36, .36, -PI / 2 + .25 + k * 1.1, k * .6, .75 - k * .5));
+  /* first person: where the weapon is in view, in the space C of the camera. x, y: sway, wall: 0..1 when something is right in front.
+     A knife is moved by the arm (Inspect.blade), so that the wrist never bends further than a real one */
+  function held(type, C, x, y, wall) {
+    const g = Inspect.SITS[type], u = clamp(W.swing / .3, 0, 1), k = u < 1 ? sin(u * PI) : 0;
+    if (!g) return Mat.mul(C, !k ? Inspect.rest(type, x, y, wall) : W.heavy ? Inspect.blade(type, k * .14 + x, y + k * .1, k * .22, { pitch: .5 + sin(u * TAU) * .55, roll: -.45 + k * .35 }) : Inspect.blade(type, k * .32 + x, y + k * .1, k * .12, { yaw: .3 + k * .75, roll: -.45 - k * .8 }));
+    const z = W.zoom, n = guns()[type], low = W.load ? min(1, min(W.load, n.rl - W.load) * 5) : 0; return Mat.mul(Mat.mul(Mat.mul(C, T(-g[1] * z, -g[2] * .28 * z - low * .2, -W.kick * 1.2)), Inspect.rest(type, x, y, wall)), T(0, 0, 0, 1, 1, 1, 0, 0, W.kick * 1.6 - low * .7));
   }
   function draw() {
     for (const m of marks) if (Hub.near(...[m.e[0], m.e[2]], 30)) Gfx.draw('box', T(...m.e, .06, .06, .06, m.t), '#0d0f11');
