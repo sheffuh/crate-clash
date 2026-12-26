@@ -249,7 +249,7 @@ void main(){ A=qa.rgb; B=qb.rgb; C=qc.rgb; glowc=qg.rgb; pat=int(qa.w+.5); wear=
   float w=ed*(g+.12)+smoothstep(.6,.72,fb(q*6.+71.))*.35+smoothstep(.6,.7,ns(mat2(.8,.6,-.6,.8)*q*vec2(4.,120.))*ns(q*3.+2.))*.5; float b=smoothstep(.56,.66,w); c=mix(c,vec3(.3,.29,.28),b); me=mix(me,.9,b); c*=1.-.45*smoothstep(.3,-.02,op.y+(g-.5)*.2)*(1.-crateLid); }
  else if(mt==10){ c=vec3(.03)*(.7+.6*g2); ro=.95; add=glowc*.35*(1.-crateLid*.5); }
  else if(mt==12||mt==14){ /* gloves: the finish as dyed cloth or leather, with dark leather on the palm */ vec2 u=op.xy+op.z*vec2(.7,.35); paint(u*1.35,c,me,ro); c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.92)*.92; float wv=sin(u.x*230.)*sin(u.y*230.); c*=.9+.1*wv+.18*(g-.5); c=mix(c,vec3(dot(c,vec3(.33)))*.8,wear*smoothstep(.45,.75,fb(u*6.+51.))); me*=.18; ro=.5+.18*g;
-  if(mt==14){ float t=op.y*8.5+op.x*2.4+op.z*1.5+.35*sin(op.y*7.), f=fract(t); c*=mix(.38,1.,smoothstep(.0,.16,f))*(.94+.12*h1(vec2(floor(t),3.))); n=normalize(n+vec3(0.,(f-.55)*.55,0.)); }
+  if(mt==14){ float t=op.y*8.5+op.x*2.4+op.z*1.5+.35*sin(op.y*7.), f=fract(t); c*=mix(.38,1.,smoothstep(.0,.16,f))*(.94+.12*h1(vec2(floor(t),3.))); n=normalize(n+vec3(0.,(f-.55)*.55,0.)); c=mix(c,vec3(.022),smoothstep(.47,.53,ed)); }
   else { float k=smoothstep(.47,.53,ed), sm=abs(ed-.5); c*=1.-.55*smoothstep(.1,.02,sm); c=mix(c,(vec3(.016)+C*.028)*(.7+.6*fb(u*14.)),k); me*=1.-k; ro=mix(ro,.62,k); } }
  else if(mt==13){ c=mix(B,A,.12)*(.86+.2*g); ro=.42+.12*g; me=.12; }
  else { c=vec3(.03); add=glowc*2.2; }
