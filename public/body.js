@@ -708,7 +708,7 @@ const Motion = (() => {
    st: run 0..1, air, sad, cheer, show (arms up, feet on the ground), hand 0..1 (the arm on +x up to the mouth), grab: that hand is round something, hold (something in the
    hand on -x; 2 aims it with both, also in the air), item: which kind of weapon that is, so the hands fit it, point: [turn, tilt] it points exactly, put: H => the matrix it is drawn with when that
    isn't the usual heldAt(item, H, .5), for moves in the hand, aim: how far up they point it, punch 1 the arm on +x, -1 the other (both: both arms), tilt, roll,
-   inspect: 0..1, the hand on -x held up in front of the chest to look at what is in it (see inspect.js), id: any object that stays with the person, for moving fluidly (see Motion). cloth: the same, only for a cape that moves (see flow),
+   strike: [x, y, z], where the hand on -x is during a swing, from the hips, inspect: 0..1, the hand on -x held up in front of the chest to look at what is in it (see inspect.js), id: any object that stays with the person, for moving fluidly (see Motion). cloth: the same, only for a cape that moves (see flow),
    far: drawn as six boxes, for people too far away to see more. sit: y is the seat, 1 on a chair, 2 astride a mount or a bike, 3 at the wheel; board: sideways on a skateboard */
 function drawChar(x, y, z, ang, ci, look, tm, st = {}, sc = 1) {
   if (st.far) { Body.far(x, y, z, ang, ci, look, tm, st, sc); return null; }
@@ -733,6 +733,7 @@ function drawChar(x, y, z, ang, ci, look, tm, st = {}, sc = 1) {
   }
   if (st.inspect && !sit && !up) { if (aims) a = mix(a, [.32, .02, .2], st.inspect); }
   if (st.hand) a = mix(a, [.13, .6, .5], st.hand);
+  if (st.strike && !sit) b = st.strike; /* a knife swing, see shoot.js */
   /* the whole pose in numbers: place, angle, tilt, roll, head up and down, hips, lean, twist, roll of the hips, head turned, feet, hands */
   const head0 = (st.sad ? .3 : -.04) - lean0 * .8 + (st.inspect || 0) * .16, twist = st.punch && !st.both ? -.35 * st.punch : -sw * .15 * cz; if (q) q.sat = sit;
   const P = Motion.blend(q, [sit, air ? 1 : 0, st.board ? 1 : 0, up ? 1 : 0, st.hold || 0, st.sad ? 1 : 0, st.cheer ? 1 : 0, Math.sign(jab), (st.tilt || 0) < -1 ? 1 : 0].join(), [x, y, z, ang, st.tilt || 0, (st.roll || 0) - bank, head0, hip0, lean0, twist, cos(ph) * run * .035, sw * .12 + (q ? clamp(q.w * .05, -.35, .35) : 0), ...foot(1), ...foot(-1), ...a, ...b, hop]);

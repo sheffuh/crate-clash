@@ -1,7 +1,7 @@
 /* Crate Clash mouse look: in the hub the mouse is locked to the game, so moving it turns the camera without holding a button.
    Load after showroom.js and menu.js. The checkbox for it is in the Settings tab (Settings.get('lock')). Phones are not affected.
      Q or Esc frees the mouse. Q, a click on the world, or closing a panel locks it again.
-     While it is locked, a click uses what is in front of the player, like E.
+     While it is locked, a click uses what is in front of the player, like E, or else fires what they hold (shoot.js).
    The mouse is let go by itself whenever there is something to click: a panel, a dialog, a full screen game, or a Hub.take mode
    with its own pointer(), covers, noStick, or buttons in its hud. A mode can decide for itself with look: true or look: false.
      Look.locked   the mouse turns the camera now      Look.hint()   the line of help for the bottom of the hub */
@@ -30,7 +30,7 @@ const Look = (() => {
     if (e.code !== 'KeyQ' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !wanted()) return; e.preventDefault(); e.stopImmediatePropagation(); if (locked()) { freed = true; free(); } else { freed = false; lock(); } redraw();
   }, true);
   pad.addEventListener('pointerdown', e => {
-    if (e.pointerType !== 'mouse' || e.button === 2 || !wanted()) return; if (!locked()) { freed = false; lock(); } else if (e.button === 0 && !Hub.mode) Hub.use();
+    if (e.pointerType !== 'mouse' || e.button === 2 || !wanted()) return; if (!locked()) { freed = false; lock(); } else if (e.button === 0 && (Hub.mode || !Hub._.live.thing) && Shoot.press('mouse')) return; else if (e.button === 0 && !Hub.mode) Hub.use();
   });
   document.addEventListener('mousemove', e => {
     if (!locked() || !wanted()) return; const v = Hub.view, k = Settings.look(false) * SPEED, x = clamp(e.movementX, -400, 400), y = clamp(e.movementY, -400, 400);

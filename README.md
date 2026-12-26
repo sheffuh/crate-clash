@@ -183,7 +183,9 @@ The **Menu** button is in the top row of every screen, and the O key opens it in
 - **Rides** lists every ride you own. The **Rides** button at the bottom of the hub (or T) opens it too. Pick one to equip it, then press **Get on**, or R at any time in the hub. If you are already riding, picking another switches to it on the spot.
 - **Character** changes how you look, with everything you own to wear.
 - **Sound** has separate volumes for everything together, the music and the sound effects, a switch for all sound and one for the hub music, and **Next track**.
-- **Settings** has separate mouse and touch sensitivity for looking around, aiming, and aiming down sights, from 0.20x to 3.00x. You can also invert looking up and down, choose whether the mouse moves the camera in the hub without clicking, and turn the sound on or off. **Graphics** is Auto, High, Medium or Low. Auto lowers the level when the game runs slowly, and raises it again.
+- **Settings** has separate mouse and touch sensitivity for looking around, aiming, and aiming down sights, from 0.20x to 3.00x. You can also invert looking up and down, choose whether the mouse moves the camera in the hub without clicking, and turn the sound on or off. **Graphics** is Auto, High, Medium or Low. Auto lowers the level when the game runs slowly, and raises it again. **Change crosshair** opens the crosshair page.
+
+The **crosshair** can be a cross, a T, a circle or a dot, in any colour. You can change its size, thickness, gap and opacity, add a dot in the middle, switch the dark outline off, and choose whether it opens up while you run and shoot. The picture at the top shows it at its real size. It is used everywhere you aim a gun, except through a sniper scope, and is saved with your account. The **Weapons** panel in the arena has a button for it too.
 
 ### My skins
 
@@ -204,6 +206,21 @@ Press **F**, or **Inspect**, to look at the skin in your hand. Long guns and pis
 
 With reduced motion turned on in your device's settings, the weapon is only held up, without spins.
 
+### Shooting and knives in the hub
+
+With a gun or knife in your hand, click anywhere in the hub to shoot or swing it, in first or third person. Hold the button for automatic guns. If something you can use is right in front of you, a click uses that instead; the **J** key always fires. On a phone, use the round **Fire** or **Slash** button, and slide your thumb on it to aim. People nearby see and hear it. It is only for show: nobody is hurt or pushed, and there is no ammo to run out of.
+
+### 1v1 on the spot
+
+Walk up to someone anywhere in the hub and press **B**, or the **1v1** button, to challenge them. They see a small card and can press **Y** to fight or **N** for no thanks. If they accept, you fight right there inside a ring, in first person:
+
+- The first to win 3 rounds wins. A round lasts up to 60 seconds, and then the healthier player gets the point.
+- Only the two of you can hurt each other. Everyone else can watch, and walks through unharmed.
+- Weapons work as in the 1v1 arena, and skins change nothing. **1** takes the next kind of gun, **2** the knife, **R** reloads, and right click aims down the sights or stabs. If you own no gun of a kind, you borrow a plain one.
+- Nothing is at stake, and **Give up** ends it. Afterwards you both hold what you held before.
+
+A challenge goes away by itself after 12 seconds. Someone who was refused or ignored can't ask the same person again for 45 seconds, and after a second time for ten minutes. After three unwanted challenges in two minutes you get none for three minutes. To never get any, turn off **Let people challenge me to a 1v1** in **Menu > Settings**.
+
 ### Hub controls
 
 | Key | Action |
@@ -214,7 +231,9 @@ With reduced motion turned on in your device's settings, the weapon is only held
 | Space | Jump, or climb on a flying ride |
 | Move the mouse, or Z and X | Look around |
 | Q | Free the mouse to press buttons, or lock it to the camera again |
-| Click | Use what is in front of you, while the mouse is locked |
+| Click | Use what is in front of you, or else shoot or swing, while the mouse is locked |
+| J | Shoot or swing |
+| B | Challenge someone near you to a 1v1. Y accepts a challenge and N refuses it |
 | E | Use what is in front of you |
 | Right click | Show off the skin in your hand |
 | F | Inspect the skin in your hand |
@@ -317,6 +336,9 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `public/music.js` | The hub's music, the volumes and the menu's Sound tab. The top of the file explains how to add a track |
 | `public/nav.js`, `public/nav.css` | The map, the small map, the compass and the way to a place |
 | `public/inspect.js` | Inspecting: the move of every weapon, and your own hands and weapon in first person. The top of the file explains it |
+| `public/shoot.js` | Shooting and swinging knives in the hub: where shots go, what others see and hear, and the button on phones |
+| `public/fight.js` | 1v1s on the spot: challenges, the rounds, and what others see |
+| `public/crosshair.js` | Draws the player's crosshair, and the page that changes it |
 | `public/mouselook.js` | Locks the mouse to the camera in the hub |
 | `public/hub.js`, `public/showroom.js` | The hub's map, and walking around in it |
 | `public/props.js`, `public/scenery.js` | Trees, flowers, streetlights, cars and signs; the hub's sky, birds and balloons |
