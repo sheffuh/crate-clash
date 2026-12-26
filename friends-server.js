@@ -6,7 +6,7 @@
 const crypto = require('crypto'), cleanName = require('./names.js');
 const MAX_USERS = 1000, MAX_SOCKS = 6, MAX_LIST = 100, QUIET = 45000, ABC = 'BCDFGHJKLMNPQRSTVWXZ23456789'; /* no vowels and nothing that looks alike */
 /* how someone looks: a number, or two of them as text. See public/body.js */
-const look = v => Number.isInteger(v) && v >= 0 && v < 2 ** 45 || typeof v === 'string' && /^\d{1,14}\.\d{1,8}$/.test(v) ? v : 0;
+const look = v => Number.isInteger(v) && v >= 0 && v < 2 ** 51 || typeof v === 'string' && /^\d{1,16}\.\d{1,8}$/.test(v) ? v : 0;
 const CODE = /^[B-DF-HJ-NP-TV-XZ2-9]{10}$/, ROOM = /^[A-Z]{4}$/, obj = v => !!v && typeof v === 'object' && !Array.isArray(v), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b ? v : a;
 const codeOf = secret => [...crypto.createHash('sha256').update('crate-clash:' + secret).digest().subarray(0, 10)].map(b => ABC[b % ABC.length]).join('');
 

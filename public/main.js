@@ -13,11 +13,14 @@ const hash = (...a) => { let h = 2166136261; for (const v of a) { h ^= v | 0; h 
 const memo = new Map();
 /* crate of a round. cf.stk: 0 rising (any crate when there is one round only), 1 mixed, 2 and up one crate for the whole match */
 function crateOf(rd) {
-  const g = G.g, c = g.cf, n = CRATES.length; if (c.stk > 1) return c.stk - 2; if (!c.stk && c.R > 1) return Math.min(n - 1, Math.floor(rd / (c.R - 1) * (n - .01)));
+  const g = G.g, c = g.cf, n = CRATES.length; if (c.stk > 1) return c.stk - 2; if (!c.stk && c.R > 1) return RISING[Math.min(n - 1, Math.floor(rd / (c.R - 1) * (n - .01)))];
   return shuffle([...CRATES.keys()], rng(hash(g.seed, Math.floor(rd / n), 41)))[rd % n];
 }
 function drop(rd, seat) { const g = G.g, c = crateOf(rd), n = g.P.length, k = [g.seed, rd, seat, c, g.cf.R, n].join(); if (!memo.has(k)) { if (memo.size > 4000) memo.clear(); memo.set(k, roll(rng(hash(g.seed, rd, seat, 77)), c, knifeChance(rd, g.cf.R, n))); } return memo.get(k); }
+/* how many knives or pairs of gloves are in a round */
 const knivesIn = rd => G.g.P.filter((_, i) => drop(rd, i).k === KNIFE).length;
+/* the rare ones of a round in words. A crate has knives or gloves, never both */
+const rareText = rd => { const n = knivesIn(rd), g = glovesIn(crateOf(rd)); return n > 1 ? n + (g ? ' pairs of gloves' : ' knives') : g ? 'a pair of gloves' : 'a knife'; };
 const potOf = rd => G.g.P.reduce((s, _, i) => s + drop(rd, i).v, 0);
 /* what a seat has after the first n rounds: the pots it won, and that plus its bets (bets.js) */
 const potsOf = (seat, n = G.g.W.length) => G.g.W.reduce((s, w, rd) => s + (rd < n && w === seat ? potOf(rd) : 0), 0);
@@ -308,11 +311,11 @@ function drawOpen(tm) {
     const px = Gfx.project(x, 2, 0)[0], u = clamp((t - SPIN0) / (la - SPIN0), 0, 1), ez = 1 - Math.pow(1 - u, 4), j = (rng(hash(g.seed, g.rd, i, 3))() - .5) * .6, pos = ez * (REEL + j) - (dn ? j * clamp((t - la) * 3, 0, 1) : 0), ch = w * .78, L = strip(g.rd, i), y0 = cy - h / 2;
     if (i === Math.max(0, G.seat)) { const f = Math.floor(pos + .5); if (f !== tickN[i]) { tickN[i] = f; if (!dn) Snd.tick(); } }
     drawReel(px, y0, w, h, cy, ch, L, pos, dn ? REEL : -1);
-    fitTxt(cx, p.n, px, y0 - 17, 16, w, i === G.seat ? CORAL : INK, 1); if (dn) { fitTxt(cx, usd(d.v), px, y0 + h + 21, 22, w, INK, 1); if (w > 74) { const by = cy + ch * .5; fitTxt(cx, SKINS[d.s][1], px, Math.min(y0 + h - 12, by + 14), 14, w - 12, '#fff'); if (h > w * 1.7) fitTxt(cx, w < 110 ? RAR[d.k][0] : WEAR[d.w][0] + ' ' + RAR[d.k][0].toLowerCase(), px, by + 32, 13, w - 12, RAR[d.k][1]); } }
+    fitTxt(cx, p.n, px, y0 - 17, 16, w, i === G.seat ? CORAL : INK, 1); if (dn) { fitTxt(cx, usd(d.v), px, y0 + h + 21, 22, w, INK, 1); if (w > 74) { const by = cy + ch * .5; fitTxt(cx, SKINS[d.s][1], px, Math.min(y0 + h - 12, by + 14), 14, w - 12, '#fff'); if (h > w * 1.7) fitTxt(cx, w < 110 ? rareOf(SKINS[d.s]) : WEAR[d.w][0] + ' ' + rareOf(SKINS[d.s]).toLowerCase(), px, by + 32, 13, w - 12, RAR[d.k][1]); } }
   });
   Gfx.cam.dim > .9 || 0; txt(cx, t < SPIN0 ? cr[0] + ' crate' : 'Pot ' + usd(pot), W / 2, topPx + 14, Math.min(34, W * .075), INK, 1);
-  /* a knife was pulled: hold a banner over the stage */
-  const kt = Math.min(...g.P.map((_, i) => drop(g.rd, i).k === KNIFE && t > landAt(i) ? t - landAt(i) : 99)); if (kt < 99) { const z = Math.min(64, W * .11) * (1 + .6 * Math.pow(clamp(1 - kt * 3, 0, 1), 2)); txt(cx, knivesIn(g.rd) > 1 && all ? knivesIn(g.rd) + ' knives in the pot!' : 'Knife in the pot!', W / 2, Gfx.h * .93 - z * .3, z, RAR[KNIFE][1], UI.dark); }
+  /* a knife or gloves were pulled: hold a banner over the stage */
+  const kt = Math.min(...g.P.map((_, i) => drop(g.rd, i).k === KNIFE && t > landAt(i) ? t - landAt(i) : 99)); if (kt < 99) { const z = Math.min(64, W * .11) * (1 + .6 * Math.pow(clamp(1 - kt * 3, 0, 1), 2)); txt(cx, knivesIn(g.rd) > 1 && all ? rareText(g.rd) + ' in the pot!' : glovesIn(crateOf(g.rd)) ? 'Gloves in the pot!' : 'Knife in the pot!', W / 2, Gfx.h * .93 - z * .3, z, RAR[KNIFE][1], UI.dark); }
 }
 function drawRes(tm) {
   if (Finish.on()) return Finish.draw(tm); /* the winner's finisher comes first, then the skins and the results */
@@ -330,7 +333,7 @@ const standings = () => G.g.P.map((_, i) => ({ i, v: cash(i) })).sort((a, b) => 
 function drawHome(tm) {
   Gfx.cam.dim = 1; const L = G.g ? G.g.P : [{ id: G.id, n: myName(), c: Me.c, h: Me.h }], n = L.length || 1, two = rows2(n, 1), m = spanOf(n, two); stageCam(m, G.g ? 2 : 1); if (two) { Gfx.cam.at = [0, 4.2, 0]; Gfx.cam.oy -= tallView() ? .16 : 0; } Gfx.setCam(); set(tm, Math.max(3, m * 1.28)); if (two) riser(n);
   L.forEach((p, i) => { const [x, Y, Z] = spot(i, n, two); stand(p, x, Y, Z, tm + i, { turn: Math.sin(tm * .8 + i) * .35 }); if (n > 1) label(p, x, Y + 3.75, Z, p.id === G.id, 14, 2.4); });
-  if (n === 1) { const op = .5 + .5 * Math.sin(tm * 1.1), k = Math.floor((tm * 1.1 + Math.PI / 2) / TAU), s = SKINS[(k * 23 + 19) % SKINS.length], c = CRATES[(k + 7) % 8], c2 = CRATES[6], c3 = CRATES[4]; crate(2.7, .3, 1.2, c[2], clamp(op * 1.4 - .3, 0, 1), 0, tm, 1, RAR[s[6]][1], c); crate(-2.7, .3, 1, c2[2], 0, 0, tm, 1.15, '', c2); crate(-2.6, 1.38, 1, c3[2], 0, 0, tm, 1.1, '', c3); if (op > .25) { const e = clamp((op - .25) * 2, 0, 1); drawGun3D(s[0], s[2], s[3], 2.7, 1.3 + e * 1.6, 1.4, .8 * e, tm * 1.3, .1, .25); Gfx.glow('beam', T(2.7, 2.6, 1.2, 2.2, 3.6, 1.6), SUN, .12 * e); } }
+  if (n === 1) { const op = .5 + .5 * Math.sin(tm * 1.1), k = Math.floor((tm * 1.1 + Math.PI / 2) / TAU), s = SKINS[(k * 23 + 19) % SKINS.length], c = CRATES[(k + 7) % CRATES.length], c2 = CRATES[6], c3 = CRATES[4]; crate(2.7, .3, 1.2, c[2], clamp(op * 1.4 - .3, 0, 1), 0, tm, 1, RAR[s[6]][1], c); crate(-2.7, .3, 1, c2[2], 0, 0, tm, 1.15, '', c2); crate(-2.6, 1.38, 1, c3[2], 0, 0, tm, 1.1, '', c3); if (op > .25) { const e = clamp((op - .25) * 2, 0, 1); drawGun3D(s[0], s[2], s[3], 2.7, 1.3 + e * 1.6, 1.4, .8 * e, tm * 1.3, .1, .25); Gfx.glow('beam', T(2.7, 2.6, 1.2, 2.2, 3.6, 1.6), SUN, .12 * e); } }
 }
 
 /* ---------- play view ---------- */
@@ -379,7 +382,7 @@ function lobbyHTML() {
   ${window.Friends ? Friends.lobby() : ''}
   <ul class="seats${g.P.length > 6 ? ' many' : ''}">${g.P.map(p => `<li>${face(p)}<b>${esc(p.n)}</b>${p.id === G.id ? '<em>you</em>' : isBot(p) ? '<em>bot</em>' : ''}</li>`).join('')}</ul>
   <div class="row2"><div><span class="lb">Rounds</span>${opts('R', [[1, '1'], [3, '3'], [5, '5'], [7, '7'], [10, '10'], [15, '15'], [20, '20'], [25, '25']], c.R, d)}</div><div><span class="lb">Bot skill</span>${opts('sk', [[0, 'Easy'], [1, 'Fair'], [2, 'Hard']], c.sk, d)}</div></div>
-  <span class="lb">Crates</span>${opts('stk', [[0, 'Rising'], [1, 'Mixed'], ...CRATES.map((q, i) => [i + 2, q[0]])], c.stk, d)}<p class="fine">Knives are worth about $165, enough to bring anyone back into the match. They get likelier every round.</p>
+  <span class="lb">Crates</span>${opts('stk', [[0, 'Rising'], [1, 'Mixed'], ...CRATES.map((q, i) => [i + 2, q[0]])], c.stk, d)}<p class="fine">Knives and gloves are worth about $165, enough to bring anyone back into the match. They get likelier every round. ${CRATES.filter((_, i) => glovesIn(i)).map(q => q[0]).join(', ').replace(/, ([^,]*)$/, ' and $1')} have gloves in place of knives.</p>
   <span class="lb">Fill with bots to</span>${opts('fill', [[0, 'None'], [2, '2'], [4, '4'], [6, '6'], [8, '8'], [10, '10']], c.fill, d)}
   <details ${poolOpen ? 'open' : ''} id="pool"><summary>Minigames (${GAMES.filter((_, i) => c.pool >> i & 1).length} of ${GAMES.length})</summary><div class="pool">${GAMES.map((m, i) => `<button data-pool="${i}" aria-pressed="${!!(c.pool >> i & 1)}" ${d ? 'disabled' : ''}>${m.name}<small>${m.kind}</small></button>`).join('')}</div></details>
   <div class="acts">${G.host ? `<button class="big" data-do="start" ${g.P.length < 2 ? 'disabled' : ''}>Start match</button>` : G.watch ? `<button class="big" data-do="sit" ${seatFree() ? '' : 'disabled'}>${seatFree() ? 'Take a seat' : 'All seats taken'}</button>` : '<p class="lead">Waiting for the host to start.</p>'}<button class="big alt" data-do="leave">Leave</button></div><p id="msg" role="status">${esc(msg)}</p>`;
@@ -390,11 +393,11 @@ function chase() { const g = G.g, me = G.seat; if (me < 0) return ''; const best
 function introHTML() {
   const g = G.g, m = GAMES[g.mi], r = rulesOf(m), k = knivesIn(g.rd), done = G.rdy === roundKey();
   return `<div>${Bets.showing() ? Bets.html() : `<span class="kind">${m.kind} minigame</span><h2>${m.name}</h2><dl class="rules"><dt>What to do</dt><dd>${r.do}</dd>${r.win ? `<dt>How to win</dt><dd>${r.win}</dd>` : ''}<dt>Controls</dt><dd class="ctl">${r.keys}</dd></dl>`}</div>
-  <div><p class="pot">Winner takes <b>${usd(potOf(g.rd))}</b></p>${k ? `<p class="knife">${k > 1 ? 'There are ' + k + ' knives' : 'There is a knife'} in this pot.</p>` : ''}${chase()}<div class="bar"><i id="ibar"></i></div>${G.seat < 0 ? '' : `<div class="go2">${Bets.button()}<button class="big rdy" data-do="ready" ${done ? 'disabled' : ''}>${solo() ? 'Start' : done ? 'Waiting for others' : 'Ready'}</button></div>`}<p class="fine" id="rdn"></p></div>`;
+  <div><p class="pot">Winner takes <b>${usd(potOf(g.rd))}</b></p>${k ? `<p class="knife">There ${k > 1 ? 'are' : 'is'} ${rareText(g.rd)} in this pot.</p>` : ''}${chase()}<div class="bar"><i id="ibar"></i></div>${G.seat < 0 ? '' : `<div class="go2">${Bets.button()}<button class="big rdy" data-do="ready" ${done ? 'disabled' : ''}>${solo() ? 'Start' : done ? 'Waiting for others' : 'Ready'}</button></div>`}<p class="fine" id="rdn"></p></div>`;
 }
 function resHTML() {
   const g = G.g, w = g.W[g.rd], m = GAMES[g.mi], pot = potOf(g.rd), rk = ranks(g.sc, g.rd), tie = rk.length > 1 && g.sc[rk[0]] === g.sc[rk[1]], st = standings();
-  return `<h2>${w === G.seat ? 'You take' : esc(g.P[w].n) + ' takes'} ${usd(pot)}</h2>${Bets.mine()}${knivesIn(g.rd) ? `<p class="knife">${w === G.seat ? 'You' : esc(g.P[w].n)} won ${knivesIn(g.rd) > 1 ? knivesIn(g.rd) + ' knives' : 'the knife'}.</p>` : ''}${tie ? '<p class="tie">Tied, so the cheaper skin wins.</p>' : ''}<ol class="rank${rk.length > 6 ? ' many' : ''}">${rk.map(i => `<li class="${i === w ? 'w' : ''}">${face(g.P[i])}<b>${esc(g.P[i].n)}</b><span>${g.sc[i] === 999 ? 'Survived' : m.fmt(g.sc[i])}</span><strong>${usd(st.find(s => s.i === i).v)}</strong></li>`).join('')}</ol>${Bets.others()}`;
+  return `<h2>${w === G.seat ? 'You take' : esc(g.P[w].n) + ' takes'} ${usd(pot)}</h2>${Bets.mine()}${knivesIn(g.rd) ? `<p class="knife">${w === G.seat ? 'You' : esc(g.P[w].n)} won ${rareText(g.rd)}.</p>` : ''}${tie ? '<p class="tie">Tied, so the cheaper skin wins.</p>' : ''}<ol class="rank${rk.length > 6 ? ' many' : ''}">${rk.map(i => `<li class="${i === w ? 'w' : ''}">${face(g.P[i])}<b>${esc(g.P[i].n)}</b><span>${g.sc[i] === 999 ? 'Survived' : m.fmt(g.sc[i])}</span><strong>${usd(st.find(s => s.i === i).v)}</strong></li>`).join('')}</ol>${Bets.others()}`;
 }
 function finalHTML() {
   const g = G.g, st = standings(), w = st[0]; return `<h2>${w.i === G.seat ? 'You win the match' : esc(g.P[w.i].n) + ' wins the match'}</h2><ol class="fin">${st.map(s => { const it = []; g.W.forEach((x, rd) => { if (x === s.i) g.P.forEach((_, i) => it.push(drop(rd, i))); }); it.sort((a, b) => b.v - a.v); return `<li>${face(g.P[s.i])}<b>${esc(g.P[s.i].n)}</b><strong>${usd(s.v)}</strong><div class="inv">${it.slice(0, 8).map(d => `<span style="--c:${RAR[d.k][1]}" title="${SKINS[d.s][1]} ${usd(d.v)}"><img alt="${SKINS[d.s][1]}" src="${iconURL(d.s)}"></span>`).join('')}${it.length > 8 ? `<small>+${it.length - 8}</small>` : ''}${Bets.total(s.i)}</div></li>`; }).join('')}</ol>

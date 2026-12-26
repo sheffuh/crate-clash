@@ -33,3 +33,5 @@
 .fast{width:100%;min-height:42px;margin:0 0 10px;color:var(--soft)}.fast[aria-pressed=true]{color:var(--text);border-color:var(--go)}
 .vips{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}.vip:first-child{grid-column:1/-1}.vip+.vip{grid-template-columns:130px 1fr;gap:16px;padding-right:14px}.vip+.vip .case{height:100%;aspect-ratio:auto}.vip+.vip .gem{position:absolute;right:10px;top:12px;width:96px}.vip{position:relative}#shop .vip+.vip b{font-size:24px}
 @media(max-width:640px){.vips{grid-template-columns:1fr}.vip+.vip{grid-template-columns:120px 1fr;gap:14px}}
+/* a weapon case with gloves in place of knives */
+.cases b small{display:block;margin-top:5px;font:600 13px/1 var(--body);color:#ffcf40}

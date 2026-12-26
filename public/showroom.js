@@ -24,6 +24,8 @@ const Show = window.Show = (() => {
     let l = []; try { l = typeof Inventory !== 'undefined' ? Inventory.all() : []; } catch (e) { console.error(e); }
     bag = l.map(d => { const q = item([d.key, d.k, d.w, d.v]); return q && Object.assign(q, { id: String(d.id) }); }).filter(Boolean).sort((a, b) => b.v - a.v);
   }
+  /* what someone starts with in hand: the best skin on the stand that can be held, so no gloves */
+  const holds = d => !!d && !isGlove(SKINS[d.s]), inHand = () => shown().find(holds) || null;
   function shown() { const l = picks && bag.filter(d => picks.includes(d.id)); return (l && l.length ? l : bag).slice(0, ON_STAND); }
   function togglePick(id) {
     const now = shown().map(d => d.id), has = now.includes(id); if (!has && now.length >= ON_STAND) return toast('Your stand holds ' + ON_STAND + ' skins. Take one off first.'); if (has && now.length === 1) return toast('Keep at least one skin on your stand');
@@ -33,7 +35,7 @@ const Show = window.Show = (() => {
   /* ---------- coming and going ---------- */
   const keep = c => { try { c ? sessionStorage.ccShow = c : delete sessionStorage.ccShow; } catch { } };
   function begin(kept) {
-    if (!kept && (G.g || G.room || G.joining)) leave(); G.pend = ''; on = true; readBag(); held = shown()[0] || null; flex = 0; open = false; down = 0; slot = -1; sent = sig = ''; people.clear(); drop0();
+    if (!kept && (G.g || G.room || G.joining)) leave(); G.pend = ''; on = true; readBag(); held = inHand(); flex = 0; open = false; down = 0; slot = -1; sent = sig = ''; people.clear(); drop0();
     me = { n: myName(), c: Me.c, h: Me.h, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ang: 0, on: true, dk: shown(), hd: held, fx: 0, s: 0 }; Gfx.cam.dim = 1; Gfx.cam.fog = [55, 165]; Gfx.cam.range = 460;
     Hub._.bind({ get me() { return me; }, people, view, push, id: () => { const p = room && room.peers().find(q => q.sameTab); return p ? p.peer : 'me'; }, online: () => !!room && room.connected(), redraw: () => draw(true), stop: drop0, input: () => { const [x, z] = stick(); return { x, z, jump: !!keys.Space, run: !!(keys.ShiftLeft || keys.ShiftRight), keys }; } });
   }
@@ -77,7 +79,7 @@ const Show = window.Show = (() => {
       a.n = String(q.n || 'Player').slice(0, 14); a.c = colour(q.c); a.h = cleanLook(q.h); a.s = wide ? -1 : q.s; a.hid = hides(q.fc) || hides(q.sw); Hub._.unpack(a, q, p.peer);
       if (q.m !== a.raw && Array.isArray(q.m)) { a.raw = q.m; const v = q.m.slice(0, 7).map(num); while (v.length < 7) v.push(0); v[0] = clamp(v[0], -HS, HS); v[1] = clamp(v[1], -5, Hub.TOP + 5); v[2] = clamp(v[2], -HS, HS); a.net = v; a.t = performance.now(); if (isNew || Math.hypot(v[0] - a.x, v[2] - a.z) > 30) [a.x, a.y, a.z, a.ang] = v; }
       if (q.dk !== a.dkRaw) { a.dkRaw = q.dk; a.dk = Array.isArray(q.dk) ? q.dk.slice(0, ON_STAND).map(item).filter(Boolean) : []; } a.dk = a.dk || [];
-      if (q.hd !== a.hdRaw) { a.hdRaw = q.hd; a.hd = item(q.hd); } const fx = q.fx ? 1 : 0; if (fx && !a.fx && !isNew) cheer(a); a.fx = fx; if (isNew && !first && !wide) toast(a.n + ' joined');
+      if (q.hd !== a.hdRaw) { a.hdRaw = q.hd; a.hd = item(q.hd); if (!holds(a.hd)) a.hd = null; } const fx = q.fx ? 1 : 0; if (fx && !a.fx && !isNew) cheer(a); a.fx = fx; if (isNew && !first && !wide) toast(a.n + ' joined');
     }
     for (const [k, a] of people) if (!here.has(k)) { people.delete(k); if (!wide) toast(a.n + ' left'); }
     /* two people who took the same stand at once: the earlier id keeps it */
@@ -186,7 +188,7 @@ const Show = window.Show = (() => {
   }
   /* name, wear, rarity and price of one skin */
   function plate(d, x, y) {
-    const a = SKINS[d.s][1], b = WEAR[d.w][0] + ' ' + RAR[d.k][0].toLowerCase(), v = usd(d.v); cx.font = `700 18px ${UI.font}`; const w = Math.max(cx.measureText(a + '   ' + v).width, 110) + 26; x = clamp(x, w / 2 + 6, Gfx.w - w / 2 - 6);
+    const a = SKINS[d.s][1], b = WEAR[d.w][0] + ' ' + rareOf(SKINS[d.s]).toLowerCase(), v = usd(d.v); cx.font = `700 18px ${UI.font}`; const w = Math.max(cx.measureText(a + '   ' + v).width, 110) + 26; x = clamp(x, w / 2 + 6, Gfx.w - w / 2 - 6);
     card(cx, x - w / 2, y - 22, w, 44, '#1c2124'); cx.fillStyle = RAR[d.k][1]; cx.fillRect(x - w / 2, y + 19, w, 3); txt(cx, a, x - w / 2 + 10, y - 8, 16, UI.text, 0, 'left'); txt(cx, v, x + w / 2 - 10, y - 8, 16, UI.go, 0, 'right'); txt(cx, b, x - w / 2 + 10, y + 9, 12, UI.soft, 0, 'left');
   }
   function paint(ms) {
@@ -206,15 +208,15 @@ const Show = window.Show = (() => {
   let tab = 'skins', big = false; const pics = new Map();
   /* every group that is worn (wardrobe.js) is a part of the Clothes tab, so a new one shows up here by itself */
   const TABS = [['skins', 'Skins'], ['clothes', 'Clothes'], ['ride', 'Rides'], ['pet', 'Pets']], groupsIn = t => Items.groups.filter(g => t === 'clothes' ? g.use === 'Wear' : g.id === t);
-  const EMPTY = { clothes: 'You have no clothes yet. Hair, outfits, glasses, capes, sneakers and backpacks come out of cases in the case shop.', ride: 'You have no rides yet. Skateboards, cars, bikes, mounts and dragons come out of the ride cases in the case shop.', pet: 'You have no pets yet. They come out of the pet cases in the case shop.' }, HELP = { clothes: 'Tap something to put it on or take it off.', ride: 'Tap a ride to pick the one you use in the hub.', pet: 'Tap a pet to take it out or send it home.' }, NOW = { clothes: 'Wearing', ride: 'Your ride', pet: 'With you' };
-  const skinCard = (d, st) => `<li style="--c:${RAR[d.k][1]}"><button data-show="hold" data-id="${esc(d.id)}" aria-pressed="${!!me.hd && me.hd.id === d.id}"><img alt="" src="${iconURL(d.s)}"><b>${esc(SKINS[d.s][1])}</b><span>${usd(d.v)}</span></button><button data-show="pick" data-id="${esc(d.id)}" aria-pressed="${st.includes(d.id)}">${st.includes(d.id) ? 'On stand' : 'Put on stand'}</button></li>`;
+  const EMPTY = { clothes: 'You have no clothes yet. Hair, outfits, glasses, capes, sneakers, backpacks and gloves come out of cases in the case shop.', ride: 'You have no rides yet. Skateboards, cars, bikes, mounts and dragons come out of the ride cases in the case shop.', pet: 'You have no pets yet. They come out of the pet cases in the case shop.' }, HELP = { clothes: 'Tap something to put it on or take it off.', ride: 'Tap a ride to pick the one you use in the hub.', pet: 'Tap a pet to take it out or send it home.' }, NOW = { clothes: 'Wearing', ride: 'Your ride', pet: 'With you' };
+  const skinCard = (d, st) => `<li style="--c:${RAR[d.k][1]}"><button data-show="${holds(d) ? 'hold' : 'wear'}" data-id="${esc(d.id)}" aria-pressed="${holds(d) ? !!me.hd && me.hd.id === d.id : (Items.active('gloves') || {}).id === d.id}"><img alt="" src="${iconURL(d.s)}"><b>${esc(SKINS[d.s][1])}</b><span>${usd(d.v)}</span></button><button data-show="pick" data-id="${esc(d.id)}" aria-pressed="${st.includes(d.id)}">${st.includes(d.id) ? 'On stand' : 'Put on stand'}</button></li>`;
   function itemsHTML(all) {
-    const gs = groupsIn(tab).map(g => { const on = Items.active(g.id), seen = new Map(); for (const q of all) { const d = Items.of(q.key); if (!d || d.group !== g.id) continue; const o = seen.get(q.key); if (!o) seen.set(q.key, { q, d, n: 1 }); else { o.n++; if (on && q.id === on.id) o.q = q; } } return { g, on, l: [...seen.values()].sort((a, b) => b.d.k - a.d.k || b.q.v - a.q.v) }; }).filter(o => o.l.length);
+    const gs = groupsIn(tab).map(g => { const on = Items.active(g.id), seen = new Map(); for (const q of all) { const d = Items.part(q.key); if (!d || d.group !== g.id) continue; const o = seen.get(q.key); if (!o) seen.set(q.key, { q, d, n: 1 }); else { o.n++; if (on && q.id === on.id) o.q = q; } } return { g, on, l: [...seen.values()].sort((a, b) => b.d.k - a.d.k || b.q.v - a.q.v) }; }).filter(o => o.l.length);
     if (!gs.length) return `<p class="lead">${EMPTY[tab]}</p><button data-show="bagshop">Open the case shop</button>`; setTimeout(develop);
-    return `<p class="fine">${HELP[tab]}</p>` + gs.map(({ g, on, l }) => `${tab === 'clothes' ? `<h3>${esc(g.name)}</h3>` : ''}<ul>${l.map(({ q, d, n }) => { const mine = !!on && on.id === q.id, u = pics.get(q.key); return `<li style="--c:${RAR[d.k][1]}"><button data-show="wear" data-id="${esc(q.id)}" aria-pressed="${mine}">${u ? `<img class="photo" alt="" src="${u}">` : `<i class="photo" data-shot="${esc(q.key)}"></i>`}<b>${esc(d.name)}</b><span>${usd(q.v)}</span><small>${mine ? NOW[tab] : Items.RARE[d.k]}${n > 1 ? `, you have ${n}` : ''}</small></button></li>`; }).join('')}</ul>`).join('');
+    return `<p class="fine">${HELP[tab]}</p>` + gs.map(({ g, on, l }) => `${tab === 'clothes' ? `<h3>${esc(g.name)}</h3>` : ''}<ul>${l.map(({ q, d, n }) => { const mine = !!on && on.id === q.id, u = pics.get(q.key), s = skinOf(q.key); return `<li style="--c:${RAR[d.k][1]}"><button data-show="wear" data-id="${esc(q.id)}" aria-pressed="${mine}">${s >= 0 ? `<img alt="" src="${iconURL(s)}">` : u ? `<img class="photo" alt="" src="${u}">` : `<i class="photo" data-shot="${esc(q.key)}"></i>`}<b>${esc(d.name)}</b><span>${usd(q.v)}</span><small>${mine ? NOW[tab] : s >= 0 ? rareOf(SKINS[s]) : Items.RARE[d.k]}${n > 1 ? `, you have ${n}` : ''}</small></button></li>`; }).join('')}</ul>`).join('');
   }
   function bagHTML(wide, st) {
-    const skins = () => bag.length ? `<p class="fine">Tap a skin to hold it. ${wide && slot < 0 ? 'All ten stands on the plaza are taken. You get one when somebody leaves.' : `Your stand holds ${ON_STAND}.`}</p><ul>${bag.slice(0, 200).map(d => skinCard(d, st)).join('')}</ul>` : '<p class="lead">You have no skins yet. Win a round in a match and everything in the pot is yours to show here.</p>';
+    const skins = () => bag.length ? `<p class="fine">Tap a skin to hold it, or gloves to wear them. ${wide && slot < 0 ? 'All ten stands on the plaza are taken. You get one when somebody leaves.' : `Your stand holds ${ON_STAND}.`}</p><ul>${bag.slice(0, 200).map(d => skinCard(d, st)).join('')}</ul>` : '<p class="lead">You have no skins yet. Win a round in a match and everything in the pot is yours to show here.</p>';
     return `<section id="showbag" class="${big ? 'full' : ''}" aria-label="My skins"><header><h2>My skins</h2><button data-show="big" aria-pressed="${big}">${big ? 'Small view' : 'Big view'}</button>${big ? '<button data-show="bag" data-id="close">Close</button>' : ''}</header><div class="seg" role="group" aria-label="Kind">${TABS.map(([id, n]) => `<button data-show="tab" data-id="${id}" aria-pressed="${id === tab}">${n}</button>`).join('')}</div>${tab === 'skins' ? skins() : itemsHTML(Inventory.all())}</section>`;
   }
   /* pictures of items are taken one at a time after the panel is up, because a full wardrobe takes a while */
@@ -223,7 +225,7 @@ const Show = window.Show = (() => {
     if (developing) return; const e = root.querySelector('#showbag [data-shot]'); if (!e) return; const key = e.dataset.shot, u = Items.icon(key); delete e.dataset.shot;
     if (u) { pics.set(key, u); const m = document.createElement('img'); m.className = 'photo'; m.alt = ''; m.src = u; e.replaceWith(m); } developing = setTimeout(() => { developing = 0; develop(); }, 16);
   }
-  function wear(id) { const q = Inventory.all().find(q => q.id === id), d = q && Items.of(q.key); if (!d) return draw(true); const o = Items.active(d.group); Items.use(d.group, o && o.id === id ? null : id); draw(true); }
+  function wear(id) { const q = Inventory.all().find(q => q.id === id), d = q && Items.part(q.key); if (!d) return draw(true); const o = Items.active(d.group); Items.use(d.group, o && o.id === id ? null : id); draw(true); }
   Items.on(() => { if (open) draw(true); }); /* also when it was changed in the menu, the garage or another tab */
   const bagTop = () => { const e = $('showbag'); if (e) e.scrollTop = 0; };
 
@@ -274,7 +276,7 @@ const Show = window.Show = (() => {
   let back = ''; try { back = sessionStorage.ccShow || ''; } catch { } if (!back && window.OPEN_HUB && /^#hub$/i.test(location.hash)) { back = OPEN; history.replaceState(null, '', location.pathname + location.search); } /* a link straight into the public hub */
   if (/^[A-Z]{4}$/.test(back)) { const t = setInterval(() => { if (netState === 'wait') return; clearInterval(t); if (netState === 'on' && !G.g && !G.joining && !on) go(back); }, 100); setTimeout(() => clearInterval(t), 8000); }
   /* skins came or went while the lobby was open, as in a trade */
-  function refresh() { if (!on) return; readBag(); me.dk = shown(); if (!me.hd || !bag.some(d => d.id === me.hd.id)) held = me.hd = me.hd ? shown()[0] || null : null; push(true); draw(true); }
+  function refresh() { if (!on) return; readBag(); me.dk = shown(); if (!me.hd || !bag.some(d => d.id === me.hd.id)) held = me.hd = me.hd ? inHand() : null; push(true); draw(true); }
   return { onLeave: Hub.onLeave, map, adopt, go, find, hide, hides, unhide, get hidden() { return [...new Set(hidden.values())]; }, get open() { return on && isOpen(); }, paint, refresh, ui: draw, leave: out, get on() { return on; }, get state() { return { code, room, slot, me, people, bag }; } };
 })();
 
