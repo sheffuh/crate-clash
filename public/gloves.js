@@ -88,18 +88,19 @@ const Gloves = (() => {
     for (let i = 0; i < src.length; i += 6) {
       const y = (src[i + 2] - at) * BIG, nz = src[i + 3] * side, inner = K.m === WRAP ? 0 : smooth(-.25, -.7, nz); v.push(side * src[i + 1] * BIG, y, src[i] * side * BIG, side * src[i + 4], src[i + 5], nz, K.m, tips ? max(inner, smooth(...tips, y)) : inner);
     }
+    /* how high the back of the hand is at a place */
+    const high = (x, y) => { let z = -9; for (let i = 0; i < v.length; i += 8) if (hypot(v[i] - x, v[i + 1] - y) < .06) z = max(z, v[i + 2]); return z > -9 ? z : top; };
     /* the cuff, a sleeve round the wrist */
     const cuff = (m, l) => { const N = fine ? 28 : 14; for (let j = 0; j + 1 < l.length; j++) for (let i = 0; i < N; i++) { const P = (q, a) => [cos(a) * l[q][1], l[q][0], sin(a) * l[q][1] + w], dy = l[j + 1][0] - l[j][0], dr = l[j + 1][1] - l[j][1], h = hypot(dy, dr) || 1, n = a => [cos(a) * -dy / h, dr / h, sin(a) * -dy / h], a = i / N * TAU, b = (i + 1) / N * TAU; for (const [q, e] of [[j, a], [j, b], [j + 1, b], [j, a], [j + 1, b], [j + 1, a]]) k.vert(P(q, e), n(e), m, 0); } };
     const KN = [-.29, -.097, .097, .278];
-    if (id === 'sportgloves') { cuff(K.m, [[-.36, .2], [-.46, .235], [-.68, .25], [-.7, .235], [-.68, .19]]); cuff(PLATE, [[-.48, .235], [-.485, .262], [-.6, .268], [-.605, .24]]); for (const x of KN) pad(k, PLATE, x, .22, top - .075, .17, .24, .1); k.box(5, 0, -.54, w + .265, .16, .15, .04, .012); }
-    if (id === 'drivergloves') { cuff(K.m, [[-.34, .19], [-.42, .222], [-.47, .226], [-.48, .19]]); cuff(PLATE, [[-.45, .22], [-.455, .24], [-.49, .24], [-.495, .19]]); for (const x of KN) k.lathe(8, [[top - .07, .03], [top - .012, .046], [top - .006, .052], [top - .03, .058]], .2, 0, 12, 1, x); k.lathe(7, [[w + .215, .036], [w + .245, .034], [w + .25, .024], [w + .246, 0]], -.42, 0, 12, 1, 0); }
+    if (id === 'sportgloves') { cuff(K.m, [[-.36, .2], [-.46, .235], [-.68, .25], [-.7, .235], [-.68, .19]]); cuff(PLATE, [[-.48, .235], [-.485, .262], [-.6, .268], [-.605, .24]]); for (const x of KN) pad(k, PLATE, x, .22, high(x, .22) - .06, .165, .24, .085); k.box(5, 0, -.54, w + .265, .16, .15, .04, .012); }
+    if (id === 'drivergloves') { cuff(K.m, [[-.34, .19], [-.42, .222], [-.47, .226], [-.48, .19]]); cuff(PLATE, [[-.45, .22], [-.455, .24], [-.49, .24], [-.495, .19]]); for (const x of KN) { const z = high(x, .2); k.lathe(8, [[z - .03, .058], [z + .006, .052], [z + .008, .04], [z + .008, 0]], .2, 0, 12, 1, x); } k.lathe(7, [[w + .215, .036], [w + .245, .034], [w + .25, .024], [w + .246, 0]], -.42, 0, 12, 1, 0); }
     if (id === 'handwraps') { cuff(K.m, [[-.34, .195], [-.42, .232], [-.66, .245], [-.67, .19]]); }
     if (id === 'motogloves') {
       cuff(K.m, [[-.36, .2], [-.46, .24], [-.64, .265], [-.65, .2]]); cuff(5, [[-.46, .24], [-.465, .262], [-.55, .268], [-.555, .24]]); k.box(0, 0, -.51, w + .265, .2, .13, .05, .015);
       k.poly(0, [[-.39, .1, .05], [-.37, .32, .06], [.36, .31, .06], [.37, .1, .05], [.2, .04, .05], [0, .09, .05], [-.2, .04, .05]], .12, .04, top - .035); for (const x of KN) k.box(8, x, .2, top + .012, .1, .03, .04, .006);
     }
-    /* the left hand is a mirror of the right one, and so are its extra parts */
-    for (let i = 0; i < k.v.length; i += 24) for (const q of [0, 1, 2]) v.push(...k.v.slice(i + q * 8, i + q * 8 + 8)); if (side > 0) for (let i = 0; i < v.length; i += 24) { const b = v.slice(i + 8, i + 16); for (let q = 0; q < 8; q++) { v[i + 8 + q] = v[i + 16 + q]; v[i + 16 + q] = b[q]; } }
+    for (const q of k.v) v.push(q);
     return v;
   }
   const made = new Set(), mats = {};
