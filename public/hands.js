@@ -60,9 +60,12 @@ const Hands = (() => {
   /* where the forearm meets the hand: the same place in every pose, seen from the origin */
   const WRIST = { relax: [0, 0, -.2], fist: [.02, 0, -.24], knife: [.045, 0, -.3], gun: [.045, 0, -.32], cup: [.045, 0, -.32], wrap: [.08, 0, -.36] };
   const made = {};
+  /* 'palm.' before a pose is that hand without its fingers, and lines(pose) are those fingers and the thumb, each a list of [from, to, thickness]. For fingers.js */
+  const groups = pose => pose.startsWith('palm.') ? POSES[pose.slice(5)]().slice(0, 1) : POSES[pose](), lines = pose => POSES[pose]().slice(1).map(g => g.l);
+  for (const p in POSES) if (WRIST[p]) WRIST['palm.' + p] = WRIST[p];
   function verts(pose, side, fat = 0, fine = false) {
-    const skin = c => { const l = smoothSkin(POSES[pose]().map(g => ({ k: g.k, l: g.l.map(([a, b, ...r]) => [[a[0] * side, a[1], a[2]], [b[0] * side, b[1], b[2]], ...r]) })), c, .035, fat); return l; };
-    const v = skin(fine ? .027 : .046); v.low = skin(.062); return v;
+    const skin = c => { const l = smoothSkin(groups(pose).map(g => ({ k: g.k, l: g.l.map(([a, b, ...r]) => [[a[0] * side, a[1], a[2]], [b[0] * side, b[1], b[2]], ...r]) })), c, .035, fat); return l; };
+    const v = skin(fine ? .027 : .046); v.low = skin(pose.startsWith('palm.') ? .078 : .062); return v;
   }
   function mesh(pose, side, fat = 0, fine = false) { const n = 'hand.' + pose + (side > 0 ? 'L' : 'R') + (fat || '') + (fine ? '!' : ''); if (!made[n]) { made[n] = 1; Gfx.mesh(n, verts(pose, side, fat, fine)); } return n; }
   /* the wrist of a hand drawn with M, and M itself from a weapon's matrix */
@@ -76,5 +79,5 @@ const Hands = (() => {
     return [Mat.mul(W, [0, 0, -1, 0, Math.sin(turn), c, 0, 0, c, -s, 0, 0, x, y, 0, 1]), 1, pose];
   }
   const isBlade = t => !(GRIPS[t] && GRIPS[t][4]);
-  return { POSES: Object.keys(POSES), WRIST, verts, mesh, wrist, place };
+  return { POSES: Object.keys(POSES), WRIST, lines, verts, mesh, wrist, place };
 })();
