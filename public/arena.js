@@ -382,7 +382,7 @@ const Arena = window.Arena = (() => {
   function close() {
     if (!on) return; const r = room, f = onLeave; free(); on = false; room = null; token = 0; onLeave = null; D = pair = drill = null; people.clear(); Bits.l = []; root.hidden = true; root.innerHTML = ''; $('wait').hidden = true; if (r) r.leave().catch(() => { }); Object.assign(Gfx.cam, before, { sun: null, dim: 1 }); if (f) f(); ui(true);
   }
-  return { open, close, paint, ui: draw, MAPS, get on() { return on; }, get state() { return { room, code, md, me, W, D, people, bag, stats, drill, DUMMY, inp, hp: [hpMe(), hpFoe()], myPeer }; } };
+  return { open, close, paint, ui: draw, MAPS, GUN, HEAD, CUT, STAB, REACH, Bang, bodyAt, slab, /* for shoot.js and fight.js */ get on() { return on; }, get state() { return { room, code, md, me, W, D, people, bag, stats, drill, DUMMY, inp, hp: [hpMe(), hpFoe()], myPeer }; } };
 })();
 
 /* while the arena is open it draws the screen in place of the hub and the menus */

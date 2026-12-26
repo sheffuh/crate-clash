@@ -1,0 +1,8 @@
+/* Shooting and 1v1s in the hub (shoot.js, fight.js) */
+#gunpad{position:fixed;right:14px;bottom:200px;touch-action:none}
+#gunpad button{width:84px;height:84px;min-height:0;padding:0;border-radius:50%;background:#ff5a4ed0;border-color:#ff8478;color:#fff;font-size:21px;touch-action:none;user-select:none;-webkit-user-select:none}
+#fightcard{position:fixed;left:50%;top:116px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 10px;width:max-content;max-width:calc(100% - 24px);padding:8px 10px 8px 14px;background:#111416e0;border-radius:6px}
+#fightcard p{margin:0;font-weight:600}#fightcard button{min-height:44px;font-size:17px}#fightcard .go{background:var(--go);border-color:var(--go);color:var(--on-go)}
+#fightcard.small{padding:0;background:none}#fightcard.small button{background:#1c2124e6}
+#fightcard kbd{font:600 13px var(--body);padding:1px 6px;margin-left:4px;border:1px solid currentColor;border-radius:3px;opacity:.8}
+@media(max-width:960px){#fightcard{top:166px}}

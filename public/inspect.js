@@ -120,6 +120,7 @@ const Inspect = window.Inspect = (() => {
     });
     me.vx = me.vz = 0;
   }
+  Inspect.stop = stop; /* shooting ends it */
   Hub.button({ id: 'inspect', label: 'Inspect', key: 'KeyI', show: () => !!Hub.me && !Hub.me.fx && Inspect.can(typeOf(Hub.me)), press: start });
   Hub.world({ step() { if (t0 < 0) return; const me = Hub.me, t = sec() - t0; if (!me || me.fx || me.hd !== what || t >= Inspect.len(typeOf(me)) || Hub.mode && Hub.mode !== mode) return stop(); Inspect.ticks(typeOf(me), was, t); was = t; } });
   Hub.onLeave(() => { t0 = -1; mode = null; });
