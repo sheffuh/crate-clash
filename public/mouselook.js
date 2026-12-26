@@ -8,7 +8,7 @@
      Look.locked   the mouse turns the camera now      Look.hint()   the line of help for the bottom of the hub */
 'use strict';
 const Look = (() => {
-  const SPEED = .0035, able = !!pad.requestPointerLock, locked = () => able && document.pointerLockElement === pad; let freed = false, asking = false, told = false;
+  const SPEED = .0035, able = !!pad.requestPointerLock, locked = () => able && document.pointerLockElement === pad; let freed = false, mine = false, asking = false, told = false;
   const desk = () => { const m = Hub.mode; return !!m && !!(m.look === undefined ? m.pointer || m.covers || m.noStick : !m.look) || !!document.querySelector('.hubhud [data-hub]'); };
   const wanted = () => {
     if (!able || touch || !Settings.get('lock') || !Show.on || document.body.dataset.ph !== 'show' || document.querySelector('dialog[open],#showbag') || /INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName)) return false;
@@ -19,14 +19,14 @@ const Look = (() => {
     if (asking || locked() || !document.hasFocus()) return; asking = true; const done = () => { asking = false; };
     try { const p = pad.requestPointerLock(); if (p && p.then) p.then(done, done); else setTimeout(done, 300); } catch { done(); } /* refused right after Esc or without a key or click: the next one tries again */
   }
-  const free = () => { if (locked()) document.exitPointerLock(); };
+  const free = () => { if (locked()) { mine = true; document.exitPointerLock(); } }; /* the browser can tell of it late, so remember who ended the lock */
   /* follows whatever opens and closes. Browsers let a page that let go of the mouse by itself take it back without a click */
   function sync() { if (!wanted()) free(); else if (!freed) lock(); }
   setInterval(sync, 100);
 
   const redraw = () => { if (Show.on) Show.ui(true); };
   document.addEventListener('pointerlockchange', () => {
-    if (locked()) { freed = false; if (!told) { told = true; setTimeout(() => { if (locked()) toast('The mouse moves the camera. Press Q to free it.'); else told = false; }, 4500); /* after the welcome message */ } } else if (!freed && document.hasFocus() && wanted()) Menu.escape(); /* not Q and not this file, so it was Escape */ redraw();
+    const own = mine; mine = false; if (locked()) { freed = false; if (!told) { told = true; setTimeout(() => { if (locked()) toast('The mouse moves the camera. Press Q to free it.'); else told = false; }, 4500); /* after the welcome message */ } } else if (!own && !freed && document.hasFocus() && wanted()) Menu.escape(); /* not Q and not this file, so it was Escape */ redraw();
   });
   addEventListener('keydown', e => {
     if (e.code !== 'KeyQ' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !wanted()) return; e.preventDefault(); e.stopImmediatePropagation(); if (locked()) { freed = true; free(); } else { freed = false; lock(); } redraw();

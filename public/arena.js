@@ -309,7 +309,7 @@ const Arena = window.Arena = (() => {
 
   /* ---------- controls ---------- */
   const inp = { x: 0, z: 0, fire: 0, fresh: 0, heavy: 0, aim: 0, jump: 0 }, keysDown = {}, WASD = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] }, ptr = new Map(); let stick = null, noLock = false, byTouch = false;
-  const locked = () => document.pointerLockElement === root, free = () => { calmDown(); if (locked()) document.exitPointerLock(); };
+  const locked = () => document.pointerLockElement === root, free = () => { calmDown(); if (locked()) { mine = true; document.exitPointerLock(); } };
   function calmDown() { for (const k in keysDown) keysDown[k] = 0; Object.assign(inp, { x: 0, z: 0, fire: 0, fresh: 0, heavy: 0, aim: 0, jump: 0 }); ptr.clear(); stick = null; }
   function lock() { if (locked() || noLock || !root.requestPointerLock) { noLock = noLock || !root.requestPointerLock; return; } try { const p = root.requestPointerLock(); if (p && p.catch) p.catch(e => { if (e && e.name !== 'SecurityError' && e.name !== 'InvalidStateError') { noLock = true; draw(true); } }); } catch { noLock = true; } }
   function turnBy(x, y, k = .0022) { const s = k * Settings.aim(byTouch, W.zoom) * lerp(1, GUN[W.gun.type].zoom, W.zoom); me.yaw -= x * s; me.yaw = diff(me.yaw, 0); me.pitch = clamp(me.pitch - y * s * Settings.up, -1.4, 1.4); }
@@ -333,7 +333,7 @@ const Arena = window.Arena = (() => {
   document.addEventListener('mousedown', e => { if (on && !byTouch && (locked() || noLock) && closed() && e.button === 2) pulling(2); });
   document.addEventListener('mouseup', e => { if (!on) return; if (e.button === 2) inp.aim = inp.heavy = 0; else inp.fire = 0; });
   document.addEventListener('wheel', e => { if (on && closed() && (locked() || noLock)) swap(e.deltaY > 0 ? 'blade' : 'gun'); }, { passive: true });
-  let had = false; document.addEventListener('pointerlockchange', () => { const was = had; had = locked(); if (!on) return; if (!locked()) { calmDown(); if (was && closed() && document.hasFocus()) Menu.escape(); /* the browser took Escape to end the lock */ } draw(true); });
+  let had = false, mine = false; document.addEventListener('pointerlockchange', () => { const was = had && !mine; had = locked(); mine = false; if (!on) return; if (!locked()) { calmDown(); if (was && closed() && document.hasFocus()) Menu.escape(); /* the browser took Escape to end the lock */ } draw(true); });
   /* first in line, so that the hub under the arena does not also act on these keys */
   addEventListener('keydown', e => {
     if (!on || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return; e.stopImmediatePropagation(); if (e.code === 'Escape') { if (panel) { panel = ''; draw(true); } return; } if (/BUTTON/.test(e.target.tagName) && /Space|Enter/.test(e.code) || e.code === 'Tab') return;
