@@ -124,16 +124,16 @@ const Fight = window.Fight = (() => {
   function bar(x, y, z, hp) { const p = Gfx.project(x, y, z); if (p[2] < .5) return; const w = clamp(420 / p[2], 24, 90); cx.fillStyle = '#0d1011d0'; cx.fillRect(p[0] - w / 2 - 2, p[1] - 2, w + 4, 9); cx.fillStyle = hp > 40 ? UI.go : UI.out; cx.fillRect(p[0] - w / 2, p[1], w * hp / 100, 5); }
   Hub.world({
     step(dt) { look(dt); card(); },
-    draw(tm) { for (const { a, v } of rings()) if (Hub.near(v[6], v[7], 80)) { const y = D && D.foe === a || a === Hub.me ? D.y || 0 : a.on ? Hub.ground(v[6], v[7], a.y + .3) : a.y; Gfx.glow('ring', T(v[6], y + .1, v[7], RING * 2, .6, RING * 2), '#ff5a4e', .55); } },
+    draw(tm) { for (const { a, v } of rings()) if (Hub.near(v[6], v[7], 80)) { const y = D && D.foe === a || a === Hub.me ? D.y || 0 : a.on ? Hub.ground(v[6], v[7], a.y + .3) : a.y; for (let i = 0; i < 44; i++) { const q = i / 44 * TAU; Gfx.glow('box', T(v[6] + sin(q) * RING, y + .12, v[7] + cos(q) * RING, 1.3, .1, .12, q), '#ff5a4e', .7); } } },
     words() {
       for (const { me, a, v } of Hub.peers('du')) if (!me && !a.hid && a.lod !== 2 && Hub.near(a.x, a.z, 45) && !Hub.unseen(a.x, a.y, a.z)) { const h = health(a, v); if (h > 0 && Hub.sight(Gfx.cam.eye, [a.x, a.y + 1.6, a.z]) === 1) bar(a.x, a.y + 2.2, a.z, h); }
-      if (!D) return; const w = Gfx.w, h = Gfx.h, X = w / 2, small = w < 700, top = small ? 122 : 30, W2 = small ? 118 : 190, t = Shoot.type, g = Arena.GUN[t];
+      if (!D) return; const w = Gfx.w, h = Gfx.h, X = w / 2, small = w < 700, top = small ? 122 : w < 1200 ? 86 : 30, W2 = small ? 118 : 190, t = Shoot.type, g = Arena.GUN[t];
       if (hurt) { const r = cx.createRadialGradient(X, h / 2, min(X, h / 2) * .7, X, h / 2, hypot(X, h / 2)); r.addColorStop(0, 'rgba(200,30,20,0)'); r.addColorStop(1, `rgba(200,30,20,${.65 * hurt})`); cx.fillStyle = r; cx.fillRect(0, 0, w, h); }
       /* both players, health and rounds won */
       cx.fillStyle = '#111416e0'; cx.beginPath(); cx.roundRect(X - W2 - 34, top - 18, W2 * 2 + 68, 50, 6); cx.fill(); [[hpMe(), 'You', D.side, -1], [hpFoe(), nick(D.foe), 1 - D.side, 1]].forEach(([hp, n, i, s]) => { const x0 = s < 0 ? X - W2 - 22 : X + 44, L = W2 - 22; fitTxt(cx, n, x0 + L / 2, top - 3, 18, L, UI.text); cx.fillStyle = '#39424b'; cx.fillRect(x0, top + 12, L, 9); cx.fillStyle = hp > 40 ? UI.go : UI.out; const f = L * hp / 100; cx.fillRect(s < 0 ? x0 + L - f : x0, top + 12, f, 9); txt(cx, D.s[i], X + s * 24, top + 6, 30, s < 0 ? UI.go : UI.out); });
       if (D.p === 'live') txt(cx, max(0, ceil(LIMIT - D.t)), X, top + 6, 15, UI.soft); if (D.p === 'count') { txt(cx, max(1, ceil(COUNT - D.t)), X, h * .36, 76, SUN, UI.dark); txt(cx, 'First to ' + WINS, X, h * .36 + 52, 20, '#fff', UI.dark); } if (D.p === 'sync') txt(cx, 'Get ready', X, h * .36, 40, SUN, UI.dark);
       if (note && sec() - note.at < note.long) fitTxt(cx, note.t, X, D.p === 'count' ? h * .24 : h * .3, small ? 34 : 44, w - 30, note.c, UI.dark);
-      const y = small ? h * .62 : h - 40, al = small ? 'left' : 'left', x = 16; txt(cx, g ? Shoot.W.load ? 'Reloading' : Shoot.ammo() + ' / ' + g.mag : 'Knife', x, y - 22, 26, '#fff', UI.dark, al); if (g) txt(cx, g.nm, x, y + 2, 15, UI.text, UI.dark, al); if (!touch) fitTxt(cx, '1 next gun, 2 knife, R reload, right click to aim or stab', X, h - 14, 14, w - 420, UI.soft, UI.dark);
+      const y = small ? h * .62 : h - 40, al = 'left', x = 16; txt(cx, g ? Shoot.W.load ? 'Reloading' : Shoot.ammo() + ' / ' + g.mag : 'Knife', x, y - 22, 26, '#fff', UI.dark, al); if (g) txt(cx, g.nm, x, y + 2, 15, UI.text, UI.dark, al); if (!touch) fitTxt(cx, '1 next gun, 2 knife, R reload, right click to aim or stab', X, h - 14, 14, w - 420, UI.soft, UI.dark);
     }
   });
   const reset = () => { ask = offer = near = D = null; sig = ''; note = null; box.hidden = true; box.innerHTML = ''; };

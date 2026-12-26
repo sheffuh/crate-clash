@@ -5,14 +5,14 @@
      Shoot.out                        a shot was fired a moment ago, so the camera is over the shoulder and there is a crosshair
      Shoot.rules                      set by fight.js during a fight: { live(), foe(), hit(damage, head, point) }. Only then is there ammo, aiming and damage
      Shoot.ray(from, direction, max)  how far until a wall or the ground
-   Shared as `sh`: [shots so far, 1 while an automatic gun keeps firing, how far up it points, 1 for a stab]. An automatic gun sends its start
+   Shared as `sh`: [a number that goes up with every pull of the trigger, 1 while an automatic gun keeps firing, how far up it points, 1 for a stab]. An automatic gun sends its start
    and its end, not every bullet, so that a crowd that shoots costs little traffic. */
 'use strict';
 const Shoot = window.Shoot = (() => {
   const { sin, cos, min, max, hypot, atan2, asin, sqrt, exp, PI } = Math, EYE = 1.5, FAR = 70, SEEN = 60, HEARD = 45, CALM = 2.5, SWING = .4, sec = () => performance.now() / 1000;
   const guns = () => Arena.GUN, typeOf = a => a && a.hd && SKINS[a.hd.s] ? SKINS[a.hd.s][0] : '', isGun = t => Object.hasOwn(guns(), t), armed = t => !!t && Inspect.can(t);
   const by = new Set(), W = { cool: 0, kick: 0, heat: 0, swing: 9, heavy: 0, load: 0, zoom: 0, ammo: {}, fresh: 0, aim: 0, out: 0, high: 0 };
-  let shots = Math.floor(Math.random() * 1e5), hold = 0, told = '', toldAt = 0, rules = null, lines = [], marks = [], hits = [], mark = 0, breath = 12;
+  let shots = Math.floor(Math.random() * 1e5), pulls = shots, hold = 0, told = null, toldAt = 0, rules = null, lines = [], marks = [], hits = [], mark = 0, breath = 12;
 
   /* ---------- where a shot goes ---------- */
   function ray(o, d, far = FAR) {
@@ -28,9 +28,9 @@ const Shoot = window.Shoot = (() => {
   const SMALL = .9; function body(a, o, d) { const p = { x: a.x, y: a.y, z: a.z, yaw: a.ang }, [t, head] = Arena.bodyAt(p, [a.x + (o[0] - a.x) / SMALL, a.y + (o[1] - a.y) / SMALL, a.z + (o[2] - a.z) / SMALL], d); return [t * SMALL, head]; }
   /* the direction the player aims in. From outside it goes to whatever is in the middle of the screen */
   function aimed() {
-    const me = Hub.me, v = Hub.view, o = [me.x, me.y + EYE, me.z]; if (v.first) return { o, yaw: v.yaw, up: -v.pitch + W.kick * .5 };
+    const me = Hub.me, v = Hub.view, o = [me.x, me.y + EYE, me.z]; if (v.first) return { o, yaw: v.yaw, level: -v.pitch, up: -v.pitch + W.kick * .5 };
     const e = Gfx.cam.eye, a = Gfx.cam.at, l = hypot(a[0] - e[0], a[1] - e[1], a[2] - e[2]) || 1, c = [0, 1, 2].map(i => (a[i] - e[i]) / l), near = max(0, (me.x - e[0]) * c[0] + (o[1] - e[1]) * c[1] + (me.z - e[2]) * c[2]) + .7, s = along(e, c, near), p = along(s, c, max(1.5, ray(s, c))), d = p.map((q, i) => q - o[i]);
-    return { o, yaw: atan2(d[0], d[2]), up: atan2(d[1], hypot(d[0], d[2])) + W.kick * .5 };
+    const level = atan2(d[1], hypot(d[0], d[2])); return { o, yaw: atan2(d[0], d[2]), level, up: level + W.kick * .5 };
   }
 
   /* ---------- pulling the trigger ---------- */
@@ -69,21 +69,22 @@ const Shoot = window.Shoot = (() => {
     const d = dirOf(a.yaw, a.up), l = /^(rifle|carbine|sniper|shotgun|smg)$/.test(t) ? .95 : .8; return [p.x + d[0] * l - cos(a.yaw) * .13, p.y + 1.22 + d[1] * l, p.z + d[2] * l + sin(a.yaw) * .13];
   }
   /* tell the others, at most five times a second */
-  function tell(force) {
-    const t = sec(), v = [shots, hold, Math.round(aimUp * 20) / 20, W.heavy], s = v.join(); if (s === told || t - toldAt < .2) return; if (!force && v[0] === +told.split(',')[0] && v[1] === +told.split(',')[1] && t - toldAt < .6) return; told = s; toldAt = t; Hub.share('sh', v);
+  function tell() {
+    const t = sec(), v = [pulls, hold, Math.round(aimUp * 10) / 10, W.heavy], o = told; if (t - toldAt < .2 || o && v.every((q, i) => q === o[i])) return;
+    if (o && v[0] === o[0] && v[1] === o[1] && (!hold || t - toldAt < .6)) return; /* where it points matters only while it fires */ told = v; toldAt = t; Hub.share('sh', v);
   }
 
   let aimUp = 0;
   function step(dt) {
-    const me = Hub.me, tm = sec(), t = typeOf(me), g = isGun(t) ? guns()[t] : null, down = by.size > 0;
+    const me = Hub.me, tm = sec(), t = typeOf(me), g = isGun(t) ? guns()[t] : null, down = by.size > 0 || W.fresh > 0; /* also a tap that was over before this frame */
     W.cool = max(0, W.cool - dt); W.kick *= exp(-dt * 7); W.heat = max(0, W.heat - dt * 2.6); W.swing += dt; mark = max(0, mark - dt * 4); breath = min(12, breath + dt * 24);
     if (W.load && (W.load -= dt) <= 0) { W.load = 0; if (g) W.ammo[t] = g.mag; Arena.Bang.click(); } W.zoom += ((rules && W.aim && g && !W.load ? 1 : 0) - W.zoom) * min(1, dt * 14);
     const go = down && can(); if (!go && down && !can() && !rules) by.clear();
     /* automatic guns, knives and thumbs may hold the trigger. A click just before the weapon is ready still counts */
     if (go && !W.cool && !W.load && (W.fresh || !g || g.auto || touch)) { if (rules && g && ammo() <= 0) reload(); else fire(tm); } if (W.fresh && tm - W.fresh > .12) W.fresh = 0;
-    const on = tm - W.out < CALM && usual(); if (on) { aimUp = clamp(aimed().up, -1.3, 1.3); if (!Hub.view.first) { me.ang += diff(Hub.view.yaw, me.ang) * min(1, dt * 18); } }
+    const on = tm - W.out < CALM && usual(); if (on) { aimUp = clamp(aimed().level, -1.3, 1.3); if (!Hub.view.first) { me.ang += diff(Hub.view.yaw, me.ang) * min(1, dt * 18); } }
     else if (!Hub.view.first && !Hub.mode && Hub.view.pitch < .05) Hub.view.pitch += (.08 - Hub.view.pitch) * min(1, dt * 5);
-    hold = go && g && g.auto && !W.load && tm - W.out < .3 ? 1 : 0; if (told || W.out) tell();
+    { const was = hold; hold = go && by.size && g && g.auto && !W.load && tm - W.out < .5 ? 1 : 0; if (hold && !was) pulls = shots; else if (!g || !g.auto) pulls = shots; else if (!hold && !was && tm === W.out) pulls = shots; } if (told || W.out) tell();
     for (const a of Hub.people) if (a !== me) others(a, dt); hits = hits.filter(h => (h.t += dt) < .9); lines = lines.filter(l => (l.t += dt) < .07); if (marks.length && tm - marks[0].t > 12) marks.shift();
   }
 
@@ -102,7 +103,7 @@ const Shoot = window.Shoot = (() => {
   const REST = [-.36, .06, .3], CUTS = [[0, REST], [.24, [-.62, .44, .06]], [.6, [.12, .2, .52]], [1, REST]], STABS = [[0, REST], [.3, [-.42, .24, -.04]], [.55, [-.1, .32, .66]], [1, REST]];
   function path(l, u) { let i = 0; while (i < l.length - 2 && u > l[i + 1][0]) i++; const [a, p] = l[i], [b, q] = l[i + 1], k = clamp((u - a) / (b - a), 0, 1), e = k * k * (3 - 2 * k); return p.map((v, j) => lerp(v, q[j], e)); }
   Hub.wear('sh', { pose(a) {
-    const me = a === Hub.me, r = me ? { out: W.out, up: aimUp, swing: W.swing, heavy: W.heavy } : recs.get(a), t = typeOf(a); if (!r || !armed(t) || a.fx || sec() - r.out > (isGun(t) ? CALM : SWING)) return null;
+    const me = a === Hub.me, r = me ? { out: W.out, up: aimUp + W.kick, swing: W.swing, heavy: W.heavy } : recs.get(a), t = typeOf(a); if (!r || !armed(t) || a.fx || sec() - r.out > (isGun(t) ? CALM : SWING)) return null;
     if (isGun(t)) return { hold: 2, aim: r.up, point: [a.ang, -r.up] }; return { strike: path(r.heavy ? STABS : CUTS, r.swing / SWING) };
   } });
   /* first person: M is where the weapon rests in view, in the space C of the camera. Returns where it is now */
@@ -124,7 +125,7 @@ const Shoot = window.Shoot = (() => {
     for (const [c, w] of [['#0d1011', 4], [mark ? UI.go : '#fff', 2]]) { cx.strokeStyle = c; cx.lineWidth = w; cx.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { cx.moveTo(X + a * (5 + wide), Y + b * (5 + wide)); cx.lineTo(X + a * (12 + wide), Y + b * (12 + wide)); } cx.stroke(); }
   }
   Hub.world({ step, draw, words });
-  const quiet = () => { by.clear(); W.aim = hold = 0; }; Hub.onLeave(() => { quiet(); told = ''; W.out = 0; lines = []; marks = []; hits = []; });
+  const quiet = () => { by.clear(); W.aim = hold = 0; }; Hub.onLeave(() => { quiet(); told = null; W.out = 0; lines = []; marks = []; hits = []; });
 
   /* ---------- mouse, key and thumb. mouselook.js calls press('mouse') for a click with nothing to use in front of the player ---------- */
   addEventListener('mouseup', e => { if (e.button === 0) letGo('mouse'); else if (e.button === 2) { letGo('stab'); W.aim = 0; } }, true); addEventListener('blur', quiet);
@@ -137,7 +138,7 @@ const Shoot = window.Shoot = (() => {
   btn.addEventListener('pointermove', e => { if (!at || e.pointerId !== at[0] || !Hub.me) return; const v = Hub.view, k = rules ? Settings.aim(true) : Settings.look(true); v.yaw -= (e.clientX - at[1]) * .0065 * k; v.pitch = clamp(v.pitch + (e.clientY - at[2]) * .004 * k * Settings.up, ...v.range); at[1] = e.clientX; at[2] = e.clientY; });
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) btn.addEventListener(n, () => { at = null; letGo('touch'); }); btn.addEventListener('contextmenu', e => e.preventDefault());
   setInterval(() => {
-    const me = Show.on && Hub.me, t = typeOf(me), on = !!me && touch && armed(t) && !me.fx && usual() && document.body.dataset.ph === 'show' && !document.querySelector('dialog[open],#showbag,#hubsheet'); if (box.hidden === on) { box.hidden = !on; if (!on) letGo('touch'); } if (!on) return;
+    const me = typeof Arena !== 'undefined' && Show.on && Hub.me, t = typeOf(me), on = !!me && touch && armed(t) && !me.fx && usual() && document.body.dataset.ph === 'show' && !document.querySelector('dialog[open],#showbag,#hubsheet'); if (box.hidden === on) { box.hidden = !on; if (!on) letGo('touch'); } if (!on) return;
     const s = isGun(t) ? 'Fire' : 'Slash'; if (btn.textContent !== s) btn.textContent = s; const r = document.querySelector('.showacts'), h = r ? innerHeight - r.getBoundingClientRect().top + 12 : 90, b = h + 'px'; if (box.style.bottom !== b) box.style.bottom = b;
   }, 150);
 
