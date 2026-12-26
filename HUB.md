@@ -81,6 +81,7 @@ To animate a whole body yourself, return `{ hide: true }` from `pose` and draw y
 
 On a computer the mouse is locked to the camera while people walk and ride (`public/mouselook.js`). It is freed by itself in a mode with `pointer`,
 `covers`, `noStick` or `data-hub` buttons in its `hud`, and while a sheet or dialog is open. Set `look: true` or `look: false` on a mode to decide yourself.
+Escape opens the menu. Only in a mode that needs the cursor does it leave the mode, unless `noExit` is set. E leaves the other modes without `noExit`, unless their `key()` uses it. Such a mode sets `exitKey: false`, so its leave button doesn't say (E).
 
 ## Shooting
 

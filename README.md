@@ -178,7 +178,7 @@ Slow lofi tracks play in the hub, more quietly in the practice range and 1v1, an
 
 ### Menu and settings
 
-The **Menu** button is in the top row of every screen, and the O key opens it in the hub and the arena.
+The **Menu** button is in the top row of every screen. **Esc** opens the menu too, and closes it again. When a panel, a shop or a table game is open, Esc closes that first. With the mouse locked, Esc frees it and opens the menu in one press. O also opens the menu in the hub and the arena.
 
 - **Rides** lists every ride you own. The **Rides** button at the bottom of the hub (or T) opens it too. Pick one to equip it, then press **Get on**, or R at any time in the hub. If you are already riding, picking another switches to it on the spot.
 - **Character** changes how you look, with everything you own to wear.
@@ -234,14 +234,14 @@ A challenge goes away by itself after 12 seconds. Someone who was refused or ign
 | Click | Use what is in front of you, or else shoot or swing, while the mouse is locked |
 | J | Shoot or swing |
 | B | Challenge someone near you to a 1v1. Y accepts a challenge and N refuses it |
-| E | Use what is in front of you |
+| E | Use what is in front of you, or get up or off again |
 | Right click | Show off the skin in your hand |
 | F | Inspect the skin in your hand |
 | C | Switch between first and third person |
 | M | Map: guide me to a place, or go straight there |
 | R | Get on or off your ride |
 | T | Rides: switch your ride, the same as the **Rides** button at the bottom |
-| O | Menu: rides, character, sound and settings |
+| Esc or O | Menu: rides, character, sound and settings |
 | G | Emotes |
 | H | Dap up, and the timed press in it |
 | C, on a flying ride | Go down |

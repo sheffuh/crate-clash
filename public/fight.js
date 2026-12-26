@@ -57,9 +57,9 @@ const Fight = window.Fight = (() => {
   function push() { Hub.share('du', ['ok', D.foe.id, D.n, D.side, D.round, D.dealt, r2(D.x), r2(D.z), ...(D.side ? [] : [[D.p, D.s[0], D.s[1], D.w, ...(D.spots || [D.x, D.z, D.x, D.z])]])]); }
   function begin(foe, n, side, [x, z]) {
     const me = Hub.me, was = me.hd, m = Hub.take({
-      id: 'fight', eyes: true, jumps: true, exit: 'Give up', get fallen() { return !!D && !hpMe(); }, hud: () => '',
+      id: 'fight', eyes: true, jumps: true, exit: 'Give up', exitKey: false, /* E is too close to the keys for walking to lose a fight with */ get fallen() { return !!D && !hpMe(); }, hud: () => '',
       get buttons() { return touch ? [{ id: 'swap', label: () => D && D.slot === 'gun' ? 'Knife' : 'Gun', big: false, press: swap }, { id: 'next', label: 'Next gun', big: false, press: nextGun }, { id: 'load', label: 'Reload', big: false, press: Shoot.reload }, { id: 'jump', label: 'Jump', big: false }] : []; },
-      key(code, down) { if (!down) return false; if (code === 'Digit1') nextGun(); else if (code === 'Digit2') take('knife'); else if (code === 'KeyR') Shoot.reload(); else return false; return true; },
+      key(code, down) { if (!down) return false; if (code === 'Digit1') nextGun(); else if (code === 'Digit2') take('knife'); else if (code === 'KeyR') Shoot.reload(); else return code === 'KeyE'; return true; },
       leave() { const d = D; D = null; Shoot.rules = null; Hub.share('du', null); if (Hub.me) { Hub.me.hd = was && Show.state.bag.some(q => q.id === was.id) ? was : null; Hub.view.pitch = .06; } if (d && d.p !== 'over' && d.p !== 'sync') { toast('You gave up'); Snd.lose(); } }
     });
     offer = ask = null; hurt = 0; note = null; const t = Shoot.typeOf(me); D = { mode: m, foe, n, side, x, z, round: 0, dealt: 0, p: 'sync', t: 0, s: [0, 0], w: -1, away: 0, dead: 0, spots: null, slot: 'gun', gun: Shoot.isGun(t) ? was : skin(q => q === 'rifle'), knife: blade(t) ? was : skin(blade), shown: 100, beep: 9 };

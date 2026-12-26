@@ -1,4 +1,5 @@
-/* Crate Clash menu: one panel with tabs, opened by the Menu button on every screen or by O in the hub and the arena.
+/* Crate Clash menu: one panel with tabs, opened by the Menu button or Escape on every screen, or by O in the hub and the arena.
+   Escape closes whatever is open first. Only when nothing is, it opens the menu.
    It holds the ride picker and the settings. Load after items.js and riding.js.
 
    Another file can add its own tab, loaded after this one:
@@ -49,6 +50,15 @@ const Menu = (() => {
     if (find(id)) { if (id !== cur) leave(); cur = id; } else if (!find(cur)) cur = tabs[0].id;
     if (!dlg.open) { if (document.querySelector('dialog[open]')) return; if (document.pointerLockElement) document.exitPointerLock(); dispatchEvent(new Event('blur')); /* lets go of every key and finger the game thinks is down */ clearInput(); dlg.showModal(); } draw();
   }
+  /* Escape. With a locked mouse the browser keeps the key for itself and only tells the page that the lock ended, so mouselook.js and
+     arena.js call this then. Should the key arrive as well, it must not close the menu it just opened */
+  let escAt = -999; const byEscape = () => { if (dlg.open || document.querySelector('dialog[open]')) return; escAt = performance.now(); show(); };
+  const shuts = () => { const ph = document.body.dataset.ph, m = Hub.mode; return ph === 'arena' ? !!document.querySelector('#arena .arbag,#arena .arduel') : ph === 'show' && (!!document.querySelector('#hubsheet,#showbag') || !!m && !m.noExit && Look.desk()); };
+  addEventListener('keydown', e => {
+    if (e.code !== 'Escape' || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+    if (dlg.open) { if (e.repeat || performance.now() - escAt < 250) { e.preventDefault(); e.stopImmediatePropagation(); } return; }
+    if (e.repeat || document.querySelector('dialog[open]') || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || shuts()) return; e.preventDefault(); e.stopImmediatePropagation(); byEscape();
+  }, true);
   btn.addEventListener('click', () => { btn.blur(); show(); });
   dlg.addEventListener('close', () => { leave(); clearInput(); });
   for (const n of ['keydown', 'keyup']) dlg.addEventListener(n, e => { e.stopPropagation(); if (n !== 'keydown' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT/.test(e.target.tagName)) return; const t = find(cur); if (e.code === 'KeyO') dlg.close(); else if (t && t.key) t.key(e.code); });
@@ -91,5 +101,5 @@ const Menu = (() => {
       Settings.set(id, el.value); const v = Settings.get(id); el.setAttribute('aria-valuetext', say(v)); el.closest('.slide').querySelector('output').textContent = num(v);
     }
   });
-  return { tab, show, draw, close: () => dlg.close(), get open() { return dlg.open; } };
+  return { tab, show, escape: byEscape, draw, close: () => dlg.close(), get open() { return dlg.open; } };
 })();
