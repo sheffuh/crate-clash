@@ -9,7 +9,7 @@ const Match = (() => {
   const ABSENT = 60000, LATE = 15000;
   /* the rules, by the game's name. first is the seat that begins.
      start(first): the opening position. play(s, move): the next position, or null if the move is not allowed. over(s): null, or { w: winner or -1, why }.
-     turn(s, first): the seat to move. win(w, first): turns over()'s winner into a seat. bot(s, skill 0 to 2): a move. limit: seconds for a move. pause: how long, in ms, a bot waits after a move */
+     turn(s, first): the seat to move. win(w, first): turns over()'s winner into a seat. bot(s, skill 0 to 2): a move. limit: seconds for a move. pause: how long, in ms, a bot waits after a move, its own too when it goes again; a number or a function of the position */
   const KINDS = {};
   const hashOf = str => { let a = 5381, b = 52711; for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); a = Math.imul(a, 33) ^ c; b = Math.imul(b, 31) + c | 0; } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
   const firstOf = g => parseInt(hashOf(g + '!').slice(-1), 36) & 1, word = () => Math.random().toString(36).slice(2, 10), ENDS = /^([RTA])([01])$|^[DV]$/;
@@ -34,6 +34,7 @@ const Match = (() => {
   }
 
   /* skins as they travel: [type/name, rarity, wear, value] */
+  const rest = g => typeof g.k.pause === 'function' ? g.k.pause(g.s) : g.k.pause || 700;
   const pack = d => [d.key, d.k, d.w, d.v], worth = l => l.reduce((s, q) => s + q[3], 0);
   function clean(l) {
     if (!Array.isArray(l)) return []; return l.slice(0, 20).map(q => { if (!Array.isArray(q)) return null; const s = SKINS.find(k => k[0] + '/' + k[1] === q[0]); if (!s) return null; const k = Number.isInteger(s[6]) ? s[6] : clamp(q[1] | 0, 0, RAR.length - 1), top = BASE[k] ? baseOf(s)[1] * 1.51 : 1e4; return [q[0], k, clamp(q[2] | 0, 0, WEAR.length - 1), Math.round(clamp(+q[3] || 0, 0, top) * 100) / 100]; }).filter(Boolean);
@@ -104,7 +105,7 @@ const Match = (() => {
     function again() { if (!me || !game || !game.end) return; const b = me.b; reset(); send(); look(); if (b && !other()) bot(b); }
 
     /* ---------- playing ---------- */
-    function move(e) { if (!playing() || leaving || !me.b && !env.connected() || game.turn !== me.s && e !== 'R' + me.s || !game.add(e)) return false; me.dr = 0; botAt = performance.now() + (game.k.pause || 700); if (game.end) finish(); send(); return true; }
+    function move(e) { if (!playing() || leaving || !me.b && !env.connected() || game.turn !== me.s && e !== 'R' + me.s || !game.add(e)) return false; me.dr = 0; botAt = performance.now() + rest(game); if (game.end) finish(); send(); return true; }
     function offerDraw() { if (!playing() || me.b) return; me.dr = game.l.length + 1; send(); tick(); }
     const drawOffered = () => { const o = other(), n = game ? game.l.length + 1 : 0; return { mine: playing() && me.dr === n, theirs: playing() && !!o && o.tb.g === me.g && o.tb.dr === n }; };
     function finish() {
@@ -121,7 +122,7 @@ const Match = (() => {
         if (me.ok && (!o || agreed(o) !== me.ok && o.tb.g !== me.ok)) { me.ok = ''; send(); return; }
         if (me.ok && (o.tb.ok === me.ok || o.tb.g === me.ok)) begin(me.ok); return;
       }
-      if (!game || game.end) return; if (me.b) { if (game.turn !== me.s && t > botAt) { game.add(game.k.bot(game.s, me.b - 1)); if (game.end) finish(); send(); } return; }
+      if (!game || game.end) return; if (me.b) { if (game.turn !== me.s && t > botAt) { game.add(game.k.bot(game.s, me.b - 1)); botAt = t + rest(game); if (game.end) finish(); send(); } return; }
       if (!env.connected()) { missing = 0; game.at = t; return; }
       const here = o && o.tb.g === me.g; if (here) { missing = 0; if (game.merge(o.tb.l, resume && !game.met ? undefined : o.tb.s)) { me.dr = 0; if (game.end) finish(); send(); } } else { missing = missing || t; if (t - missing > (resume ? Math.min(ABSENT, 20000) : ABSENT)) { game.add(resume && !game.met ? 'V' : 'A' + (1 - me.s)) || game.add('A' + (1 - me.s)); finish(); send(); } }
       if (game.end) return; if (here) { game.met = true; const d = drawOffered(); if (d.mine && d.theirs && game.add('D')) { finish(); return send(); } }

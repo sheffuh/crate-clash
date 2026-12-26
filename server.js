@@ -34,7 +34,7 @@ const adminServer = require('./admin-server.js'), admin = adminServer(rooms, cod
    They have places of their own, so they never keep a player out, and get their updates less often to save traffic */
 function watches(p) { return p.state ? !!p.state.v && !p.state.j : p.watch; }
 /* how someone looks: a number, or two of them as text. See public/body.js */
-const look = v => Number.isInteger(v) && v >= 0 && v < 2 ** 45 || typeof v === 'string' && /^\d{1,14}\.\d{1,8}$/.test(v) ? v : 0;
+const look = v => Number.isInteger(v) && v >= 0 && v < 2 ** 51 || typeof v === 'string' && /^\d{1,16}\.\d{1,8}$/.test(v) ? v : 0;
 /* what the hub shows about a match: whether it is running, the round, the minigame, and who plays */
 function live(r) {
   if (!r || r.open) return 0; const people = [...r.people.values()], h = people.find(p => p.state && obj(p.state.g)); if (!h) return 0; const g = h.state.g, int = (v, b) => Number.isInteger(v) && v >= 0 && v <= b ? v : 0;

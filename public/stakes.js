@@ -6,7 +6,7 @@
 'use strict';
 const Stakes = (() => {
   const RATE = 10, MOST = 10, MAX_SKINS = 10, MIN_COINS = 10, MAX_COINS = 1e6;
-  const GUNS = new Set(['pistol', 'revolver', 'handcannon', 'smg', 'shotgun', 'carbine', 'rifle', 'sniper', 'karambit', 'knife', 'butterfly', 'bowie', 'dagger']);
+  const GUNS = new Set(['pistol', 'revolver', 'handcannon', 'smg', 'shotgun', 'carbine', 'rifle', 'sniper', 'karambit', 'knife', 'butterfly', 'bowie', 'dagger', ...Object.keys(GLOVES)]);
   const cents = v => Math.round(v * 100) / 100, num = n => n.toLocaleString('en-US');
   /* a random number from 0 up to 1 that cannot be predicted from earlier ones */
   const rnd = () => { const a = crypto.getRandomValues(new Uint32Array(2)); return (a[0] * 2 ** 21 + (a[1] >>> 11)) / 2 ** 53; };
@@ -15,11 +15,11 @@ const Stakes = (() => {
   const value = b => (b.coins || 0) + Math.round(dollars(b.skins || []) * RATE);
   const text = b => [b.skins && b.skins.length ? usd(dollars(b.skins)) + ' of skins' : '', b.coins ? num(b.coins) + ' coins' : ''].filter(Boolean).join(' and ') || 'nothing';
 
-  /* every gun and knife the game has except the ruby ones, which only come from the Knife case, with the lowest and highest price it can have in each wear */
+  /* every gun, knife and pair of gloves the game has except the gem knives, which only come from the knife cases, with the lowest and highest price it can have in each wear */
   let list = null;
   function prices() {
     if (list) return list; list = [];
-    SKINS.forEach((s, i) => { if (!GUNS.has(s[0]) || !BASE[s[6]] || isRuby(s)) return; const k = s[6], mul = k === KNIFE ? [1] : [...s[7]].map(c => CRATES[c] && CRATES[c][1]).filter(Boolean); if (!mul.length) return; WEAR.forEach((_, w) => { const q = k === KNIFE ? KNIFE_WEAR[w] : WEAR[w][1]; list.push({ s: i, k, w, lo: Math.ceil(BASE[k][0] * q * Math.min(...mul) * 100) / 100, hi: Math.floor(BASE[k][1] * q * Math.max(...mul) * 100) / 100 }); }); });
+    SKINS.forEach((s, i) => { if (!GUNS.has(s[0]) || !BASE[s[6]] || isGem(s)) return; const k = s[6], mul = k === KNIFE ? [1] : cratesOf(s).map(c => CRATES[c] && CRATES[c][1]).filter(Boolean); if (!mul.length) return; WEAR.forEach((_, w) => { const q = k === KNIFE ? KNIFE_WEAR[w] : WEAR[w][1]; list.push({ s: i, k, w, lo: Math.ceil(BASE[k][0] * q * Math.min(...mul) * 100) / 100, hi: Math.floor(BASE[k][1] * q * Math.max(...mul) * 100) / 100 }); }); });
     return list;
   }
   const cheapest = () => Math.min(...prices().map(p => p.lo));

@@ -115,7 +115,7 @@ const Hub = window.Hub = (() => {
   function model(type, f) { models[type] = f; }
   function item(row, x, y, z, s, ry, em) { models[row[0]] ? models[row[0]](row, x, y, z, s, ry, em) : drawGun3D(row[0], row[2], row[3], x, y, z, s, ry, 0, em); }
   /* the skin a person has in hand, in the hand matrix that drawChar returns with st.hold */
-  function carry(a, H) { const q = a.hd && SKINS[a.hd.s]; if (!q || !H) return; models[q[0]] ? models[q[0]](q, H[12], H[13], H[14], .46, a.ang - Math.PI / 2, .2) : heldGun(q[0], q[2], q[3], H, .5); }
+  function carry(a, H) { const q = a.hd && SKINS[a.hd.s]; if (!q || !H) return; models[q[0]] ? models[q[0]](q, H[12], H[13], H[14], .46, a.ang - Math.PI / 2, .2) : Inspect.held(q[0], q[2], q[3], H, .5, .05, a.ang, a.fx ? null : Inspect.of(a)); }
   /* a button beside My skins while walking around, with a key of its own: { id, label, key: 'KeyG', press(), show() (optional) } */
   const buttons = []; function button(o) { buttons.push(o); }
   const action = o => button({ ...o, press: o.use }); /* the same with use() in place of press(), for files written before button */
@@ -212,6 +212,7 @@ const Hub = window.Hub = (() => {
     for (const q of POSTS) if (Math.hypot(e[0] - q.x, e[2] - q.z) < 34 && inView(q.x, q.z, 3, 3)) for (const m of q.arms) Props.board(plots[m.id].name, m.x, m.y, m.z, m.a, .56, '#ffffff', 2.4, .05);
   }
   function words(tm) {
+    if (Inspect.of(who.me)) return; /* nothing is written over a weapon you are looking at */
     const e = Gfx.cam.eye, small = Gfx.w < 700;
     for (const id in sections) for (const s of sections[id]) if (s.words && shown(s) && away(s.p, e[0], e[2]) < 40) try { s.words(s.p, tm); } catch (x) { console.error(x); }
     for (const w of worlds) if (w.words) try { w.words(tm); } catch (x) { console.error(x); }

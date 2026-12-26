@@ -13,17 +13,18 @@
 const Arena = window.Arena = (() => {
   /* ---------- weapons: skins change the look only, so an expensive one is never stronger ---------- */
   /* dmg to the body (a head hit is HEAD times that), gap seconds between shots, mag size, rl reload seconds, sp spread, kick recoil,
-     far metres before damage starts to drop, auto held trigger, zoom view when aiming, s x y z how it sits in view */
+     far metres before damage starts to drop, auto held trigger, zoom view when aiming. How it sits in view (s x y z) is in inspect.js */
   const HEAD = 1.5, GUN = {
-    pistol: { nm: 'Pistol', dmg: 25, gap: .17, mag: 12, rl: 1.3, sp: .009, kick: .016, far: 18, zoom: .85, s: .42, x: -.25, y: -.27, z: .82, f: 900 },
-    handcannon: { nm: 'Hand cannon', dmg: 46, gap: .32, mag: 7, rl: 1.6, sp: .01, kick: .05, far: 24, zoom: .85, s: .42, x: -.25, y: -.28, z: .82, f: 420 },
-    revolver: { nm: 'Revolver', dmg: 52, gap: .42, mag: 6, rl: 1.9, sp: .007, kick: .055, far: 28, zoom: .8, s: .42, x: -.25, y: -.27, z: .8, f: 380 },
-    smg: { nm: 'SMG', dmg: 18, gap: .072, mag: 30, rl: 1.7, sp: .02, kick: .008, far: 11, auto: 1, zoom: .85, s: .32, x: -.25, y: -.26, z: .8, f: 1100 },
-    rifle: { nm: 'Rifle', dmg: 27, gap: .1, mag: 30, rl: 2, sp: .011, kick: .013, far: 40, auto: 1, zoom: .7, s: .3, x: -.24, y: -.26, z: .86, f: 650 },
-    carbine: { nm: 'Carbine', dmg: 24, gap: .088, mag: 30, rl: 1.9, sp: .01, kick: .011, far: 40, auto: 1, zoom: .65, s: .3, x: -.24, y: -.26, z: .84, f: 750 },
-    shotgun: { nm: 'Shotgun', dmg: 13, n: 8, gap: .8, mag: 6, rl: 2.2, sp: .06, kick: .06, far: 7, zoom: .9, s: .3, x: -.24, y: -.25, z: .88, f: 300 },
-    sniper: { nm: 'Sniper', dmg: 82, gap: 1.2, mag: 5, rl: 2.6, sp: .05, kick: .07, far: 99, zoom: .28, scope: 1, s: .28, x: -.24, y: -.27, z: .88, f: 260 }
+    pistol: { nm: 'Pistol', dmg: 25, gap: .17, mag: 12, rl: 1.3, sp: .009, kick: .016, far: 18, zoom: .85, f: 900 },
+    handcannon: { nm: 'Hand cannon', dmg: 46, gap: .32, mag: 7, rl: 1.6, sp: .01, kick: .05, far: 24, zoom: .85, f: 420 },
+    revolver: { nm: 'Revolver', dmg: 52, gap: .42, mag: 6, rl: 1.9, sp: .007, kick: .055, far: 28, zoom: .8, f: 380 },
+    smg: { nm: 'SMG', dmg: 18, gap: .072, mag: 30, rl: 1.7, sp: .02, kick: .008, far: 11, auto: 1, zoom: .85, f: 1100 },
+    rifle: { nm: 'Rifle', dmg: 27, gap: .1, mag: 30, rl: 2, sp: .011, kick: .013, far: 40, auto: 1, zoom: .7, f: 650 },
+    carbine: { nm: 'Carbine', dmg: 24, gap: .088, mag: 30, rl: 1.9, sp: .01, kick: .011, far: 40, auto: 1, zoom: .65, f: 750 },
+    shotgun: { nm: 'Shotgun', dmg: 13, n: 8, gap: .8, mag: 6, rl: 2.2, sp: .06, kick: .06, far: 7, zoom: .9, f: 300 },
+    sniper: { nm: 'Sniper', dmg: 82, gap: 1.2, mag: 5, rl: 2.6, sp: .05, kick: .07, far: 99, zoom: .28, scope: 1, f: 260 }
   };
+  for (const t in GUN) [GUN[t].s, GUN[t].x, GUN[t].y, GUN[t].z] = Inspect.SITS[t];
   const BLADE = { knife: 'Knife', karambit: 'Karambit', butterfly: 'Butterfly knife', bowie: 'Bowie knife', dagger: 'Dagger' }, CUT = { dmg: 40, gap: .42 }, STAB = { dmg: 70, gap: .95 }, REACH = 2.5;
   const isGun = t => !!GUN[t];
   /* everyone can borrow a plain one of each gun, so nobody turns up without a rifle */
@@ -87,10 +88,10 @@ const Arena = window.Arena = (() => {
 
   /* ---------- state ---------- */
   let on = false, room = null, code = '', token = 0, onLeave = null, md = 'range', last = 0, sig = '', panel = '', tab = 'gun', myPeer = '', sent = '', sentAt = 0, lastMatch = '', level = 1, before = {};
-  const people = new Map(), W = { gun: null, blade: null, slot: 'gun', ammo: {}, cool: 0, load: 0, heat: 0, kick: 0, swing: 9, heavy: 0, draw: 0, sh: 0, zoom: 0 };
+  const people = new Map(), W = { gun: null, blade: null, slot: 'gun', ammo: {}, cool: 0, load: 0, heat: 0, kick: 0, swing: 9, heavy: 0, draw: 0, sh: 0, zoom: 0, look: -1 };
   const me = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, on: true, yaw: Math.PI, pitch: 0 };
   let D = null, pair = null; /* D is the running match, pair the person I am offering to play */
-  let hits = [], lines = [], marks = [], mark = 0, markHead = 0, hurt = 0, note = null, shown = 100;
+  let hits = [], lines = [], marks = [], mark = 0, markHead = 0, hurt = 0, note = null, shown = 100, looks = 0;
   const held = () => W.slot === 'gun' ? W.gun : W.blade, map = () => D ? MAPS.duel : MAPS.range;
   const canFight = () => !D || D.p === 'live' && hpMe() > 0, say2 = (t, c = UI.text, for_ = 1.6) => { note = { t, c, at: performance.now(), for_ }; };
 
@@ -110,8 +111,10 @@ const Arena = window.Arena = (() => {
 
   /* ---------- shooting ---------- */
   function fill() { for (const t in GUN) W.ammo[t] = GUN[t].mag; W.load = W.cool = W.heat = 0; }
-  function reload() { const g = GUN[W.gun.type]; if (W.slot !== 'gun' || W.load || W.ammo[W.gun.type] >= g.mag) return; W.load = g.rl; Bang.click(); }
-  function swap(to) { if (to === W.slot) return; W.slot = to; W.load = 0; W.draw = .3; W.cool = Math.max(W.cool, .25); inp.aim = 0; push(true); draw(true); }
+  function reload() { const g = GUN[W.gun.type]; if (W.slot !== 'gun' || W.load || W.ammo[W.gun.type] >= g.mag) return; W.load = g.rl; W.look = -1; Bang.click(); }
+  /* a look at the skin. Shooting, aiming, reloading or changing the weapon ends it at once */
+  function inspect() { if (W.load || inp.aim || inp.fire || fell()) return; W.look = 0; looks++; push(true); }
+  function swap(to) { if (to === W.slot) return; W.slot = to; W.look = -1; W.load = 0; W.draw = .3; W.cool = Math.max(W.cool, .25); inp.aim = 0; push(true); draw(true); }
   function target(o, d, max) { /* the nearest thing a shot meets: { t, who, head } */
     let best = { t: wallAt(map(), o, d, max) }; for (const a of D ? [D.foe] : DUMMY) { if (a.down || D && hpFoe() <= 0) continue; const [t, h] = bodyAt(a, o, d); if (t < best.t) best = { t, who: a, head: h }; } return best;
   }
@@ -120,7 +123,7 @@ const Arena = window.Arena = (() => {
     const same = hits.find(h => h.who === q.who && h.t < .05); if (same) { same.n += n; same.head |= q.head; } else hits.push({ who: q.who, n, head: q.head, x: p[0], y: Math.max(p[1], q.who.y + 1.2) + .3, z: p[2], t: 0 }); Bang.ping(q.head); Bits.burst(...p, 3, ['#ffd070', '#fff'], 2);
   }
   function fire() {
-    const gun = W.slot === 'gun', o = [me.x, me.y + EYE, me.z]; W.sh++; Bang.shot(held().type);
+    const gun = W.slot === 'gun', o = [me.x, me.y + EYE, me.z]; W.look = -1; W.sh++; Bang.shot(held().type);
     if (!gun) {
       const w = inp.heavy ? STAB : CUT; W.heavy = inp.heavy; W.cool = w.gap; W.swing = 0; if (!D) stats.shots++;
       /* a swing is wide: try a small fan and take the nearest body */
@@ -141,6 +144,7 @@ const Arena = window.Arena = (() => {
   }
   function weapons(dt) {
     W.cool = Math.max(0, W.cool - dt); W.draw = Math.max(0, W.draw - dt); W.kick *= Math.exp(-dt * 7); W.heat = Math.max(0, W.heat - dt * 2.6); W.swing += dt; mark = Math.max(0, mark - dt * 4); hurt = Math.max(0, hurt - dt * 1.6);
+    if (W.look >= 0) { const t = W.look, y = held().type; W.look += dt; Inspect.ticks(y, t, W.look); if (inp.aim || W.look >= Inspect.len(y) || fell()) { W.look = -1; push(true); } }
     if (W.load) { W.load -= dt; if (W.load <= 0) { W.load = 0; W.ammo[W.gun.type] = GUN[W.gun.type].mag; Bang.click(); } }
     const aim = inp.aim && W.slot === 'gun' && !W.load ? 1 : 0; W.zoom += (aim - W.zoom) * Math.min(1, dt * 14); const gun = W.slot === 'gun', g = GUN[W.gun.type];
     if ((inp.fire && (inp.fresh || !gun || g.auto || byTouch) || inp.heavy && !gun) && !W.cool && canFight()) { if (!gun) fire(); else if (W.load) { } else if (W.ammo[W.gun.type] > 0) fire(); else reload(); inp.fresh = 0; }
@@ -224,19 +228,19 @@ const Arena = window.Arena = (() => {
       if (p.sameTab) { myPeer = p.peer; continue; } const q = p.presence; if (!q.a) continue; here.add(p.peer); let a = people.get(p.peer); const isNew = !a; if (isNew) people.set(p.peer, a = D && !D.bot && D.foe.peer === p.peer ? D.foe : { peer: p.peer, x: 0, y: 0, z: 5, yaw: 0, pitch: 0, vx: 0, vz: 0, on: true, sh: num(q.sh) });
       a.n = String(q.n || 'Player').slice(0, 14); a.c = colour(q.c); a.h = cleanLook(q.h); const was = a.md; a.md = ['wait', 'duel'].includes(q.md) ? q.md : 'range'; a.o = typeof q.o === 'string' ? q.o : ''; a.dm = Array.isArray(q.dm) ? q.dm : null; a.rf = q.rf; if (q.g !== a.g) { a.g = q.g; a.item = item(q.g) || loans[0]; }
       if (Array.isArray(q.m) && q.m !== a.raw) { a.raw = q.m; const v = q.m.slice(0, 8).map(num); while (v.length < 8) v.push(0); v[0] = clamp(v[0], -12, 12); v[1] = clamp(v[1], 0, 5); v[2] = clamp(v[2], -32, 16); v[4] = clamp(v[4], -1.5, 1.5); a.net = v; a.t = performance.now(); if (isNew || Math.hypot(v[0] - a.x, v[2] - a.z) > 4) [a.x, a.y, a.z, a.yaw] = v; }
-      a.want = num(q.sh); if (isNew) a.sh = a.want; if (a.md === 'wait' && was !== 'wait' && md === 'range' && !D) { toast(a.n + ' wants a 1v1'); Snd.coin(1); }
+      a.want = num(q.sh); if (isNew) a.sh = a.want; const ins = num(q.ins); if (ins !== a.ins) { a.ins = ins; a.insAt = ins && !isNew ? performance.now() : 0; } if (a.md === 'wait' && was !== 'wait' && md === 'range' && !D) { toast(a.n + ' wants a 1v1'); Snd.coin(1); }
     }
     for (const [k, a] of people) if (!here.has(k)) people.delete(k); look();
   }
   function push(force) {
     if (!room) return; const t = performance.now(); if (!force && t - sentAt < 50) return; const r3 = v => Math.round(v * 1000) / 1000;
-    const o = { a: 1, n: myName(), c: Me.c, h: Me.h, md, o: D && !D.bot ? D.foe.peer : pair ? pair.peer : null, m: [r2(me.x), r2(me.y), r2(me.z), r3(me.yaw), r3(me.pitch), r2(me.vx), r2(me.vz), me.on ? 1 : 0], g: held().key, sh: W.sh, dm: D && !D.bot ? [D.id, D.n, D.dealt] : null, rf: D && !D.bot && D.ref ? { i: D.id, n: D.n, p: D.p, s: D.s, w: D.w } : null };
+    const o = { a: 1, n: myName(), c: Me.c, h: Me.h, md, o: D && !D.bot ? D.foe.peer : pair ? pair.peer : null, m: [r2(me.x), r2(me.y), r2(me.z), r3(me.yaw), r3(me.pitch), r2(me.vx), r2(me.vz), me.on ? 1 : 0], g: held().key, sh: W.sh, ins: W.look >= 0 ? looks : 0, dm: D && !D.bot ? [D.id, D.n, D.dealt] : null, rf: D && !D.bot && D.ref ? { i: D.id, n: D.n, p: D.p, s: D.s, w: D.w } : null };
     if (D && D.bot) o.md = 'busy'; const s = JSON.stringify(o); if (s === sent) return; sent = s; sentAt = t; room.presence(o).catch(() => { sent = ''; });
   }
   function follow(a, dt) { if (a.net) { const v = a.net, e = Math.min(.15, (performance.now() - a.t) / 1000), k = Math.min(1, dt * 18); a.x += (v[0] + v[5] * e - a.x) * k; a.y += (v[1] - a.y) * k; a.z += (v[2] + v[6] * e - a.z) * k; a.yaw += diff(v[3], a.yaw) * k; a.pitch += (v[4] - a.pitch) * k; a.vx = v[5]; a.vz = v[6]; a.on = !!v[7]; if (a.want < a.sh) a.sh = a.want; if (a.want - a.sh > 6) a.sh = a.want - 1; } }
 
   /* ---------- drawing ---------- */
-  const view = () => T(me.x, me.y + EYE, me.z, 1, 1, 1, me.yaw, -(me.pitch + W.kick * .5)), gunAt = (q, M, em) => { if (!Armory.ready) return; const f = FINISH[q.c1 + q.c2] || [4, '#15171b']; Armory.put(q.type, M, q.c1, q.c2, f[1], f[0], .12, em); };
+  const view = () => T(me.x, me.y + EYE, me.z, 1, 1, 1, me.yaw, -(me.pitch + W.kick * .5));
   const fell = () => D && !hpMe() ? clamp(D.dead * 3 + (D.p === 'live' ? 0 : 1), 0, 1) : 0;
   function aimCam() {
     const p = me.pitch + W.kick * .5, d = dirOf(me.yaw, p), y = me.y + EYE - fell() * 1.05, g = GUN[W.gun.type], z = lerp(1, g.zoom, W.zoom), asp = Gfx.w / Gfx.h; Object.assign(Gfx.cam, { eye: [me.x, y, me.z], at: [me.x + d[0] * 6, y + d[1] * 6, me.z + d[2] * 6], need: asp < .95 ? 6 * .4 * z : .1, base: 1.12 * z, ox: 0, oy: 0, top: '#1c2128', bot: '#39414b', rays: 0, dim: 1, sun: [.25, .9, .2], fog: null, range: null, sh: [me.x + d[0] * 9, me.z + d[2] * 9] }); Gfx.setCam();
@@ -254,17 +258,17 @@ const Arena = window.Arena = (() => {
     P('rbox', 0, 1.36, 0, 1.24, 1, 1.06, '#b89a68'); for (const y of [1, 1.72]) P('box', 0, y, 0, 1.27, .1, 1.09, '#5c4a30'); for (const [r, c, z] of [[.74, '#eef1f0', .535], [.5, '#d83c34', .55], [.24, '#eef1f0', .565]]) P('cyl', 0, 1.36, z, r, .02, r, c, hot ? .8 : .15, Math.PI / 2);
   }
   function person(a, tm) {
-    const down = D && a === D.foe && !hpFoe(), run = Math.min(1, Math.hypot(a.vx || 0, a.vz || 0) / 5), it = a.item || loans[0], g = isGun(it.type), hand = drawChar(a.x, a.y, a.z, a.yaw, a.c, a.h, tm + a.c, { id: a, run: a.on ? run : 0, tilt: down ? -1.45 : 0, sad: down, hold: g ? 2 : 1, aim: a.pitch }, SC); if (down || !hand) return;
+    const down = D && a === D.foe && !hpFoe(), run = Math.min(1, Math.hypot(a.vx || 0, a.vz || 0) / 5), it = a.item || loans[0], g = isGun(it.type), seeing = a.insAt ? Inspect.at(it.type, (performance.now() - a.insAt) / 1000) : null, hand = drawChar(a.x, a.y, a.z, a.yaw, a.c, a.h, tm + a.c, { id: a, run: a.on ? run : 0, tilt: down ? -1.45 : 0, sad: down, hold: g ? 2 : 1, item: it.type, aim: a.pitch, point: g ? [a.yaw, -a.pitch] : null, ...Inspect.pose(seeing, a.yaw) }, SC); if (down || !hand) return;
     /* a gun sits in the hand but points exactly where they aim, so that shots leave from it. A knife turns with the hand */
-    const x = hand[12], y = hand[13], z = hand[14]; g ? heldGun(it.type, it.c1, it.c2, T(x, y, z, 1, 1, 1, a.yaw, -a.pitch), .5, .06) : heldGun(it.type, it.c1, it.c2, hand, .5 / SC, .06);
+    const x = hand[12], y = hand[13], z = hand[14]; Inspect.held(it.type, it.c1, it.c2, hand, .5, .06, a.yaw, seeing);
     while (a.sh < (a.want == null ? a.sh0 || 0 : a.want) || a.peer === 'bot' && a.sh > (a.sh0 || 0)) { if (a.peer === 'bot') a.sh0 = (a.sh0 || 0) + 1; else a.sh++; const d = dirOf(a.yaw, a.pitch), o = [a.x, a.y + EYE, a.z]; Bang.shot(it.type, Math.hypot(a.x - me.x, a.z - me.z)); if (g) lines.push({ a: [x + d[0], y + .15 + d[1], z + d[2]], b: o.map((v, i) => v + d[i] * wallAt(map(), o, d)), t: 0 }); }
   }
   function inHand(tm) {
-    const q = held(), g = GUN[q.type], z = W.zoom, C = view(), run = Math.min(1, Math.hypot(me.vx, me.vz) / 5) * (me.on ? 1 : 0) * (1 - z * .8), bx = Math.sin(tm * 9) * .012 * run, by = Math.abs(Math.cos(tm * 9)) * .014 * run, low = Math.max(W.draw / .3, W.load ? Math.min(1, Math.min(W.load, GUN[W.gun.type].rl - W.load) * 5) : 0), col = COLORS[Me.c][1], near = clamp((1.75 - wallAt(map(), [me.x, me.y + EYE, me.z], dirOf(me.yaw, me.pitch))) / 1.1, 0, 1);
+    const q = held(), g = GUN[q.type], z = W.zoom, C = view(), run = Math.min(1, Math.hypot(me.vx, me.vz) / 5) * (me.on ? 1 : 0) * (1 - z * .8), bx = Math.sin(tm * 9) * .012 * run, by = Math.abs(Math.cos(tm * 9)) * .014 * run, low = Math.max(W.draw / .3, W.load ? Math.min(1, Math.min(W.load, GUN[W.gun.type].rl - W.load) * 5) : 0), near = clamp((1.75 - wallAt(map(), [me.x, me.y + EYE, me.z], dirOf(me.yaw, me.pitch))) / 1.1, 0, 1);
     if (fell() || g && g.scope && z > .75) return; let M;
     if (g) M = Mat.mul(C, T(lerp(g.x, 0, z) + bx, lerp(g.y, g.y * .72, z) + by - low * .2 - near * .1, g.z - W.kick * 1.2 - near * .1, g.s, g.s, g.s, -Math.PI / 2, 0, W.kick * 1.6 - low * .7 + near * .9));
     else { const u = clamp(W.swing / .3, 0, 1), k = u < 1 ? Math.sin(u * Math.PI) : 0; M = W.heavy ? Mat.mul(C, T(-.24 + k * .14 + bx, -.24 + by - low * .3, .72 + k * .4, .36, .36, .36, -Math.PI / 2 - k * .1, 0, .75 - k * .75)) : Mat.mul(C, T(-.27 + k * .42 + bx, -.24 + by + k * .1 - low * .3, .74 + k * .16, .36, .36, .36, -Math.PI / 2 + .25 + k * 1.1, k * .6, .75 - k * .5)); }
-    gunAt(q, M, .05); const hand = (x, y, s) => Gfx.draw('rbox', Mat.mul(M, T(x, y, 0, s, s, s * 1.1)), shade(col, .2)); if (g) { hand(q.type === 'sniper' ? -.78 : -.38, -.32, .34); if (g.auto || g.scope || g.n) hand(.75, -.02, .34); } else hand(-.6, .12, .4);
+    Inspect.view({ C, M, type: q.type, c1: q.c1, c2: q.c2, q: Inspect.at(q.type, W.look), look: Me.h, c: Me.c, tm, em: .05 });
   }
   const at2 = (s, x, y, z, size, col) => { const p = Gfx.project(x, y, z); if (p[2] > .5) txt(cx, s, p[0], p[1], size, col, 1); };
   function words() {
@@ -315,7 +319,7 @@ const Arena = window.Arena = (() => {
   root.addEventListener('pointerdown', e => {
     if (!on) return; Bang.up(); Snd.wake(); byTouch = e.pointerType !== 'mouse'; const hold = e.target.closest('[data-hold]'); if (!hold && e.target.closest('button,section')) return; e.preventDefault(); if (!closed()) { if (panel) { panel = ''; draw(true); } return; }
     if (!byTouch) { if (!locked() && !noLock) return lock(); return pulling(e.button); }
-    try { root.setPointerCapture(e.pointerId); } catch { } const h = hold && hold.dataset.hold; if (h === 'jump') { inp.jump = 1; return; } if (h === 'load') return reload(); if (h === 'swap') return swap(W.slot === 'gun' ? 'blade' : 'gun');
+    try { root.setPointerCapture(e.pointerId); } catch { } const h = hold && hold.dataset.hold; if (h === 'jump') { inp.jump = 1; return; } if (h === 'load') return reload(); if (h === 'look') return inspect(); if (h === 'swap') return swap(W.slot === 'gun' ? 'blade' : 'gun');
     if (h === 'aim') { if (W.slot === 'gun') inp.aim = inp.aim ? 0 : 1; else { inp.heavy = 1; setTimeout(() => { inp.heavy = 0; }, 80); } return; }
     if (h === 'fire') { inp.fire = inp.fresh = 1; ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, fire: 1 }); } else if (e.clientX < innerWidth * .42 && !stick) { stick = [e.clientX, e.clientY]; ptr.set(e.pointerId, { stick: 1 }); } else ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
   });
@@ -332,8 +336,8 @@ const Arena = window.Arena = (() => {
   /* first in line, so that the hub under the arena does not also act on these keys */
   addEventListener('keydown', e => {
     if (!on || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return; e.stopImmediatePropagation(); if (e.code === 'Escape') { if (panel) { panel = ''; draw(true); } return; } if (/BUTTON/.test(e.target.tagName) && /Space|Enter/.test(e.code) || e.code === 'Tab') return;
-    if (!closed()) { if (e.code === 'KeyB' && panel === 'bag') { panel = ''; draw(true); } return; } if (WASD[e.code] || /^(Arrow|Space|Key[BRQ]$|Digit[123])/.test(e.code)) e.preventDefault(); if (e.repeat) return; byTouch = false; keysDown[e.code] = 1;
-    if (e.code === 'Space') inp.jump = 1; else if (e.code === 'KeyR') reload(); else if (e.code === 'Digit1') swap('gun'); else if (e.code === 'Digit2' || e.code === 'Digit3') swap('blade'); else if (e.code === 'KeyQ') swap(W.slot === 'gun' ? 'blade' : 'gun'); else if (e.code === 'KeyB') show('bag'); else if (e.code === 'Enter' && !D) show('duel');
+    if (!closed()) { if (e.code === 'KeyB' && panel === 'bag') { panel = ''; draw(true); } return; } if (WASD[e.code] || /^(Arrow|Space|Key[BRQFI]$|Digit[123])/.test(e.code)) e.preventDefault(); if (e.repeat) return; byTouch = false; keysDown[e.code] = 1;
+    if (e.code === 'Space') inp.jump = 1; else if (e.code === 'KeyR') reload(); else if (e.code === 'KeyF' || e.code === 'KeyI') inspect(); else if (e.code === 'Digit1') swap('gun'); else if (e.code === 'Digit2' || e.code === 'Digit3') swap('blade'); else if (e.code === 'KeyQ') swap(W.slot === 'gun' ? 'blade' : 'gun'); else if (e.code === 'KeyB') show('bag'); else if (e.code === 'Enter' && !D) show('duel');
   }, true);
   addEventListener('keyup', e => { keysDown[e.code] = 0; }); addEventListener('blur', () => { if (on) calmDown(); });
 
@@ -356,14 +360,14 @@ const Arena = window.Arena = (() => {
     root.innerHTML = `<div class="artop"><p>${D ? '1v1' : 'Practice range'}<span>${D ? D.bot ? 'Bot' : 'Online' : room ? others().length + 1 + ' here' : 'Only you'}</span></p>${D ? '' : `<button data-ar="duel">1v1</button><button data-ar="drill">${drill ? 'Stop drill' : '30 second drill'}</button>`}<button data-ar="bag">Weapons</button><button data-ar="${D ? 'range' : 'leave'}">Leave</button></div>
     ${md === 'wait' && !D ? '<p class="arwait" role="status">Looking for an opponent<button data-ar="stop">Stop</button></p>' : asks && !panel ? `<p class="arwait" role="status">${esc(asks.n)} wants a 1v1<button class="go" data-ar="wait">Fight</button></p>` : ''}
     ${over ? overHTML() : panel === 'bag' ? bagHTML() : panel === 'duel' ? duelHTML() : ''}
-    ${!ready && !byT ? '<div class="arclick"><b>Click to aim</b><span>WASD to move, Space to jump</span><span>Click to shoot, right click to aim or stab</span><span>R to reload, Q to switch to your knife</span><span>B for weapons, Enter for 1v1, Esc to free the mouse</span></div>' : ''}
-    ${byT && !panel && !over ? `<div class="arpad"><button data-hold="swap">${W.slot === 'gun' ? 'Knife' : 'Gun'}</button><button data-hold="load"${W.slot === 'gun' ? '' : ' disabled'}>Reload</button><button data-hold="aim">${W.slot === 'gun' ? 'Aim' : 'Stab'}</button><button data-hold="jump">Jump</button><button data-hold="fire">${W.slot === 'gun' ? 'Fire' : 'Slash'}</button></div>` : ''}`;
+    ${!ready && !byT ? '<div class="arclick"><b>Click to aim</b><span>WASD to move, Space to jump</span><span>Click to shoot, right click to aim or stab</span><span>R to reload, Q to switch to your knife, F to inspect it</span><span>B for weapons, Enter for 1v1, Esc to free the mouse</span></div>' : ''}
+    ${byT && !panel && !over ? `<div class="arpad"><button data-hold="swap">${W.slot === 'gun' ? 'Knife' : 'Gun'}</button><button data-hold="load"${W.slot === 'gun' ? '' : ' disabled'}>Reload</button><button data-hold="aim">${W.slot === 'gun' ? 'Aim' : 'Stab'}</button><button data-hold="look">Inspect</button><button data-hold="jump">Jump</button><button data-hold="fire">${W.slot === 'gun' ? 'Fire' : 'Slash'}</button></div>` : ''}`;
     const l = root.querySelector('.arbag ul'); if (l) l.scrollTop = top; if (focus) { const e = [...root.querySelectorAll('[data-ar]')].find(b => b.dataset.ar === focus[0] && b.dataset.id === focus[1] && b.dataset.v === focus[2]); if (e) e.focus({ preventScroll: true }); }
   }
   root.addEventListener('click', e => {
     const b = e.target.closest('[data-ar]'); if (!b) return; const { ar, v, id } = b.dataset;
     if (ar === 'leave') return close(); if (ar === 'bag' || ar === 'duel') show(ar); else if (ar === 'shut') { panel = ''; draw(true); if (!byTouch) lock(); } else if (ar === 'tab') { tab = v; draw(true); } else if (ar === 'level') { level = +v; draw(true); } else if (ar === 'aim') Menu.show('settings');
-    else if (ar === 'pick') { const q = [...bag, ...loans].find(q => q.id === id); if (!q) return; W[tab] = q; keep({ [tab]: id }); W.slot = tab; W.load = 0; W.draw = .3; push(true); draw(true); }
+    else if (ar === 'pick') { const q = [...bag, ...loans].find(q => q.id === id); if (!q) return; W[tab] = q; keep({ [tab]: id }); W.slot = tab; W.look = -1; W.load = 0; W.draw = .3; push(true); draw(true); }
     else if (ar === 'drill') { if (drill) { drill = null; for (const d of DUMMY) { d.down = 0; d.hp = 100; } draw(true); } else startDrill(); b.blur(); if (!byTouch) lock(); }
     else if (ar === 'wait') { if (!room) return; md = 'wait'; panel = ''; tell('duel', 1); push(true); draw(true); look(); if (!byTouch) lock(); } else if (ar === 'stop') { md = 'range'; pair = null; push(true); draw(true); } else if (ar === 'bot') { begin(Bot.make(), true); if (!byTouch) lock(); }
     else if (ar === 'range') end('range'); else if (ar === 'again') { if (D.bot) { const f = D.foe; end('range'); f.sh = f.sh0 = 0; begin(f, true); if (!byTouch) lock(); } else { end('wait'); look(); } }

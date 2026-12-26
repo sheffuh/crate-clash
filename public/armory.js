@@ -2,13 +2,13 @@
    Load after gfx.js and before games.js. Guns and 2D icons come from the same meshes. */
 'use strict';
 /* finish looked up by its two colours: [pattern, third colour]. Patterns: 0 solid, 1 camo, 2 digital, 3 fade, 4 hex, 5 case hardened,
-   6 damascus, 7 tiger, 8 circuit, 9 scales, 10 panels, 11 koi, 12 cut gem */
+   6 damascus, 7 tiger, 8 circuit, 9 scales, 10 panels, 11 koi, 12 cut gem, 13 nebula with stars, 14 waves, 15 folded paper, 16 speed dots */
 const FINISH = {};
 const finish = (c1, c2, pat, c3) => { FINISH[c1 + c2] = [pat, c3]; };
 
 const Armory = (() => {
   /* materials */
-  const PAINT = 0, POLY = 1, BLUED = 2, STEEL = 3, WOOD = 4, RUBBER = 5, GLASS = 6, BRASS = 7, HOLE = 8, SHELL = 9, FOAM = 10, LIGHT = 11;
+  const PAINT = 0, POLY = 1, BLUED = 2, STEEL = 3, WOOD = 4, RUBBER = 5, GLASS = 6, BRASS = 7, HOLE = 8, SHELL = 9, FOAM = 10, LIGHT = 11, CLOTH = 12, PLATE = 13, WRAP = 14; /* the last three are for gloves (gloves.js). Cloth: a corner's `edge` is 0 where the finish shows and 1 where the dark palm leather is */
 
   /* ---------- mesh kit: vertex = pos3 nor3 material edge ---------- */
   const rot = (p, r, ox = 0, oy = 0) => { const c = Math.cos(r), s = Math.sin(r); return p.map(([x, y]) => [ox + x * c - y * s, oy + x * s + y * c]); };
@@ -79,6 +79,10 @@ const Armory = (() => {
   const K = f => { const k = new Kit(); f(k); return k.v; };
 
   /* ---------- guns: muzzle to +x ---------- */
+  /* the butterfly knife in parts, because it folds when someone inspects it: blade, lower handle, upper handle with the latch */
+  const flyBlade = k => { k.poly(PAINT, [[-.1, .02], [1.0, .0, .2], [1.3, .1, .15], [1.55, .29], [1.05, .25, .1], [-.1, .25]], .065, .055, 0, .028); k.poly(HOLE, [[.08, .17], [.92, .17, .02], [.92, .2, .02], [.08, .2]], .068, .003); k.box(STEEL, -.14, .135, 0, .12, .25, .09, .015); };
+  const flyHandle = (k, y, a) => { const P = p => rot(p, a, -.16, y); k.poly(STEEL, P([[.05, -.07, .05], [.05, .07, .05], [-.2, .085], [-1.1, .075, .05], [-1.16, 0, .04], [-1.1, -.075, .05], [-.2, -.085]]), .13, .03); for (let i = 0; i < 6; i++) k.poly(HOLE, P([[-.2 - i * .15, -.036, .03], [-.09 - i * .15, -.036, .03], [-.09 - i * .15, .036, .03], [-.2 - i * .15, .036, .03]]), .134, .004); k.pin(BRASS, -.16, y, .035, .15); const e = P([[-1.08, 0]])[0]; k.pin(BRASS, e[0], e[1], .024, .145); };
+  const flyLatch = k => { k.box(STEEL, -1.33, .4, 0, .05, .16, .05, .01, .1); };
   const MODELS = {
     pistol: K(k => {
       k.poly(PAINT, [[-.62, .16], [.84, .16], [.84, .38, .05], [.78, .44, .02], [-.58, .44, .03], [-.62, .38]], .23, .035);
@@ -149,11 +153,8 @@ const Armory = (() => {
       k.poly(BLUED, [[1.14, .48], [1.28, .48], [1.26, .58, .02], [1.22, .58, .02]], .04, .008); k.box(BLUED, -.34, .49, 0, .1, .06, .11, .01); for (const [x, y] of [[.36, .08], [-.4, .3], [-.3, .1]]) k.pin(STEEL, x, y, .02, .17);
     }),
     /* flipped open: blade forward, the two handle halves apart behind it */
-    butterfly: K(k => {
-      k.poly(PAINT, [[-.1, .02], [1.0, .0, .2], [1.3, .1, .15], [1.55, .29], [1.05, .25, .1], [-.1, .25]], .065, .055, 0, .028); k.poly(HOLE, [[.08, .17], [.92, .17, .02], [.92, .2, .02], [.08, .2]], .068, .003); k.box(STEEL, -.14, .135, 0, .12, .25, .09, .015);
-      for (const [y, a] of [[.23, -.13], [.04, .13]]) { const P = p => rot(p, a, -.16, y); k.poly(STEEL, P([[.05, -.07, .05], [.05, .07, .05], [-.2, .085], [-1.1, .075, .05], [-1.16, 0, .04], [-1.1, -.075, .05], [-.2, -.085]]), .13, .03); for (let i = 0; i < 6; i++) k.poly(HOLE, P([[-.2 - i * .15, -.036, .03], [-.09 - i * .15, -.036, .03], [-.09 - i * .15, .036, .03], [-.2 - i * .15, .036, .03]]), .134, .004); k.pin(BRASS, -.16, y, .035, .15); const e = P([[-1.08, 0]])[0]; k.pin(BRASS, e[0], e[1], .024, .145); }
-      k.box(STEEL, -1.33, .4, 0, .05, .16, .05, .01, .1);
-    }),
+    butterfly: K(k => { flyBlade(k); flyHandle(k, .23, -.13); flyHandle(k, .04, .13); flyLatch(k); }),
+    butterfly0: K(flyBlade), butterfly1: K(k => flyHandle(k, .04, .13)), butterfly2: K(k => { flyHandle(k, .23, -.13); flyLatch(k); }),
     bowie: K(k => {
       k.poly(PAINT, [[-.1, -.08], [.95, -.1, .3], [1.45, .02, .2], [1.78, .3], [1.5, .2, .15], [1.22, .22, .06], [1.12, .3, .04], [-.1, .3]], .08, .08, 0, .034); k.poly(STEEL, [[-.02, .27], [1.08, .27], [1.08, .3], [-.02, .3]], .084, .004); k.poly(HOLE, [[.05, .17], [.95, .17, .02], [.95, .21, .02], [.05, .21]], .083, .003);
       k.poly(BRASS, [[-.21, -.24, .05], [-.1, -.26, .05], [-.09, .1], [-.1, .46, .05], [-.21, .44, .05], [-.19, .1]], .17, .03); k.poly(WOOD, [[-.2, -.03], [-.2, .25], [-.5, .28, .15], [-.85, .23, .15], [-1.15, .29, .06], [-1.2, -.08, .06], [-.85, -.02, .15], [-.5, -.07, .15]], .18, .06);
@@ -227,6 +228,10 @@ void paint(vec2 q, out vec3 c, out float me, out float ro){ me=.15; ro=.38; c=A;
  else if(pat==10){ c=A; float s=q.x+q.y*.7; float k=fract(s*.8+.12); c=mix(c,B,step(.56,k)*step(k,.8)); c=mix(c,C,step(.8,k)); c=mix(c,C,step(.84,fract(q.x*2.3))*step(q.y,.12)); float ln=min(abs(fract(q.x*2.5-q.y)-.5),abs(fract(q.y*5.+.2)-.5)); c=mix(C*.6,c,smoothstep(.015,.03,ln)); ro=.32; }
  else if(pat==11){ vec2 p=q*vec2(6.,8.); float d=9.; for(int j=1;j>=-1;j--){ float r=floor(p.y)+float(j); vec2 g=vec2(fract(p.x+.5*mod(r,2.))-.5,p.y-r); float l=length(g); if(l<.72&&g.y>-.2) d=l; } c=mix(A,A*1.9+.03,smoothstep(.07,.04,abs(fract(d*3.6)-.5)*.5)); float k=fb(q*vec2(2.2,3.4)+13.); c=mix(c,vec3(.9,.87,.8),smoothstep(.52,.53,k)); c=mix(c,B,smoothstep(.55,.56,fb(q*vec2(2.4,3.2)+15.)*smoothstep(.48,.55,k)+.02)); c=mix(c,C,smoothstep(.012,.0,abs(k-.52))); ro=.2; me=.25; }
  else if(pat==12){ vec3 f=facet(q*vec2(4.5,7.)); c=mix(C,A,.3+.7*f.x); c=mix(c,B,smoothstep(.72,1.,f.y)*.8); c=mix(B,c,smoothstep(.0,.07,f.z)); me=.3; ro=.07; }
+ else if(pat==13){ float a=fb(q*1.7+fb(q*2.3+5.)*1.3), b=fb(q*2.1+27.); c=mix(A,B,smoothstep(.48,.8,a)); c=mix(c,C,smoothstep(.6,.84,b)*.8); vec2 p=q*19., i=floor(p); float s=h1(i+7.); vec2 k=vec2(h1(i+1.),h1(i+3.))*.5+.25; c+=vec3(1.,.96,.88)*step(.8,s)*smoothstep(.03+.16*fract(s*37.),.0,length(fract(p)-k)); me=.3; ro=.24; }
+ else if(pat==14){ vec2 p=q*vec2(3.4,6.4); p.x+=.12*sin(q.y*5.); float d=9.; for(int j=1;j>=-1;j--){ float r=floor(p.y)+float(j); vec2 g=vec2(fract(p.x+.5*mod(r,2.))-.5,(p.y-r)*.62); float l=length(g); if(l<.56&&g.y>-.02) d=l; } float t=d*7.2; c=mix(B,A,smoothstep(.16,.24,abs(fract(t)-.5))); c=mix(c,A*.7,step(d,.12)); c=mix(c,C,smoothstep(.475,.49,d)*step(d,.57)); me=.25; ro=.28; }
+ else if(pat==15){ vec2 p=q*4.2; p+=.35*vec2(ns(q*2.+3.),ns(q*2.+17.)); vec2 g=vec2(p.x-p.y*.577,p.y*1.155), i=floor(g), f=fract(g); float u=step(1.,f.x+f.y), k=h1(i+u*31.+2.), m=h1(i*1.7+u*13.+9.); c=mix(A,B,step(.5,k))*(.72+.5*m); c=mix(c,C,step(.86,h1(i+u*5.+41.))); float e=min(abs(f.x+f.y-1.),min(min(f.x,f.y),min(1.-f.x,1.-f.y))); c*=.55+.45*smoothstep(.0,.05,e); me=.3; ro=.3; }
+ else if(pat==16){ float s=q.x+q.y*.45, z=fract(s*.62+.2); vec2 p=mat2(.8,.6,-.6,.8)*q*13., g=fract(p)-.5; float r=.72*smoothstep(.1,.85,z); c=mix(A,B,smoothstep(r+.05,r-.03,length(g))); c=mix(c,C,smoothstep(.0,.01,.075-abs(z-.93))); me=.35; ro=.28; }
 }
 void main(){ A=qa.rgb; B=qb.rgb; C=qc.rgb; glowc=qg.rgb; pat=int(qa.w+.5); wear=qb.w; em=qc.w; crateLid=qg.w; vec3 n=normalize(wn), v=normalize(eye-wp); vec2 q=abs(on.y)>.7?vec2(op.x,op.y+op.z):abs(on.x)>.7?vec2(op.x+op.z,op.y):op.xy; float g=fb(q*23.), g2=ns(q*90.); vec3 c; float me=0., ro=.5; vec3 add=vec3(0.);
  if(mt==0&&pat==12){ paint(q,c,me,ro); vec3 f=facet(q*vec2(4.5,7.)); n=normalize(n+vec3(f.xy-.5,0.)*.75); float nv0=max(dot(n,v),0.); add=c*(.1+.35*pow(nv0,3.)*f.y)+B*.25*pow(1.-nv0,3.); }
@@ -243,6 +248,10 @@ void main(){ A=qa.rgb; B=qb.rgb; C=qc.rgb; glowc=qg.rgb; pat=int(qa.w+.5); wear=
   if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){ vec4 t=texture(dec,vec2(u.x,1.-u.y)); c=mix(c,pat>0?vec3(.8,.76,.66):B,t.r*smoothstep(.25,.4,g+.12)); }
   float w=ed*(g+.12)+smoothstep(.6,.72,fb(q*6.+71.))*.35+smoothstep(.6,.7,ns(mat2(.8,.6,-.6,.8)*q*vec2(4.,120.))*ns(q*3.+2.))*.5; float b=smoothstep(.56,.66,w); c=mix(c,vec3(.3,.29,.28),b); me=mix(me,.9,b); c*=1.-.45*smoothstep(.3,-.02,op.y+(g-.5)*.2)*(1.-crateLid); }
  else if(mt==10){ c=vec3(.03)*(.7+.6*g2); ro=.95; add=glowc*.35*(1.-crateLid*.5); }
+ else if(mt==12||mt==14){ /* gloves: the finish as dyed cloth or leather, with dark leather on the palm */ vec2 u=op.xy+op.z*vec2(.7,.35); paint(u*1.35,c,me,ro); c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.92)*.92; float wv=sin(u.x*230.)*sin(u.y*230.); c*=.9+.1*wv+.18*(g-.5); c=mix(c,vec3(dot(c,vec3(.33)))*.8,wear*smoothstep(.45,.75,fb(u*6.+51.))); me*=.18; ro=.5+.18*g;
+  if(mt==14){ float t=op.y*8.5+op.x*2.4+op.z*1.5+.35*sin(op.y*7.), f=fract(t); c*=mix(.38,1.,smoothstep(.0,.16,f))*(.94+.12*h1(vec2(floor(t),3.))); n=normalize(n+vec3(0.,(f-.55)*.55,0.)); c=mix(c,vec3(.022),smoothstep(.47,.53,ed)); }
+  else { float k=smoothstep(.47,.53,ed), sm=abs(ed-.5); c*=1.-.55*smoothstep(.1,.02,sm); c=mix(c,(vec3(.016)+C*.028)*(.7+.6*fb(u*14.)),k); me*=1.-k; ro=mix(ro,.62,k); } }
+ else if(mt==13){ c=mix(B,A,.12)*(.86+.2*g); ro=.42+.12*g; me=.12; }
  else { c=vec3(.03); add=glowc*2.2; }
  /* fine surface grain */ vec3 nn=normalize(n+(vec3(ns(q*70.),ns(q*70.+9.),ns(q*70.+21.))-.5)*(mt==1||mt==5?.16:.035)*ro*2.);
  float nl=max(dot(nn,L),0.), nv=max(dot(nn,v),.03); float lit=1.; vec3 s=lp.xyz*.5+.5; if(useSh>.5&&s.x>0.&&s.x<1.&&s.y>0.&&s.y<1.&&s.z<1.){ lit=0.; float bi=.0014+.003*(1.-nl); for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++) lit+=texture(sh,vec3(s.xy+vec2(i,j)*1.1/1536.,s.z-bi)); lit/=9.; }
@@ -261,7 +270,7 @@ void main(){ A=qa.rgb; B=qb.rgb; C=qc.rgb; glowc=qg.rgb; pat=int(qa.w+.5); wear=
   }
 
   let gl, main, shadow, tex, noSh, rows, fbo = null, fbW = 0, fbH = 0, list = [], sets = []; const mesh = {}, ID = Mat.trs(0, 0, 0);
-  const bounds = {}; for (const k in MODELS) { const v = MODELS[k], b = [9, 9, 9, -9, -9, -9]; for (let i = 0; i < v.length; i += 8) for (let j = 0; j < 3; j++) { b[j] = Math.min(b[j], v[i + j]); b[j + 3] = Math.max(b[j + 3], v[i + j]); } bounds[k] = b; }
+  const bounds = {}; for (const k in MODELS) size(k); function size(k) { const v = MODELS[k], b = [9, 9, 9, -9, -9, -9]; for (let i = 0; i < v.length; i += 8) for (let j = 0; j < 3; j++) { b[j] = Math.min(b[j], v[i + j]); b[j + 3] = Math.max(b[j + 3], v[i + j]); } bounds[k] = b; }
   function decal() {
     const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 512, 256); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
     x.font = '900 86px "Arial Black", Impact, sans-serif'; x.fillText('CLASH', 256, 74, 470); x.font = '700 34px "Courier New", monospace'; x.fillText('WEAPON CASE  CC-07', 256, 146, 470);
@@ -288,7 +297,7 @@ void main(){ A=qa.rgb; B=qb.rgb; C=qc.rgb; glowc=qg.rgb; pat=int(qa.w+.5); wear=
   function send(l) {
     const by = new Map(); for (const d of l) { const k = d.fine === false ? d.name + '~' : d.name; let q = by.get(k); if (!q) by.set(k, q = [[], []]); q[d.flat ? 1 : 0].push(d); }
     if (D.length < l.length * FL) D = new Float32Array(l.length * FL * 2); let i = 0; const out = [];
-    for (const [k, [a, b]] of by) { const m = mesh[k] || add(k, rough(MODELS[k.slice(0, -1)])); out.push({ m, from: i, n: a.length + b.length, dark: a.length }); for (const q of [a, b]) for (const d of q) { const o = i++ * FL; D.set(d.M, o); D.set(d.a, o + 16); D[o + 19] = d.pat; D.set(d.b, o + 20); D[o + 23] = d.wear; D.set(d.c, o + 24); D[o + 27] = d.em; D.set(d.glowc, o + 28); D[o + 31] = d.name === 'crateLid' ? 1 : 0; } }
+    for (const [k, [a, b]] of by) { const m = mesh[k] || add(k, MODELS[k] || rough(MODELS[k.slice(0, -1)])); out.push({ m, from: i, n: a.length + b.length, dark: a.length }); for (const q of [a, b]) for (const d of q) { const o = i++ * FL; D.set(d.M, o); D.set(d.a, o + 16); D[o + 19] = d.pat; D.set(d.b, o + 20); D[o + 23] = d.wear; D.set(d.c, o + 24); D[o + 27] = d.em; D.set(d.glowc, o + 28); D[o + 31] = d.name === 'crateLid' ? 1 : 0; } }
     gl.bindBuffer(gl.ARRAY_BUFFER, rows); gl.bufferData(gl.ARRAY_BUFFER, D.subarray(0, i * FL), gl.DYNAMIC_DRAW); return out;
   }
   function draws(l, dark) { gl.bindBuffer(gl.ARRAY_BUFFER, rows); for (const { m, from, n, dark: k } of l) { const c = dark ? k : n; if (!c) continue; gl.bindVertexArray(m.vao); for (let i = 0; i < 8; i++) gl.vertexAttribPointer(3 + i, 4, gl.FLOAT, false, FL * 4, (from * FL + i * 4) * 4); gl.drawArraysInstanced(gl.TRIANGLES, 0, m.n, c); } }
@@ -297,6 +306,8 @@ void main(){ A=qa.rgb; B=qb.rgb; C=qc.rgb; glowc=qg.rgb; pat=int(qa.w+.5); wear=
     setup, shadow(LVP) { sets = list.length ? send(list) : []; if (!sets.length) return; gl.useProgram(shadow.p); gl.uniformMatrix4fv(shadow.u.VP, false, LVP); draws(sets, true); },
     main(o) { if (!sets.length) return; common(o.vp, o.LVP, o.eye, o.L, o.dim, o.shTex); draws(sets); }, clear() { list = []; sets = []; }
   };
+  /* a model made in another file: its corners as numbers, see Kit */
+  function model(name, v) { MODELS[name] = v; size(name); delete mesh[name]; }
   /* one gun rendered to a canvas, side on and slightly turned; cached */
   const shots = new Map();
   function shot(type, c1, c2, c3, pat, wear, asp) {
@@ -311,7 +322,7 @@ void main(){ A=qa.rgb; B=qb.rgb; C=qc.rgb; glowc=qg.rgb; pat=int(qa.w+.5); wear=
     const big = document.createElement('canvas'); big.width = W; big.height = H; big.getContext('2d').putImageData(new ImageData(px, W, H), 0, 0); const out = document.createElement('canvas'); out.width = W / 2; out.height = H >> 1; const x = out.getContext('2d'); x.imageSmoothingQuality = 'high'; x.translate(0, out.height); x.scale(1, -1); x.drawImage(big, 0, 0, W / 2, out.height);
     if (shots.size > 90) shots.delete(shots.keys().next().value); shots.set(key, out); return out;
   }
-  return { layer, put, row, show, shot, lin, bounds, get ready() { return !!gl && Gfx.ok; }, BH, HZ };
+  return { Kit, CLOTH, PLATE, WRAP, model, layer, put, row, show, shot, lin, bounds, get ready() { return !!gl && Gfx.ok; }, BH, HZ };
 })();
 Gfx.layer(Armory.layer);
 
@@ -321,13 +332,21 @@ function drawGun3D(type, c1, c2, x, y, z, s, ry, rx = 0, em = .12) {
   if (!Armory.ready) return; const f = FINISH[c1 + c2] || [4, '#15171b'];
   Armory.put(type, Mat.trs(x, y, z, s, s, s, ry, rx), c1, c2, f[1], f[0], .12, em * .25);
 }
-/* where a hand holds each of them, on the model, and how far a blade is tipped up in the fist */
-const GRIPS = { pistol: [-.42, -.28], handcannon: [-.42, -.3], revolver: [-.5, -.22], smg: [-.3, -.25], rifle: [-.32, -.25], carbine: [-.4, -.28], shotgun: [-.72, 0], sniper: [-.85, -.3], knife: [-.6, .12, .4], karambit: [-.6, .12, .4], butterfly: [-.65, .1, .4], bowie: [-.6, .1, .4], dagger: [-.6, .12, .4] };
+/* where the hands hold each of them, on the model: the middle of the handle, how far a blade is tipped up in the fist, how far the top of the handle
+   leans to the muzzle, and for guns the other hand: its place, its pose (see hands.js) and how far it is turned */
+const FLAT_HOLD = [.8, Math.PI / 2];
+const GRIPS = {
+  pistol: [-.43, -.2, 0, .13, [-.43, -.25, 'wrap', .13]], handcannon: [-.44, -.23, 0, .14, [-.44, -.28, 'wrap', .14]], revolver: [-.5, -.19, 0, .3, [-.5, -.24, 'wrap', .3]],
+  smg: [-.27, -.23, 0, .24, [.6, .07, 'cup', .5]], rifle: [-.27, -.22, 0, .23, [.55, .03, 'cup', .5]], carbine: [-.36, -.23, 0, .2, [.55, .1, 'cup', .5]],
+  shotgun: [-.76, .02, 0, .9, [.62, .03, 'cup', .5]], sniper: [-.76, -.27, 0, .28, [.5, -.04, 'cup', .5]],
+  knife: [-.47, .13, ...FLAT_HOLD], karambit: [-.5, .15, .8, 1.05], butterfly: [-.44, .135, ...FLAT_HOLD], bowie: [-.5, .125, ...FLAT_HOLD], dagger: [-.44, .15, ...FLAT_HOLD]
+};
 /* a gun or knife in someone's hand. H: the hand as drawChar returns it with st.hold, or any matrix with +z where the barrel points */
 function heldGun(type, c1, c2, H, s, em = .05) {
-  if (!Armory.ready || !H) return; const f = FINISH[c1 + c2] || [4, '#15171b'], [x, y, up = 0] = GRIPS[type] || [0, 0];
-  Armory.put(type, Mat.mul(Mat.mul(H, T(0, 0, 0, s, s, s, -Math.PI / 2, 0, up)), T(-x, -y, 0)), c1, c2, f[1], f[0], .12, em);
+  if (!Armory.ready || !H) return; const f = FINISH[c1 + c2] || [4, '#15171b']; Armory.put(type, heldAt(type, H, s), c1, c2, f[1], f[0], .12, em);
 }
+/* the matrix it is drawn with there */
+function heldAt(type, H, s) { const [x, y, up = 0] = GRIPS[type] || [0, 0]; return Mat.mul(Mat.mul(H, T(0, 0, 0, s, s, s, -Math.PI / 2, 0, up)), T(-x, -y, 0)); }
 function drawGun2D(c, type, c1, c2, pat, w, h) {
   const f = FINISH[c1 + c2] || [4, '#15171b'], im = Armory.shot(type, c1, c2, f[1], f[0], .12, w / h); if (im) c.drawImage(im, -w * .455, -h * .455, w * .91, h * .91);
 }

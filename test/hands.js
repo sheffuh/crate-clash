@@ -16,5 +16,9 @@ const { open, page } = require('./run.js'), dir = process.env.SHOTS; let bad = 0
   for (const e of ['griddy', 'wave', 'flip']) { await ms(200); await p.evaluate(e => { Hub.share('em', [e, 1]); seen = []; }, e); await ms(600); ok(near(await look()), 'emote ' + e); } await p.evaluate(() => Hub.share('em', null));
   await p.evaluate(() => { Hub.share('sofa', 1); seen = []; }); await ms(400); ok(near(await look()), 'sitting'); await p.evaluate(() => Hub.share('sofa', null));
   await p.evaluate(() => { const s = SKINS.findIndex(k => k[0] === 'bowie'); Hub.me.hd = { ...Hub.me.hd, s }; Hub.me.vy = 9; Hub.me.on = false; seen = []; }); await p.waitForFunction(() => seen.length > 1); ok(near(await look()), 'a knife in the air');
+  /* every weapon: the middle of its handle is the middle of the hand, and the wrist is a forearm's end away from it */
+  const all = await p.evaluate(() => Object.keys(GRIPS).map(t => { const W = heldAt(t, Mat.trs(1, 2, 3, 1, 1, 1, .7, .2), .5), out = []; for (const off of [false, true]) { const h = Hands.place(t, W, off); if (!h) { if (off && GRIPS[t][4]) out.push(9); continue; }
+    const [M, side, pose] = h, g = off ? GRIPS[t][4] : GRIPS[t], at = [0, 1, 2].map(i => W[i] * g[0] + W[4 + i] * g[1] + W[12 + i]), w = Hands.wrist(M, side, pose), v = Hands.verts(pose, side); out.push(Math.hypot(...at.map((q, i) => q - M[12 + i])), Math.abs(Math.hypot(...at.map((q, i) => q - w[i])) - .17), v.every(Number.isFinite) && v.length > 9000 && v.low.length < v.length ? 0 : 9); } return [t, Math.max(...out)]; }));
+  for (const [t, d] of all) ok(d < .05, 'hands fit the ' + t);
   await b.close(); process.exit(bad);
 })().catch(e => { console.log('FAIL', e.message); process.exit(1); });

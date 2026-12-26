@@ -1,0 +1,26 @@
+/* node test/pongshow.js [bot level 1 to 3] [late: start with few cups left, when the rest closes up | over: start before overtime] [seed]: against a bot, no cup may change on screen without its throw being shown. Reads what the table draws, frame by frame */
+process.env.PORT = process.env.PORT || '8265'; const run = require('./run.js'), level = +process.argv[2] || 3, part = process.argv[3], seed = +process.argv[4] || Date.now() % 1e6; console.log('seed', seed); let bad = 0; const ok = (c, l) => { console.log(c ? 'ok  ' : 'FAIL', l); if (!c) bad++; };
+(async () => {
+  const { b, c } = await run.open({ w: 700, h: 450 }); await c.addInitScript(() => { window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 90); }); const p = await run.page(c, 'Ann'); await p.fill('#nick', 'Ann'); await p.click('[data-show=go]'); await p.waitForFunction(() => Show.state.code); await p.waitForTimeout(800);
+  /* a cup is one 'ring' of a cup's size: note where they stand in every frame */
+  await p.evaluate(() => {
+    window.frames = []; let now = null; const d = Gfx.draw; Gfx.draw = (m, mat, ...r) => { if (now && m === 'ring' && Math.abs(Math.hypot(mat[0], mat[1], mat[2]) - .37) < .002) now.push([mat[12], mat[13], mat[14]]); return d(m, mat, ...r); };
+    const w = window.requestAnimationFrame; window.requestAnimationFrame = f => w(t => { now = []; f(t); if (now.length) { now.t = performance.now(); const g = PongRoom.match.game; now.at = g ? g.l.length + ' ' + JSON.stringify([g.s.cups, g.s.last && { by: g.s.last.by, from: g.s.last.cups, took: g.s.last.took, over: g.s.last.over }]) : ''; window.frames.push(now); } now = null; });
+    PongRoom.join(0);
+  });
+  /* every throw, mine too, comes from one row of random numbers, so that a game can be repeated with its seed */
+  await p.waitForSelector('[data-bp=bot]'); await p.evaluate(([seed, level]) => { let a = seed; window.rnd = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; Match.KINDS.pong.bot = (s, k) => Pong.bot(s, k, rnd); const r = Math.random; Math.random = rnd; PongRoom.match.bot(level); Math.random = r; }, [seed, level]); await p.waitForFunction(() => PongRoom.match.playing());
+  if (part) { await p.evaluate(over => { const g = PongRoom.match.game, few = () => over ? g.s.reb && g.turn === PongRoom.match.me.s : Math.min(...g.s.cups.map(Pong.num)) <= 4;
+    /* throws that sink, until the bot has cleared my cups and my throw brings overtime */
+    const sink = () => { for (let i = 0; i < 400; i++) { const m = Pong.bot(g.s, 2, rnd), n = Pong.play(g.s, m); if (n && n.last.took.length) return m; } }; for (let i = 0; i < 80 && !few() && !g.end; i++) g.add(over ? sink() : Pong.bot(g.s, 2, rnd)); if (over) window.sinks = Pong.num(g.s.cups[1 - g.turn]); }, part === 'over'); await p.waitForTimeout(8000); }
+  await p.evaluate(() => { window.frames.length = 0; window.t0 = performance.now(); window.log = []; let n = PongRoom.match.game.l.length; setInterval(() => { const g = PongRoom.match.game; if (g && g.l.length > n) { log.push([performance.now(), g.l.length - n]); n = g.l.length; } if (PongRoom.match.playing()) { const M = PongRoom.match, busy = performance.now() - (log.length ? log[log.length - 1][0] : -1e9) < 4500; if (M.game.turn === M.me.s && !busy) { let m = Pong.bot(M.game.s, 2, rnd); if (window.sinks) for (let i = 0; i < 400 && !Pong.play(M.game.s, m).last.took.length; i++) m = Pong.bot(M.game.s, 2, rnd); M.move(m); } } }, 100); });
+  await p.waitForTimeout(+process.env.MS || 45000);
+  const r = await p.evaluate(() => {
+    /* between two frames every cup must have a neighbour from the frame before, as near as the fastest slide allows; a cup may only come or go high above the table */
+    let jumps = 0, gone = 0, why = [], frames = window.frames; const near = (c, l) => l.reduce((m, q) => { const d = Math.hypot(q[0] - c[0], q[2] - c[2]); return d < m[0] ? [d, q] : m; }, [9, null]);
+    const say = (w, c, i) => why.push(`${w} at ${c.map(v => v.toFixed(2))} after ${Math.round(frames[i].t - frames[i - 1].t)} ms, nearest ${near(c, frames[w === 'jump' ? i - 1 : i])[0].toFixed(2)}, throw ${frames[i].at}`);
+    for (let i = 1; i < frames.length; i++) { const far = Math.min(.32, .14 + 2.4 * (frames[i].t - frames[i - 1].t) / 1000); for (const c of frames[i]) if (near(c, frames[i - 1])[0] > far && c[1] < 1.55) { jumps++; say('jump', c, i); } for (const c of frames[i - 1]) if (near(c, frames[i])[0] > far && c[1] < 1.55) { gone++; say('gone', c, i); } }
+    const g = Math.min(...log.slice(1).map((q, i) => q[0] - log[i][0])); return { frames: frames.length, throws: log.length, hits: 12 - Pong.num(PongRoom.match.game.s.cups[0]) - Pong.num(PongRoom.match.game.s.cups[1]), jumps, gone, why, gap: Math.round(g) };
+  });
+  for (const w of r.why) console.log(w); delete r.why; console.log(JSON.stringify(r)); ok(r.throws > (part ? 1 : 5) && r.frames > 100, 'throws were made and drawn'); ok(!r.gone, 'no cup vanishes without being lifted away'); ok(!r.jumps, 'no cup jumps to another place'); ok(r.gap > 1500, 'the bot waits until a throw has been seen'); await b.close(); process.exit(bad ? 1 : 0);
+})().catch(e => { console.log('FAIL', e.stack.slice(0, 900)); process.exit(1); });

@@ -44,7 +44,7 @@ const Gfx = (() => {
   const layers = []; /* extra model layers (armory.js) drawn with the same camera, sun and shadow map */
   /* sky: { zen, hor, glow, light, amb, stars, night } for places under an open sky: the colours overhead, at the horizon and near the sun, the sun's light,
      how bright the shade is, stars and lit windows 0..1. Without it the background is a plain blend */
-  const cam = { eye: [0, 8, 16], at: [0, 1, 0], need: 8, base: .75, ox: 0, oy: 0, top: '#33b5c4', bot: '#c9f0de', rays: 1, dim: 1, sky: null };
+  const cam = { eye: [0, 8, 16], at: [0, 1, 0], need: 8, base: .75, ox: 0, oy: 0, top: '#33b5c4', bot: '#c9f0de', rays: 1, dim: 1, sky: null, clear: null }; /* clear: [x, y, z], no leaves are drawn between the camera and this point */
 
   /* sh: shadow map size, taps: shadow samples, lamps: how many light the scene at once, fine: grain on the ground, bloom: bright things shine,
      px: most pixels per screen point, detail: how far away parts get simpler (smaller is nearer), crowd: how many people are drawn in full */
@@ -54,10 +54,12 @@ const Gfx = (() => {
   const VS = `#version 300 es
 layout(location=0) in vec3 p; layout(location=1) in vec3 n;
 layout(location=2) in vec4 m0; layout(location=3) in vec4 m1; layout(location=4) in vec4 m2; layout(location=5) in vec4 m3; layout(location=6) in vec4 col;
-uniform mat4 VP, LVP; uniform vec3 Ln; uniform float tm, skin; out vec3 wp, wn, q; out vec4 vc, lp;
+uniform mat4 VP, LVP; uniform vec3 Ln, from; uniform vec4 clear; uniform float tm, skin; out vec3 wp, wn, q; out vec4 vc, lp;
 void main(){ vec4 w = mat4(m0,m1,m2,m3)*vec4(p,1.); vc=col; q=p;
  /* a glow below zero means leaves and grass: they move in the wind, more the higher they are */
- if(col.a<0.){ float y=max(w.y,0.), s=-col.a*(.026*min(y,9.)+.07*min(y,.7)); w.x+=(sin(tm*1.2+w.x*.3+w.z*.21)+.35*sin(tm*3.3+w.x*1.9+w.y))*s; w.z+=cos(tm*.9+w.z*.33+w.x*.17)*s*.7; vc.a=0.; }
+ if(col.a<0.){ float y=max(w.y,0.), s=-col.a*(.026*min(y,9.)+.07*min(y,.7)); w.x+=(sin(tm*1.2+w.x*.3+w.z*.21)+.35*sin(tm*3.3+w.x*1.9+w.y))*s; w.z+=cos(tm*.9+w.z*.33+w.x*.17)*s*.7; vc.a=0.;
+  /* leaves between the camera and the player shrink away. That is worked out per plant from its middle, so it costs no extra drawing */
+  if(clear.w>.5){ vec3 a=clear.xyz-from, b=m3.xyz-from; float k=clamp(dot(a,b)/max(dot(a,a),1e-4),0.,.9), r=max(length(m0.xyz),max(length(m1.xyz),length(m2.xyz)))*.5; w.xyz=mix(m3.xyz,w.xyz,smoothstep(r*.8,r*1.1+.4,length(b-a*k))); } }
  wp=w.xyz;
  wn = m0.xyz*n.x/max(dot(m0.xyz,m0.xyz),1e-6)+m1.xyz*n.y/max(dot(m1.xyz,m1.xyz),1e-6)+m2.xyz*n.z/max(dot(m2.xyz,m2.xyz),1e-6);
  /* the shadow is looked up a little above the surface, or the surface shades itself in stripes */
@@ -362,7 +364,7 @@ void main(){ vec2 q=u*.5+.5; vec3 c=texture(im,q).rgb, b=texture(bl,q).rgb; c=1.
     gl.bindFramebuffer(gl.FRAMEBUFFER, to ? to.f : shiny ? post.ms : null); gl.viewport(0, 0, pw, ph); if (to) { /* what is drawn leaves a hole in the alpha, which snap() turns round */ gl.clearColor(0, 0, 0, 1); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ZERO, gl.ZERO, gl.ZERO); } gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT);
     const paint = u => { gl.uniform3fv(u.top, top); gl.uniform3fv(u.bot, bot); gl.uniform3fv(u.L, L); gl.uniform1f(u.world, sky ? 1 : 0); gl.uniform1f(u.t, t); if (sky) for (const k of ['zen', 'hor', 'glow']) gl.uniform3fv(u[k], sky[k]); gl.uniform1f(u.dim, cam.dim); };
     gl.useProgram(progMain.p); let u = progMain.u; paint(u); shine(u);
-    gl.uniformMatrix4fv(u.VP, false, vp); gl.uniformMatrix4fv(u.LVP, false, LVP); gl.uniform3fv(u.eye, cam.eye); gl.uniform1f(u.tm, t); gl.uniform3fv(u.Ln, L); gl.uniform1f(u.skin, 3.2 * R / Q.sh);
+    gl.uniformMatrix4fv(u.VP, false, vp); gl.uniformMatrix4fv(u.LVP, false, LVP); gl.uniform3fv(u.eye, cam.eye); gl.uniform3fv(u.from, cam.eye); gl.uniform4fv(u.clear, cam.clear ? [...cam.clear, 1] : [0, 0, 0, 0]); gl.uniform1f(u.tm, t); gl.uniform3fv(u.Ln, L); gl.uniform1f(u.skin, 3.2 * R / Q.sh);
     gl.uniform3fv(u.sun, (sky ? sky.light : [.72, .676, .615]).map(v => v * v * 2.7)); gl.uniform1f(u.amb, sky ? sky.amb * sky.amb : 1); gl.uniform1f(u.night, sky ? sky.night : 1);
     gl.uniform2fv(u.fog, cam.fog || [34, 95]); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shTex); gl.uniform1i(u.sh, 0);
     pass(u); for (const l of layers) l.main({ vp, LVP, eye: cam.eye, L, dim: cam.dim, shTex });

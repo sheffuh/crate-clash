@@ -26,7 +26,7 @@
     const p = mix(pose, k), r = rig(p), S = .92;
     let B = T(x, y + p.py * S, z, S, S, S, ang); if (p.spin) B = Mat.mul(Mat.mul(B, T(0, .75, 0, 1, 1, 1, 0, p.spin)), T(0, -.75, 0));
     if (!Hub.near(x, z, 40)) return void drawChar(x, y, z, ang, c, hat, tm, { far: true, cheer: p.ry > .5 }, S);
-    r.wind = .2; r.id = id; const U = Body.draw(B, r, c, hat, tm); drawHead(Mat.mul(U, T(0, Body.HEAD, 0, 1, 1, 1, p.ht, p.hx, p.hr)), c, hat, tm, { cheer: p.face > .5 }); return Body.grip(U, r.arms[1]);
+    r.wind = .2; r.id = id; if (id && id.hd && !id.fx && SKINS[id.hd.s]) r.item = SKINS[id.hd.s][0]; const U = Body.draw(B, r, c, hat, tm); drawHead(Mat.mul(U, T(0, Body.HEAD, 0, 1, 1, 1, p.ht, p.hx, p.hr)), c, hat, tm, { cheer: p.face > .5 }); return Body.grip(U, r.arms[1]);
   }
 
   /* ---------- the emotes: at(t in seconds) gives a pose. len: how long a move lasts, dances go on until you stop. go: walking speed while dancing ---------- */
