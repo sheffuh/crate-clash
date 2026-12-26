@@ -106,7 +106,7 @@ void main(){ float l=dot(u,u); if(l>1.) discard; float a=s; vec2 q=mat2(cos(a),s
   /* the item in the person's hand, at rest or at the mouth. up: how far they are lifted, such as on a sofa */
   function draw(a, key, tm, up = 0) {
     const p = get(key); if (!p || !Hub.near(a.x, a.z, FAR)) return; const h = lift(a), hot = h >= 1 ? 1 : 0, bg = p.type === 'bong', S = Math.sin(a.ang), C = Math.cos(a.ang);
-    const m = .9 + face(up), at = bg ? [lerp(up ? .24 : .38, .06, h), lerp(up ? .55 : .96, m, h), lerp(up ? .42 : .2, .5, h)] : [lerp(up ? .22 : .38, .05, h), lerp(up ? .24 : .72, m, h), lerp(up ? .42 : .16, .47, h)], x = at[0] * SC, z = at[2] * SC, k = SC * (bg ? .95 : 1.15);
+    const m = .9 + face(up), at = bg ? [lerp(up ? .24 : .38, .06, h), lerp(up ? .55 : .96, m, h), lerp(up ? .42 : .2, .5, h)] : [lerp(up ? .22 : .38, .05, h), lerp(up ? .24 : .8, m, h), lerp(up ? .42 : .16, .47, h)], x = at[0] * SC, z = at[2] * SC, k = SC * (bg ? .95 : 1.15);
     model(p, T(a.x + x * C + z * S, a.y + up + at[1] * SC, a.z - x * S + z * C, k, k, k, a.ang, bg ? lerp(0, -.28, h) : lerp(.1, -1.15, h), 0), hot, tm); if (hot && !bg) { const [X, Y, Z] = mouth(a, .7, .75, up); Gfx.glow('ball', T(X, Y, Z, .35, .35, .35), p.led, .35); }
   }
   /* once a frame, before Gfx.flush. Smoke shows only in frames that ask for it, so never in item pictures */

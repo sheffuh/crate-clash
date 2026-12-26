@@ -113,7 +113,7 @@ Everyone plays as a crate-headed character with a body, arms and legs. **Customi
 - **Hat**
 - **Player colour:** used for your name, stand, plain clothes and marks in minigames, so people can tell you apart. If two players in a match have the same one, the second gets the next free colour. In 3D minigames, a ring in this colour lies under everyone who picked their own skin colour
 
-Bodies are smooth, with real hands and feet. The hands have fingers that close round whatever you hold: knives by the handle, guns by the grip with a finger on the trigger, and in the 1v1 arena the other hand supports the barrel or the pistol.
+Bodies are shaped like people, under the crate head: a neck, shoulders, chest, waist and hips, arms and legs with elbows and knees, and real hands and feet. Legs are straight when you stand and bend when you walk, jump or ride, and shoes sit round the ankle. The fingers move: they swing loose while you walk, tap on your knee when you sit, spread in a jump, grip handlebars, pull the trigger, and do their part in emotes and dap ups. They close round whatever you hold: knives by the handle, guns by the grip with a finger on the trigger, and in the 1v1 arena the other hand supports the barrel or the pistol.
 
 Hair, clothes, accessories, glasses, capes, sneakers, backpacks and gloves come from cases. Capes, and suits that have one, move like cloth when you run, turn, jump or ride. You can wear one of each at the same time, and other players see all of it in the lobby, matches, the hub and the 1v1 arena. The gun or knife you carry sits in your right hand and moves with it when you run, jump, sit or dance. Movement blends from one pose to the next: steps follow your speed, turns lean, landings bend the knees, and other players glide between network messages. If your device asks for reduced motion, poses change without blending.
 
@@ -306,6 +306,7 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `public/gfx.js`, `public/armory.js` | The renderer (light, sky, shadows, lamps, wind and the quality levels), and the gun and crate models |
 | `public/body.js` | The characters: body, poses and everything they wear |
 | `public/hands.js`, `public/gloves.js` | The hands, their grips and the smooth shapes of hands and feet, and the gloves on them and in cases |
+| `public/fingers.js` | Fingers that move, one joint at a time, and what they do while people walk, sit, jump, dance and shoot |
 | `public/wardrobe.js` | The twelve cases of things to wear, and the menu's Character tab |
 | `public/skins.js` | Skins, crates, prices and odds |
 | `public/games.js`, `games2.js`, `games3.js`, `trivia.js`, `games4.js` | The minigames. `games4.js` borrows the hub's court, pitch, ball and keepers. Add new games at the end of the list, because a match shares a game's place in it |
