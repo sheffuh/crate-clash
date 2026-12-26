@@ -61,9 +61,11 @@ const PongRoom = window.PongRoom = (() => {
   function oneTable(q, t, tm, far) {
     const [X, Z] = TABLES[t], g = q.game, o = show(q), a = o && o.a, v = view(q), H = Pong.TOP;
     for (const s of [0, 1]) {
-      const by = 1 - s, sg = side(by), before = a && a.by === by, m = a && (before || landed(a) < 0) ? o.was.cups[s] : v ? v.cups[s] : 63, land = before ? landed(a) : -1;
+      const by = 1 - s, sg = side(by), before = a && a.by === by, m = a && (before || a.over || landed(a) < 0) ? o.was.cups[s] : v ? v.cups[s] : 63, land = before ? landed(a) : -1;
       /* once the hit cups are gone the last few close up: each slides to its new place */
       const left = before ? Pong.list(m).filter(i => !a.took.includes(i)) : [], to = Pong.list(o ? o.s.cups[s] : 0), slide = before && left.length && left.length === to.length && land > .8 ? clamp((land - .8) / .45, 0, 1) : 0, ease = slide * slide * (3 - 2 * slide);
+      /* overtime: three cups each come down onto the table, and any that stood elsewhere go up */
+      if (a && a.over && landed(a) > .8) { const k = clamp((landed(a) - .8) / .5, 0, 1), was = before ? 0 : m, now = o.s.cups[s]; for (const i of Pong.list(was | now)) { const [x, z] = Pong.at(i), stay = was >> i & 1 && now >> i & 1, up = stay ? 0 : now >> i & 1 ? (1 - k) * (1 - k) * 1.4 : k * k * 1.4; if (stay || up < 1.39) cup(X + x * sg, Z + z * sg, s ? BLUE : RED, up); } continue; }
       for (const i of Pong.list(m)) { let [x, z] = Pong.at(i), up = 0; if (ease && left.includes(i)) { const p = Pong.at(to[left.indexOf(i)]); x = lerp(x, p[0], ease); z = lerp(z, p[1], ease); } if (before && land > 0 && a.took.includes(i)) { up = land * land * 2.6; if (land > .75) continue; } cup(X + x * sg, Z + z * sg, s ? BLUE : RED, up, 0); }
     }
     if (a) {
