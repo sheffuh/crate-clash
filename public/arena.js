@@ -82,7 +82,7 @@ const Arena = window.Arena = (() => {
   /* where a shot meets a person or a dummy: the crate head, or the body below it */
   function bodyAt(a, o, d) {
     const s = Math.sin(a.yaw), c = Math.cos(a.yaw), x = o[0] - a.x, z = o[2] - a.z, O = [x * c - z * s, o[1] - a.y, x * s + z * c], D = [d[0] * c - d[2] * s, d[1], d[0] * s + d[2] * c];
-    const [h, b] = 'lie' in a ? [slab(O, D, -.64, .84, -.55, .64, 1.88, .57), slab(O, D, -.55, 0, -.32, .55, .84, .32)] : [slab(O, D, -.46, 1.2, -.42, .46, 1.96, .42), slab(O, D, -.42, 0, -.28, .42, 1.2, .28)]; return h <= b ? [h, 1] : [b, 0];
+    const [h, b] = 'lie' in a ? [slab(O, D, -.64, .84, -.55, .64, 1.88, .57), slab(O, D, -.55, 0, -.32, .55, .84, .32)] : [slab(O, D, -.37, 1.33, -.33, .37, 1.95, .33), slab(O, D, -.42, 0, -.28, .42, 1.33, .28)]; return h <= b ? [h, 1] : [b, 0];
   }
   const dirOf = (yaw, pitch) => [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)], diff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)), sees = (map, a, b) => { const d = [b.x - a.x, b.y - a.y, b.z - a.z], l = Math.hypot(...d); return wallAt(map, [a.x, a.y + EYE, a.z], d.map(v => v / l)) > l - .1; };
 
