@@ -13,7 +13,7 @@
    Account.sure() -> promise of true once everything up to now is stored for good, and Account.place, where skins are saved, in words. */
 'use strict';
 const Account = window.Account = (() => {
-  const KEYS = ['ccInv', 'ccShop', 'ccDaily', 'ccCasino', 'ccPoker', 'ccSwapKey', 'ccUse', 'ccStand', 'ccFriends', 'ccHide', 'crateClash', 'ccLap', 'ccSky'], EVERY = 1500, WELCOME = 400, CAP = 5000;
+  const KEYS = ['ccInv', 'ccShop', 'ccDaily', 'ccCasino', 'ccPoker', 'ccSwapKey', 'ccUse', 'ccStand', 'ccFriends', 'ccHide', 'crateClash', 'ccLap', 'ccSky', 'ccCross'], EVERY = 1500, WELCOME = 400, CAP = 5000;
   const get = k => { try { return localStorage.getItem(k); } catch { return null; } }, put = (k, v) => v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v);
   const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : null, parse = s => { try { return JSON.parse(s); } catch { return null; } }, look = k => obj(parse(get(k)));
 
@@ -37,7 +37,7 @@ const Account = window.Account = (() => {
   let last = {}, lastH = '';
   const snap = () => { const o = {}; for (const k of KEYS) { const v = get(k); if (v !== null) o[k] = v; } return o; };
   function hash(o) {
-    if (lastH && KEYS.every(k => o[k] === last[k])) return lastH; let a = 0x811c9dc5, b = 0x1b873593; for (const k of KEYS) { const s = k + '=' + (o[k] === undefined ? '\u0001' : o[k]) + '\u0000'; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = Math.imul(b ^ c, 2246822519) + i | 0; } }
+    if (lastH && KEYS.every(k => o[k] === last[k])) return lastH; let a = 0x811c9dc5, b = 0x1b873593; for (const k of KEYS) { if (k === 'ccCross' && o[k] === undefined) continue; /* newer than the hashes already kept in people's browsers */ const s = k + '=' + (o[k] === undefined ? '\u0001' : o[k]) + '\u0000'; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = Math.imul(b ^ c, 2246822519) + i | 0; } }
     last = o; return lastH = (a >>> 0).toString(36) + '.' + (b >>> 0).toString(36);
   }
   const dirty = () => { const a = acc(); return !!a && hash(snap()) !== a.h; };

@@ -183,7 +183,9 @@ The **Menu** button is in the top row of every screen, and the O key opens it in
 - **Rides** lists every ride you own. The **Rides** button at the bottom of the hub (or T) opens it too. Pick one to equip it, then press **Get on**, or R at any time in the hub. If you are already riding, picking another switches to it on the spot.
 - **Character** changes how you look, with everything you own to wear.
 - **Sound** has separate volumes for everything together, the music and the sound effects, a switch for all sound and one for the hub music, and **Next track**.
-- **Settings** has separate mouse and touch sensitivity for looking around, aiming, and aiming down sights, from 0.20x to 3.00x. You can also invert looking up and down, choose whether the mouse moves the camera in the hub without clicking, and turn the sound on or off. **Graphics** is Auto, High, Medium or Low. Auto lowers the level when the game runs slowly, and raises it again.
+- **Settings** has separate mouse and touch sensitivity for looking around, aiming, and aiming down sights, from 0.20x to 3.00x. You can also invert looking up and down, choose whether the mouse moves the camera in the hub without clicking, and turn the sound on or off. **Graphics** is Auto, High, Medium or Low. Auto lowers the level when the game runs slowly, and raises it again. **Change crosshair** opens the crosshair page.
+
+The **crosshair** can be a cross, a T, a circle or a dot, in any colour. You can change its size, thickness, gap and opacity, add a dot in the middle, switch the dark outline off, and choose whether it opens up while you run and shoot. The picture at the top shows it at its real size. It is used everywhere you aim a gun, except through a sniper scope, and is saved with your account. The **Weapons** panel in the arena has a button for it too.
 
 ### My skins
 
@@ -316,6 +318,7 @@ The game is plain JavaScript with its own WebGL 2 renderer. There is no build st
 | `public/music.js` | The hub's music, the volumes and the menu's Sound tab. The top of the file explains how to add a track |
 | `public/nav.js`, `public/nav.css` | The map, the small map, the compass and the way to a place |
 | `public/inspect.js` | Inspecting: the move of every weapon, and your own hands and weapon in first person. The top of the file explains it |
+| `public/crosshair.js` | Draws the player's crosshair, and the page that changes it |
 | `public/mouselook.js` | Locks the mouse to the camera in the hub |
 | `public/hub.js`, `public/showroom.js` | The hub's map, and walking around in it |
 | `public/props.js`, `public/scenery.js` | Trees, flowers, streetlights, cars and signs; the hub's sky, birds and balloons |
