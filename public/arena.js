@@ -82,7 +82,7 @@ const Arena = window.Arena = (() => {
   /* where a shot meets a person or a dummy: the crate head, or the body below it */
   function bodyAt(a, o, d) {
     const s = Math.sin(a.yaw), c = Math.cos(a.yaw), x = o[0] - a.x, z = o[2] - a.z, O = [x * c - z * s, o[1] - a.y, x * s + z * c], D = [d[0] * c - d[2] * s, d[1], d[0] * s + d[2] * c];
-    const [h, b] = 'lie' in a ? [slab(O, D, -.64, .84, -.55, .64, 1.88, .57), slab(O, D, -.55, 0, -.32, .55, .84, .32)] : [slab(O, D, -.46, 1.2, -.42, .46, 1.96, .42), slab(O, D, -.42, 0, -.28, .42, 1.2, .28)]; return h <= b ? [h, 1] : [b, 0];
+    const [h, b] = 'lie' in a ? [slab(O, D, -.64, .84, -.55, .64, 1.88, .57), slab(O, D, -.55, 0, -.32, .55, .84, .32)] : [slab(O, D, -.37, 1.33, -.33, .37, 1.95, .33), slab(O, D, -.42, 0, -.28, .42, 1.33, .28)]; return h <= b ? [h, 1] : [b, 0];
   }
   const dirOf = (yaw, pitch) => [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)], diff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)), sees = (map, a, b) => { const d = [b.x - a.x, b.y - a.y, b.z - a.z], l = Math.hypot(...d); return wallAt(map, [a.x, a.y + EYE, a.z], d.map(v => v / l)) > l - .1; };
 
@@ -258,10 +258,10 @@ const Arena = window.Arena = (() => {
     P('rbox', 0, 1.36, 0, 1.24, 1, 1.06, '#b89a68'); for (const y of [1, 1.72]) P('box', 0, y, 0, 1.27, .1, 1.09, '#5c4a30'); for (const [r, c, z] of [[.74, '#eef1f0', .535], [.5, '#d83c34', .55], [.24, '#eef1f0', .565]]) P('cyl', 0, 1.36, z, r, .02, r, c, hot ? .8 : .15, Math.PI / 2);
   }
   function person(a, tm) {
-    const down = D && a === D.foe && !hpFoe(), run = Math.min(1, Math.hypot(a.vx || 0, a.vz || 0) / 5), it = a.item || loans[0], g = isGun(it.type), seeing = a.insAt ? Inspect.at(it.type, (performance.now() - a.insAt) / 1000) : null, hand = drawChar(a.x, a.y, a.z, a.yaw, a.c, a.h, tm + a.c, { id: a, run: a.on ? run : 0, tilt: down ? -1.45 : 0, sad: down, hold: g ? 2 : 1, item: it.type, aim: a.pitch, point: g ? [a.yaw, -a.pitch] : null, ...Inspect.pose(seeing, a.yaw) }, SC); if (down || !hand) return;
+    const down = D && a === D.foe && !hpFoe(), run = Math.min(1, Math.hypot(a.vx || 0, a.vz || 0) / 5), it = a.item || loans[0], g = isGun(it.type), seeing = a.insAt ? Inspect.at(it.type, (performance.now() - a.insAt) / 1000) : null, hand = drawChar(a.x, a.y, a.z, a.yaw, a.c, a.h, tm + a.c, { id: a, run: a.on ? run : 0, tilt: down ? -1.45 : 0, sad: down, hold: g ? 2 : 1, item: it.type, aim: a.pitch, point: g ? [a.yaw, -a.pitch] : null, fire: g && a.shotT ? Math.max(0, 1 - (tm - a.shotT) / .16) : 0, ...Inspect.pose(seeing, a.yaw) }, SC); if (down || !hand) return;
     /* a gun sits in the hand but points exactly where they aim, so that shots leave from it. A knife turns with the hand */
     const x = hand[12], y = hand[13], z = hand[14]; Inspect.held(it.type, it.c1, it.c2, hand, .5, .06, a.yaw, seeing);
-    while (a.sh < (a.want == null ? a.sh0 || 0 : a.want) || a.peer === 'bot' && a.sh > (a.sh0 || 0)) { if (a.peer === 'bot') a.sh0 = (a.sh0 || 0) + 1; else a.sh++; const d = dirOf(a.yaw, a.pitch), o = [a.x, a.y + EYE, a.z]; Bang.shot(it.type, Math.hypot(a.x - me.x, a.z - me.z)); if (g) lines.push({ a: [x + d[0], y + .15 + d[1], z + d[2]], b: o.map((v, i) => v + d[i] * wallAt(map(), o, d)), t: 0 }); }
+    while (a.sh < (a.want == null ? a.sh0 || 0 : a.want) || a.peer === 'bot' && a.sh > (a.sh0 || 0)) { if (a.peer === 'bot') a.sh0 = (a.sh0 || 0) + 1; else a.sh++; const d = dirOf(a.yaw, a.pitch), o = [a.x, a.y + EYE, a.z]; a.shotT = tm; Bang.shot(it.type, Math.hypot(a.x - me.x, a.z - me.z)); if (g) lines.push({ a: [x + d[0], y + .15 + d[1], z + d[2]], b: o.map((v, i) => v + d[i] * wallAt(map(), o, d)), t: 0 }); }
   }
   function inHand(tm) {
     const q = held(), g = GUN[q.type], z = W.zoom, C = view(), run = Math.min(1, Math.hypot(me.vx, me.vz) / 5) * (me.on ? 1 : 0) * (1 - z * .8), bx = Math.sin(tm * 9) * .012 * run, by = Math.abs(Math.cos(tm * 9)) * .014 * run, low = Math.max(W.draw / .3, W.load ? Math.min(1, Math.min(W.load, GUN[W.gun.type].rl - W.load) * 5) : 0), near = clamp((1.75 - wallAt(map(), [me.x, me.y + EYE, me.z], dirOf(me.yaw, me.pitch))) / 1.1, 0, 1);
@@ -279,7 +279,7 @@ const Arena = window.Arena = (() => {
     for (const q of hits) { const p = Gfx.project(q.x, q.y + q.t * 1.1, q.z); if (p[2] > .3) { cx.globalAlpha = clamp((.9 - q.t) * 3, 0, 1); txt(cx, q.n, p[0], p[1], q.head ? 26 : 20, q.head ? SUN : '#fff', UI.dark); } } cx.globalAlpha = 1;
     if (hurt) { const r = cx.createRadialGradient(X, Y, Math.min(X, Y) * .7, X, Y, Math.hypot(X, Y)); r.addColorStop(0, 'rgba(200,30,20,0)'); r.addColorStop(1, `rgba(200,30,20,${.65 * hurt})`); cx.fillStyle = r; cx.fillRect(0, 0, w, h); }
     if (gun && g.scope && W.zoom > .75) { const r = Math.min(w, h) * .43; cx.fillStyle = '#060708'; cx.beginPath(); cx.rect(0, 0, w, h); cx.arc(X, Y, r, 0, TAU, true); cx.fill(); cx.strokeStyle = '#060708'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(X - r, Y); cx.lineTo(X + r, Y); cx.moveTo(X, Y - r); cx.lineTo(X, Y + r); cx.stroke(); }
-    else if (canFight() || D && D.p === 'count') { const e = gun ? 5 + (Math.hypot(me.vx, me.vz) * .0035 + W.heat * .012 + g.sp * (1 - W.zoom * .4)) * h * .75 : 6; for (const [c, l] of [['#0d1011', 4], [mark ? UI.go : '#fff', 2]]) { cx.strokeStyle = c; cx.lineWidth = l; cx.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { cx.moveTo(X + a * e, Y + b * e); cx.lineTo(X + a * (e + 7), Y + b * (e + 7)); } cx.stroke(); } }
+    else if (canFight() || D && D.p === 'count') Crosshair.draw(cx, X, Y, { hit: !!mark, spread: gun ? (Math.hypot(me.vx, me.vz) * .0035 + W.heat * .012 + g.sp * (1 - W.zoom * .4)) * h * .75 : 1 });
     if (mark) { cx.globalAlpha = mark; cx.strokeStyle = markHead ? SUN : '#fff'; cx.lineWidth = 3; cx.beginPath(); for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { cx.moveTo(X + a * 9, Y + b * 9); cx.lineTo(X + a * 17, Y + b * 17); } cx.stroke(); cx.globalAlpha = 1; }
     /* ammo and what is in your hand */
     const q = held(), rx = byTouch ? 24 : w - 24, al = byTouch ? 'left' : 'right', by = h - (byTouch ? 196 : 44); txt(cx, gun ? W.load ? 'Reloading' : W.ammo[W.gun.type] + ' / ' + g.mag : GUN[q.type] ? '' : BLADE[q.type], rx, by, gun && !W.load ? 30 : 22, gun && !W.load && W.ammo[W.gun.type] <= g.mag / 4 ? UI.out : UI.text, 1, al); txt(cx, q.k < 0 ? 'Loaner' : q.name, rx, by + 26, 15, q.k < 0 ? UI.soft : RAR[q.k][1], 1, al);
@@ -309,7 +309,7 @@ const Arena = window.Arena = (() => {
 
   /* ---------- controls ---------- */
   const inp = { x: 0, z: 0, fire: 0, fresh: 0, heavy: 0, aim: 0, jump: 0 }, keysDown = {}, WASD = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] }, ptr = new Map(); let stick = null, noLock = false, byTouch = false;
-  const locked = () => document.pointerLockElement === root, free = () => { calmDown(); if (locked()) document.exitPointerLock(); };
+  const locked = () => document.pointerLockElement === root, free = () => { calmDown(); if (locked()) { mine = true; document.exitPointerLock(); } };
   function calmDown() { for (const k in keysDown) keysDown[k] = 0; Object.assign(inp, { x: 0, z: 0, fire: 0, fresh: 0, heavy: 0, aim: 0, jump: 0 }); ptr.clear(); stick = null; }
   function lock() { if (locked() || noLock || !root.requestPointerLock) { noLock = noLock || !root.requestPointerLock; return; } try { const p = root.requestPointerLock(); if (p && p.catch) p.catch(e => { if (e && e.name !== 'SecurityError' && e.name !== 'InvalidStateError') { noLock = true; draw(true); } }); } catch { noLock = true; } }
   function turnBy(x, y, k = .0022) { const s = k * Settings.aim(byTouch, W.zoom) * lerp(1, GUN[W.gun.type].zoom, W.zoom); me.yaw -= x * s; me.yaw = diff(me.yaw, 0); me.pitch = clamp(me.pitch - y * s * Settings.up, -1.4, 1.4); }
@@ -333,7 +333,7 @@ const Arena = window.Arena = (() => {
   document.addEventListener('mousedown', e => { if (on && !byTouch && (locked() || noLock) && closed() && e.button === 2) pulling(2); });
   document.addEventListener('mouseup', e => { if (!on) return; if (e.button === 2) inp.aim = inp.heavy = 0; else inp.fire = 0; });
   document.addEventListener('wheel', e => { if (on && closed() && (locked() || noLock)) swap(e.deltaY > 0 ? 'blade' : 'gun'); }, { passive: true });
-  document.addEventListener('pointerlockchange', () => { if (!on) return; if (!locked()) calmDown(); draw(true); });
+  let had = false, mine = false; document.addEventListener('pointerlockchange', () => { const was = had && !mine; had = locked(); mine = false; if (!on) return; if (!locked()) { calmDown(); if (was && closed() && document.hasFocus()) Menu.escape(); /* the browser took Escape to end the lock */ } draw(true); });
   /* first in line, so that the hub under the arena does not also act on these keys */
   addEventListener('keydown', e => {
     if (!on || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return; e.stopImmediatePropagation(); if (e.code === 'Escape') { if (panel) { panel = ''; draw(true); } return; } if (/BUTTON/.test(e.target.tagName) && /Space|Enter/.test(e.code) || e.code === 'Tab') return;
@@ -348,7 +348,7 @@ const Arena = window.Arena = (() => {
   function bagHTML() {
     const guns = tab === 'gun', l = [...bag, ...loans].filter(q => isGun(q.type) === guns), cur = W[tab]; return `<section class="arbag" aria-label="Weapons"><h2>Weapons</h2><div class="seg" role="group" aria-label="Kind"><button data-ar="tab" data-v="gun" aria-pressed="${guns}">Guns</button><button data-ar="tab" data-v="blade" aria-pressed="${!guns}">Knives</button></div>
     <p class="fine">${bag.some(q => isGun(q.type) === guns) ? 'Skins change the look only, never the damage.' : guns ? 'You own no gun skins yet. Win or open some, or use a loaner.' : 'You own no knives yet, so here is a loaner.'}</p>
-    <ul>${l.slice(0, 200).map(q => `<li style="--c:${q.k < 0 ? '#6b737d' : RAR[q.k][1]}"><button data-ar="pick" data-id="${esc(q.id)}" aria-pressed="${q.id === cur.id}"><img alt="" src="${pic(q)}"><b>${esc(q.name)}</b><span>${q.k < 0 ? 'Loaner' : (GUN[q.type] || {}).nm || BLADE[q.type]}</span></button></li>`).join('')}</ul><button data-ar="aim">Sensitivity</button><button class="big" data-ar="shut">Done</button></section>`;
+    <ul>${l.slice(0, 200).map(q => `<li style="--c:${q.k < 0 ? '#6b737d' : RAR[q.k][1]}"><button data-ar="pick" data-id="${esc(q.id)}" aria-pressed="${q.id === cur.id}"><img alt="" src="${pic(q)}"><b>${esc(q.name)}</b><span>${q.k < 0 ? 'Loaner' : (GUN[q.type] || {}).nm || BLADE[q.type]}</span></button></li>`).join('')}</ul><button data-ar="aim">Sensitivity</button><button data-ar="cross">Crosshair</button><button class="big" data-ar="shut">Done</button></section>`;
   }
   function duelHTML() {
     const n = others().length; return `<section class="arduel" aria-label="1v1"><h2>1v1</h2><p class="lead">First to ${WINS} rounds, with your own skins.</p><button class="big" data-ar="wait" ${room ? '' : 'disabled'}>Find an opponent</button><p class="fine">${!room ? 'You are alone here, so only bots can fight you.' : n ? n + (n === 1 ? ' other person is' : ' other people are') + ' here.' : 'Nobody else is here yet. You can use the range while you wait.'}</p>
@@ -361,13 +361,13 @@ const Arena = window.Arena = (() => {
     root.innerHTML = `<div class="artop"><p>${D ? '1v1' : 'Practice range'}<span>${D ? D.bot ? 'Bot' : 'Online' : room ? others().length + 1 + ' here' : 'Only you'}</span></p>${D ? '' : `<button data-ar="duel">1v1</button><button data-ar="drill">${drill ? 'Stop drill' : '30 second drill'}</button>`}<button data-ar="bag">Weapons</button><button data-ar="${D ? 'range' : 'leave'}">Leave</button></div>
     ${md === 'wait' && !D ? '<p class="arwait" role="status">Looking for an opponent<button data-ar="stop">Stop</button></p>' : asks && !panel ? `<p class="arwait" role="status">${esc(asks.n)} wants a 1v1<button class="go" data-ar="wait">Fight</button></p>` : ''}
     ${over ? overHTML() : panel === 'bag' ? bagHTML() : panel === 'duel' ? duelHTML() : ''}
-    ${!ready && !byT ? '<div class="arclick"><b>Click to aim</b><span>WASD to move, Space to jump</span><span>Click to shoot, right click to aim or stab</span><span>R to reload, Q to switch to your knife, F to inspect it</span><span>B for weapons, Enter for 1v1, Esc to free the mouse</span></div>' : ''}
+    ${!ready && !byT ? '<div class="arclick"><b>Click to aim</b><span>WASD to move, Space to jump</span><span>Click to shoot, right click to aim or stab</span><span>R to reload, Q to switch to your knife, F to inspect it</span><span>B for weapons, Enter for 1v1, Esc for the menu</span></div>' : ''}
     ${byT && !panel && !over ? `<div class="arpad"><button data-hold="swap">${W.slot === 'gun' ? 'Knife' : 'Gun'}</button><button data-hold="load"${W.slot === 'gun' ? '' : ' disabled'}>Reload</button><button data-hold="aim">${W.slot === 'gun' ? 'Aim' : 'Stab'}</button><button data-hold="look">Inspect</button><button data-hold="jump">Jump</button><button data-hold="fire">${W.slot === 'gun' ? 'Fire' : 'Slash'}</button></div>` : ''}`;
     const l = root.querySelector('.arbag ul'); if (l) l.scrollTop = top; if (focus) { const e = [...root.querySelectorAll('[data-ar]')].find(b => b.dataset.ar === focus[0] && b.dataset.id === focus[1] && b.dataset.v === focus[2]); if (e) e.focus({ preventScroll: true }); }
   }
   root.addEventListener('click', e => {
     const b = e.target.closest('[data-ar]'); if (!b) return; const { ar, v, id } = b.dataset;
-    if (ar === 'leave') return close(); if (ar === 'bag' || ar === 'duel') show(ar); else if (ar === 'shut') { panel = ''; draw(true); if (!byTouch) lock(); } else if (ar === 'tab') { tab = v; draw(true); } else if (ar === 'level') { level = +v; draw(true); } else if (ar === 'aim') Menu.show('settings');
+    if (ar === 'leave') return close(); if (ar === 'bag' || ar === 'duel') show(ar); else if (ar === 'shut') { panel = ''; draw(true); if (!byTouch) lock(); } else if (ar === 'tab') { tab = v; draw(true); } else if (ar === 'level') { level = +v; draw(true); } else if (ar === 'aim') Menu.show('settings'); else if (ar === 'cross') Menu.show('cross');
     else if (ar === 'pick') { const q = [...bag, ...loans].find(q => q.id === id); if (!q) return; W[tab] = q; keep({ [tab]: id }); W.slot = tab; W.look = -1; W.load = 0; W.draw = .3; push(true); draw(true); }
     else if (ar === 'drill') { if (drill) { drill = null; for (const d of DUMMY) { d.down = 0; d.hp = 100; } draw(true); } else startDrill(); b.blur(); if (!byTouch) lock(); }
     else if (ar === 'wait') { if (!room) return; md = 'wait'; panel = ''; tell('duel', 1); push(true); draw(true); look(); if (!byTouch) lock(); } else if (ar === 'stop') { md = 'range'; pair = null; push(true); draw(true); } else if (ar === 'bot') { begin(Bot.make(), true); if (!byTouch) lock(); }
@@ -383,7 +383,7 @@ const Arena = window.Arena = (() => {
   function close() {
     if (!on) return; const r = room, f = onLeave; free(); on = false; room = null; token = 0; onLeave = null; D = pair = drill = null; people.clear(); Bits.l = []; root.hidden = true; root.innerHTML = ''; $('wait').hidden = true; if (r) r.leave().catch(() => { }); Object.assign(Gfx.cam, before, { sun: null, dim: 1 }); if (f) f(); ui(true);
   }
-  return { open, close, paint, ui: draw, MAPS, get on() { return on; }, get state() { return { room, code, md, me, W, D, people, bag, stats, drill, DUMMY, inp, hp: [hpMe(), hpFoe()], myPeer }; } };
+  return { open, close, paint, ui: draw, MAPS, GUN, HEAD, CUT, STAB, REACH, Bang, bodyAt, slab, /* for shoot.js and fight.js */ get on() { return on; }, get state() { return { room, code, md, me, W, D, people, bag, stats, drill, DUMMY, inp, hp: [hpMe(), hpFoe()], myPeer }; } };
 })();
 
 /* while the arena is open it draws the screen in place of the hub and the menus */

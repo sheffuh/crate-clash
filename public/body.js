@@ -18,7 +18,7 @@ const shade = (h, k) => { const c = hexRGB(h); return k < 0 ? c.map(v => v * (1 
 const Body = (() => {
   const { sin, cos, abs, PI, hypot, max, min, sqrt, acos, atan2 } = Math;
   /* sizes, before the size a caller asks for. HEAD: from the hips to the middle of the head. SIT: the hips above a seat */
-  const HIP = .7, SH = [.28, .36], ARM = .29, LEG = .31, HEAD = .85, HS = .8, SIT = .13, ANKLE = .13;
+  const HIP = .8, SH = [.28, .36], ARM = .29, LEG = .322, HEAD = .835, HS = .67, SIT = .13, ANKLE = .13;
 
   /* ================= making the shapes ================= */
   const sub = (a, b) => a.map((v, i) => v - b[i]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const l = hypot(...a) || 1; return a.map(v => v / l); }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -28,7 +28,7 @@ const Body = (() => {
     const at = y => { let i = 0; while (i < l.length - 2 && y > l[i + 1][0]) i++; const a = l[i], b = l[i + 1], h = b[0] - a[0], t = (y - a[0]) / h, slope = (j, k) => { const p = l[max(0, j - 1)], q = l[min(l.length - 1, j + 1)], m = l[j], u = m === p ? 0 : (m[k] - p[k]) / (m[0] - p[0]), v = m === q ? 0 : (q[k] - m[k]) / (q[0] - m[0]); return u * v <= 0 ? 0 : 2 * u * v / (u + v); }; /* no overshoot */
       return [y, ...[1, 2].map(k => { const c = t * t, d = c * t; return a[k] * (2 * d - 3 * c + 1) + slope(i, k) * h * (d - 2 * c + t) + b[k] * (3 * c - 2 * d) + slope(i + 1, k) * h * (d - c); })]; };
     return [-.1, -.06, -.02, .04, .1, .18, .26, .31, .35, .385, .42, .46, .54].map(at);
-  })([[-.1, .17, .13], [-.02, .195, .15], [.1, .18, .14], [.26, .232, .16], [.35, .245, .152], [.42, .19, .125], [.46, .1, .09], [.54, .085, .08]]);
+  })([[-.1, .19, .14], [-.02, .206, .155], [.1, .184, .138], [.26, .236, .162], [.35, .27, .155], [.42, .23, .126], [.46, .14, .1], [.54, .086, .084]]);
   function round(y) { let i = 0; while (i < TORSO.length - 2 && y > TORSO[i + 1][0]) i++; const a = TORSO[i], b = TORSO[i + 1], t = clamp((y - a[0]) / (b[0] - a[0]), 0, 1); return [lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
   function kit(hi) {
     const out = [];
@@ -56,8 +56,8 @@ const Body = (() => {
     /* cloth round the torso between two angles (0 is the left side, 90 the front) and two heights, `off` away from it.
        Below the hips it hangs down and gets wider by `flare`. pleat: depth of the folds. both: seen from inside as well */
     function wrap(a0, a1, y0, y1, off, { flare = 0, pleat = 0, folds = 14, both = false, nv = 5 } = {}) {
-      const at = (a, y) => { const [w, d] = round(max(y, -.02)), k = off + max(0, -.02 - y) * flare, p = pleat * clamp((.02 - y) * 4, 0, 1) * cos(a * folds), c = cos(a), s = sin(a), e = .8; return [Math.sign(c) * Math.pow(abs(c), e) * (w + k + p), y, Math.sign(s) * Math.pow(abs(s), e) * (d + k + p)]; };
-      const span = abs(a1 - a0), nu = max(2, Math.ceil(span / 360 * (pleat ? hi ? folds * 4 : folds * 2 : hi ? 28 : 18))); a0 *= PI / 180; a1 *= PI / 180;
+      const at = (a, y) => { const [w, d] = round(max(y, -.02)), k = off + max(0, -.02 - y) * flare, p = pleat * clamp((.02 - y) * 4, 0, 1) * cos(a * folds) + relief(a, y), c = cos(a), s = sin(a), e = .9; return [Math.sign(c) * Math.pow(abs(c), e) * (w + k + p), y, Math.sign(s) * Math.pow(abs(s), e) * (d + k + p)]; };
+      const span = abs(a1 - a0), nu = max(2, Math.ceil(span / 360 * (pleat ? hi ? folds * 4 : folds * 2 : hi ? 28 : 14))); a0 *= PI / 180; a1 *= PI / 180;
       /* a row at every bend of the torso, so cloth never cuts through it, and even steps where it hangs free */
       const rows = [y0, y1]; for (const [y] of TORSO) if ((hi || BENDS.has(y)) && y > y0 + .012 && y < y1 - .012) rows.push(y); if (y0 < -.1) for (let i = 1, n = hi ? nv : 2; i < n; i++) rows.push(lerp(y0, min(y1, -.03), i / n)); rows.sort((a, b) => a - b);
       grid(nu, rows.length - 1, (u, v) => { const a = lerp(a0, a1, u), y = rows[Math.round(v * (rows.length - 1))], p = at(a, y), n = unit(cross(sub(at(a, y + .01), at(a, y - .01)), sub(at(a + .02, y), at(a - .02, y)))); return [...p, ...(dot(n, [cos(a), 0, sin(a)]) < 0 ? n.map(q => -q) : n)]; }, both);
@@ -77,18 +77,35 @@ const Body = (() => {
     function band(x0, x1, lo, up, z, n = 16, at = (x, y, z) => [x, y, z]) { const N = hi ? n : max(4, n >> 1), o = at((x0 + x1) / 2, 0, z), f = unit(sub(at((x0 + x1) / 2, 0, z - .01), o)); grid(N, 1, (u, v) => [...at(lerp(x0, x1, u), lerp(lo(u), up(u), v), z), ...f]); }
     return { grid, cut, band, hi, lock, tube, rbox, ball, wrap, sheet, lathe, pair, out };
   }
+  /* chest, shoulder blades, the hollow of the spine and the seat: how far the torso stands out at an angle (0 its left side, half a turn is its right, a quarter the front). Clothes follow it */
+  const relief = (a, y) => { const c = cos(a), s = sin(a), b = (v, m, w) => Math.exp(-(((v - m) / w) ** 2)), x = abs(c); return s > 0 ? s * (.017 * b(y, .3, .062) * b(x, .42, .34) - .004 * b(x, 0, .12) * b(y, .26, .14)) : -s * (.011 * b(y, .33, .07) * b(x, .5, .3) - .009 * b(x, 0, .16) * b(y, .2, .16) + .018 * b(y, -.06, .06) * b(x, .45, .35)); };
   const capePts = {}; /* the points of every cape, see flow() */
   const shape = (name, f) => { const a = kit(true), b = kit(false); f(a); f(b); const v = a.out; v.low = b.out; if (/^(w\.|c\.cape)/.test(name)) capePts[name] = v; Gfx.mesh(name, v); return name; };
 
   /* ---------- the body ---------- */
-  shape('b.torso', k => { const n = TORSO.length - 1, M = k.hi ? 18 : 8; k.wrap(0, 360, -.02, .46, 0, { nv: 9 }); k.lathe(0, 0, [[.42, .13], [.46, .095], [.58, .085]], 12); });
+  shape('b.torso', k => { const n = TORSO.length - 1, M = k.hi ? 18 : 8; k.wrap(0, 360, -.02, .46, 0, { nv: 9 }); k.lathe(0, -.008, [[.38, .18], [.42, .152], [.455, .118], [.49, .096], [.535, .086], [.64, .088]], 16); });
   shape('b.hips', k => { k.wrap(0, 360, -.09, .06, .012, { flare: -.5 }); k.ball(0, -.07, 0, .165, .07, .13); });
   /* limbs, one unit long: the upper half and the lower half, which is widest at the calf or below the elbow. Their ends are half balls round the joints, so a bend stays round */
   const limb = (name, rows) => shape(name, k => { const cap = (y0, r, d) => (k.hi ? [0, .45, .8] : [0, .7]).map(t => [y0 + d * .2 * sqrt(1 - t * t), r * t]); k.lathe(0, 0, [...cap(-.3, rows[0][1], -1), ...(k.hi ? rows : [rows[0], rows[rows.length - 1]]), ...cap(.3, rows[rows.length - 1][1], 1).reverse()], 15, false, 9); });
   limb('b.limb', [[-.3, .4], [-.1, .425], [.1, .465], [.3, .49]]); limb('b.low', [[-.3, .34], [-.18, .37], [-.04, .43], [.1, .475], [.2, .475], [.3, .445]]);
+  /* the limbs of a person, at their real size. The upper joint is the origin, the lower one straight below. +z is the side the joint in the middle points to:
+     the knee and the elbow. rows: [height, half width, half depth, how far the middle lies towards +z]; both ends are closed by a half ball,
+     flatter with top or bottom below 1, so that the edge of a sleeve or a sock is a clean line */
+  const flesh = (name, rows, top = 1, bottom = 1) => shape(name, k => {
+    if (!k.hi) rows = rows.filter((q, i) => i % 3 === 0 && i < rows.length - 2 || i === rows.length - 1); const f = rows[0], g = rows[rows.length - 1], end = k.hi ? [.85, .55] : [.6], l = [[f[0] + f[1] * top, 0, 0, f[3]], ...end.map(t => [f[0] + f[1] * t * top, f[1] * sqrt(1 - t * t), f[2] * sqrt(1 - t * t), f[3]]), ...rows, ...[...end].reverse().map(t => [g[0] - g[1] * t * bottom, g[1] * sqrt(1 - t * t), g[2] * sqrt(1 - t * t), g[3]]), [g[0] - g[1] * bottom, 0, 0, g[3]]];
+    const n = l.length - 1, at = (u, i) => { const [y, w, d, z = 0] = l[clamp(i, 0, n)], a = u * TAU; return [cos(a) * w, y, z + sin(a) * d]; };
+    k.grid(k.hi ? 16 : 7, n, (u, v) => { const i = Math.round(v * n), p = at(u, i); if (!i || i === n) return [...p, 0, i ? -1 : 1, 0]; const m = unit(cross(sub(at(u + .01, i), at(u - .01, i)), sub(at(u, i + 1), at(u, i - 1)))), o = [cos(u * TAU), 0, sin(u * TAU)]; return [...p, ...(dot(m, o) < 0 ? m.map(q => -q) : m)]; });
+  });
+  flesh('b.thigh', [[0, .108, .106, -.004], [-.05, .116, .116, -.002], [-.12, .113, .117, .004], [-.2, .098, .104, .007], [-.27, .083, .089, .004], [-.31, .077, .082, .004], [-.335, .075, .08, .003]]);
+  flesh('b.shin', [[.012, .076, .081, .004], [-.035, .077, .083, .006], [-.075, .078, .081, -.004], [-.12, .086, .09, -.015], [-.17, .082, .086, -.016], [-.23, .066, .069, -.009], [-.29, .055, .058, -.002], [-.335, .054, .057, 0]], .3);
+  flesh('b.arm', [[0, .084, .09, 0], [-.045, .092, .096, 0], [-.095, .085, .09, -.003], [-.15, .076, .085, -.008], [-.2, .069, .076, -.005], [-.25, .062, .066, .001], [-.302, .061, .065, .002]], 1, .3);
+  flesh('b.fore', [[0, .061, .065, .006], [-.03, .065, .068, .003], [-.07, .071, .069, 0], [-.11, .065, .062, 0], [-.16, .054, .05, 0], [-.2, .049, .045, 0]]);
+
+  /* a closed hand for people at the back, the same for both sides */
+  shape('b.paw', k => { k.ball(0, 0, .02, .1, .17, .16); k.ball(0, .13, .1, .07, .06, .1); });
   /* a shoe, its sole and a bare foot. The ankle is the origin, the floor at -.13 */
   const skinned = (name, fine, low, groups, join, floor) => { const v = smoothSkin(groups, fine, join, 0, floor); v.low = smoothSkin(groups, low, join, 0, floor); Gfx.mesh(name, v); };
-  skinned('b.shoe', .019, .04, [{ k: .035, l: [[[0, .0, -.024], [0, -.04, -.034], .064, .066], [[0, -.05, -.045], [0, -.075, -.045], .064, .062], [[0, -.02, -.005], [0, -.066, .085], .06, .046], [[-.02, -.082, -.02], [-.026, -.084, .112], .048, .05], [[.02, -.082, -.02], [.022, -.084, .12], .048, .05]] }], .03, -.112);
+  skinned('b.shoe', .019, .043, [{ k: .035, l: [[[0, .0, -.024], [0, -.04, -.034], .064, .066], [[0, -.05, -.045], [0, -.075, -.045], .064, .062], [[0, -.02, -.005], [0, -.066, .085], .06, .046], [[-.02, -.082, -.02], [-.026, -.084, .112], .048, .05], [[.02, -.082, -.02], [.022, -.084, .12], .048, .05]] }], .03, -.112);
   /* a sole: narrower at the arch, wide at the ball of the foot. rows: [height, how far out], wide: how much wider all round */
   const sole = (k, rows, wide = 0, from = 0, to = 1) => {
     const at = (u, y, r) => { const a = u * TAU, z = sin(a), w = .068 + .014 * z - .008 * cos(z * 3); return [cos(a) * (w + r + wide), y, .036 + z * (.151 + r + wide)]; }, open = to - from < 1, l = open ? rows : [[rows[0][0], 0, -9, 1], ...rows, [rows[rows.length - 1][0], 0, 9, 1]], n = l.length - 1; /* a whole one is closed at the bottom and the top */
@@ -237,12 +254,12 @@ const Body = (() => {
   /* ================= sneakers ================= at the ankle, the ground at -.13, toes along +z. The same shapes in many colours */
   const side = (k, l, x) => k.pair(s => l.forEach(p => k.cut(p, x - .01, x + .008, (z, y, d) => [s * d, y, z]))), laces = (k, y, z, n) => { for (let i = 0; i < n; i++) k.rbox(0, y - i * .026, z + i * .027, .1, .014, .018, -.7); };
   const last = (top, slope) => [{ k: .03, l: [-1, 1].flatMap(e => [[[e * .03, top, -.05], [e * .03, -.08, -.06], .048, .05], [[e * .03, top, .0], [e * .031, -.08, -.0], .046, .05], [[e * .026, slope, .03], [e * .027, -.066, .125], .05, .047], [[e * .031, -.08, -.0], [e * .03, -.082, .125], .05, .05]]) }];
-  skinned('s.hi', .019, .042, last(.035, -.01), .03, -.108);
+  skinned('s.hi', .019, .05, last(.035, -.01), .03, -.108);
   shape('s.hi1', k => { sole(k, [[-.1, .008, 0], [-.075, .009, .2], [-.055, .003, .7], [-.038, -.014, 1.2]], .004, .07, .43); sole(k, [[-.1, .006, 0], [-.04, .0, 0], [.02, -.008, 0], [.03, -.016, 1]], .005, .62, .88); k.lathe(0, -.024, [[.045, .07], [.05, .084], [.066, .09], [.082, .086], [.09, .072]], 16); });
-  shape('s.hi2', k => { k.rbox(0, .075, .06, .09, .1, .03, .15, 0, 0, .4); laces(k, .035, .068, 4); });
+  shape('s.hi2', k => { k.rbox(0, .066, .056, .085, .085, .026, .1, 0, 0, .4); laces(k, .035, .068, 4); });
   shape('s.flat', k => sole(k, [[-.131, -.006, -.6], [-.124, .003, 0], [-.1, .003, .1], [-.092, -.006, 1]], .01));
   shape('s.bolt', k => side(k, [[[-.035, .03], [.035, -.018], [-.005, -.03]], [[.085, -.075], [.01, -.03], [.045, -.018]]], .08));
-  skinned('s.lo', .019, .042, last(-.025, -.05), .03, -.108);
+  skinned('s.lo', .019, .05, last(-.025, -.05), .03, -.108);
   shape('s.lo1', k => { sole(k, [[-.09, .006, 0], [-.05, .0, 0], [-.005, -.008, 0], [.005, -.016, 1]], .005, .62, .88); sole(k, [[-.09, .006, 0], [-.07, .004, .3], [-.056, -.006, .9]], .004, .12, .38); k.lathe(0, -.026, [[.0, .076], [.004, .085], [.016, .087], [.026, .076]], 16); });
   shape('s.lo2', k => { k.rbox(0, .012, .058, .085, .07, .028, -.1, 0, 0, .4); laces(k, -.006, .078, 3); });
   shape('s.run', k => sole(k, [[-.131, -.012, -.6], [-.12, .004, 0], [-.095, .0, .1], [-.08, .003, .2], [-.072, -.008, 1]], .012));
@@ -462,6 +479,12 @@ const Body = (() => {
     const L = read(look); if (L.gloves && out.glove) out.glove(M, side, pose, L.gloves, fine, tm); else Gfx.draw(Hands.mesh(pose, side, 0, fine), M, col || tones(look, ci, tm).hand);
     return Hands.wrist(M, side, pose);
   }
+  /* a hand of someone near, whose fingers move. g: a gesture, for an empty hand, or how far the fingers are lifted off what they hold in this pose (see fingers.js) */
+  function moving(M, side, pose, g, look, ci, tm, col) {
+    const L = read(look), h = pose === 'relax' ? Fingers.free(M, side, g) : Fingers.held(M, side, pose, g), c = col || tones(look, ci, tm).hand;
+    if (L.gloves && out.gloved) out.gloved(M, side, h, L.gloves, c); else { Gfx.draw(Hands.mesh(h.palm, side), M, c); const was = Gfx.far; Gfx.far = true; for (const J of h.joints) Gfx.draw('hand.joint', J, c); Gfx.far = was; }
+    return Hands.wrist(M, side, pose);
+  }
   /* hands on a gun or knife that is drawn with W, wherever it is. main: draw the right hand, off: the other one, on guns. look, ci: whose hands,
      hand: another colour for the skin. Returns the wrists of those that were drawn */
   function holding(type, W, { main = false, off = false, hand: col, look = 0, ci = 0, tm = 0, fine = true } = {}) {
@@ -472,19 +495,29 @@ const Body = (() => {
   /* the arms and hands of a body. r.item: the kind of weapon in the right hand, '' for anything else, r.both: the left hand holds it too, r.point: the way
      it points, as [turn, tilt], instead of along the arm,
      r.put: the right arm of someone who inspects, from Inspect.pose, r.let: 0..1 how far they do, r.fist: closed hands,
-     r.grab: the left hand is round something. Returns the arms as they are drawn, which end at the wrists */
+     r.grab: the left hand is round something, r.fingers: the gestures of the left and right hand, or a function that gives them, r.fire: 1 at the moment of a shot. Returns the arms as they are drawn, which end at the wrists */
   function hands(U, r, look, ci, tm, col) {
     const armed = r.item !== undefined, gun = armed && GRIPS[r.item], half = T(0, 0, 0, .5), H = armed && (r.H = r.point ? aimed(U, r.arms[1], r.point) : grip(U, r.arms[1])), W = gun && heldAt(r.item, H, .5);
     const from = A => [A[0][0] - .05, A[0][1], A[0][2] + .08], len = ARM * .9, put = W && r.put && r.put(U, H, from(r.arms[1]), len), k = put ? r.let : 0; if (put) H.weapon = put.W;
+    /* near: fingers that move, further away: a plain closed hand */
+    const e = Gfx.cam.eye, near = !Gfx.coarse && (Gfx.cam.base < .6 || (U[12] - e[0]) ** 2 + (U[13] - e[1]) ** 2 + (U[14] - e[2]) ** 2 < 64), t = tm + (+ci || 0) * 1.7, fingers = near && (typeof r.fingers === 'function' ? r.fingers() : r.fingers), paw = near ? null : (L => L.gloves ? L.gloves.c1 : col)(read(look));
     return r.arms.map((A, i) => {
       const s = i ? -1 : 1, own = i ? put ? [put.hand, -1, put.pose] : W && Hands.place(r.item, W) : W && r.both && k < .99 && Hands.place(r.item, W, true), free = () => Mat.mul(grip(U, A, s), r.sit === 2 ? T(0, 0, 0, .5, .5, .5, 0, 0, s * PI / 2) : half);
       if (own && !i && k) { own[0] = Inspect.between(own[0], free(), k); if (k > .3) own[2] = 'relax'; } /* the left hand lets go of a gun that is looked at */
-      const [M, , pose] = own || (armed && i ? [Mat.mul(H, half), s, 'knife'] : [free(), s, !i && r.grab ? 'knife' : r.fist ? 'fist' : 'relax']);
-      const w = into(U, hand(M, s, pose, look, ci, tm, false, col)), a = own && !i ? from(A) : A[0], p = [s * .7, -.6, -.5]; return [a, own ? joint(a, w, len, put && i ? p.map((v, n) => lerp(v * .3, put.elbow[n] - (a[n] + w[n]) / 2, k)) : p) : A[1], w];
+      const ball = armed && i && !gun, [M, , pose] = own || (armed && i ? [Mat.mul(H, half), s, 'knife'] : [free(), s, !i && r.grab ? 'knife' : r.fist ? 'fist' : 'relax']); let w;
+      if (!near) { Gfx.draw('b.paw', M, paw); w = Hands.wrist(M, s, pose); }
+      else if (own && (k || !Fingers.HOLDS.has(pose))) w = hand(M, s, pose, look, ci, tm, false, col); /* an inspect has shapes of its own */
+      else w = moving(M, s, own ? pose : 'relax', own ? Fingers.flow(r.id, i + 2, Fingers.grips(t + i * 2, pose === 'gun', i ? r.fire : 0), 24) : Fingers.flow(r.id, i, ball ? r.hold || 'grab' : fingers ? fingers[i] : !i && r.grab ? 'grab' : r.fist ? 'fist' : 'rest'), look, ci, tm, col);
+      w = into(U, w); const a = own && !i ? from(A) : A[0], p = [s * .7, -.6, -.5]; return [a, own ? joint(a, w, len, put && i ? p.map((v, n) => lerp(v * .3, put.elbow[n] - (a[n] + w[n]) / 2, k)) : p) : A[1], w];
     });
   }
   const aimed = (U, l, [ry, rx]) => { const h = [0, 1, 2].map(i => U[i] * l[2][0] + U[4 + i] * l[2][1] + U[8 + i] * l[2][2] + U[12 + i]), k = hypot(U[0], U[1], U[2]); return T(...h, k, k, k, ry, rx); };
   const bone = (M, m, a, b, w, col, em, w2 = w) => { const x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2], l = hypot(x, y, z) || .001; Gfx.draw(m, Mat.mul(M, T((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, w, l + w * .8, w2, atan2(x, z), acos(clamp(y / l, -1, 1)))), col, em); };
+  /* a limb of flesh from its upper joint a to its lower joint b. to: the way its middle joint points, len: how long the shape is, w: thicker */
+  const other = (a, b) => String(a) !== String(b); /* two colours: then the edge between them stands out a little */
+  const part = (M, m, a, b, to, len, col, em, w = 1) => { const d = sub(a, b), l = hypot(...d) || .001, y = d.map(v => v / l), t = dot(to, y), z = unit(to.map((v, i) => v - y[i] * t)), x = cross(y, z), q = l / len; Gfx.draw(m, Mat.mul(M, [x[0] * w, x[1] * w, x[2] * w, 0, y[0] * q, y[1] * q, y[2] * q, 0, z[0] * w, z[1] * w, z[2] * w, 0, ...a, 1]), col, em); };
+  /* where an elbow or knee points: away from the straight line between its ends, or out to the back and front when there is no bend */
+  const bent = (a, j, b, to) => { const d = unit(sub(b, a)), e = sub(j, a), t = dot(e, d), o = e.map((v, i) => v - d[i] * t), l = hypot(...o), k = clamp(l / .05, 0, 1); return to.map((v, i) => v * (1 - k) + (l ? o[i] / l : 0) * k); };
   /* the upper half of a limb stops just short of the joint, so its end stays inside the round end of the lower half */
   const near = (j, a) => j.map((v, i) => lerp(v, a[i], .06));
   /* one sneaker. Z: the ankle */
@@ -503,8 +536,8 @@ const Body = (() => {
     const deep = (x, d) => { const g = off + max(0, d - .02) * fl; return (.15 + g) * Math.pow(max(.2, 1 - Math.pow(min(1, (abs(x) + .05) / ((.195 + g) * 1.1)), 2.5)), .4); };
     let kx = 1, kz = .95, s = 0; const up = [];
     const legs = r.legs.map(([a, j, c, ...rest], n) => {
-      const A = into(a), J = into(j), C = into(c), high = up[n] = C[1] > -.22; if (!high) { J[1] = min(J[1], -.13); const m = 1.45 * deep(J[0], -J[1]) - .5 * J[1] - .125; J[2] = clamp(J[2], -m, m); }
-      for (const [p, q, w] of [[A, J, .11], [C, J, .105]]) for (let i = 1; i <= 5; i++) { const [x, y, z] = p.map((e, m) => lerp(e, q[m], i / 4)), o = i > 4 ? w * .5 : w, d = -y; if (d < .03 || d > len + .04) continue; kx = max(kx, (abs(x) + o) / (.195 + off + (d - .02) * fl) * .96); L.push([d, deep(x, d), z + o, o - z]); }
+      const A = into(a), J = into(j), C = into(c), high = up[n] = C[1] > -.22; if (!high) { J[1] = min(J[1], -.16); const m = 1.45 * deep(J[0], -J[1]) - .5 * J[1] - .14; J[2] = clamp(J[2], -m, m); }
+      for (const [p, q, w] of [[A, J, .124], [C, J, .108]]) for (let i = 1; i <= 5; i++) { const [x, y, z] = p.map((e, m) => lerp(e, q[m], i / 4)), o = i > 4 ? w * .5 : w, d = -y; if (d < .03 || d > len + .04) continue; kx = max(kx, (abs(x) + o) / (.195 + off + (d - .02) * fl) * .96); L.push([d, deep(x, d), z + o, o - z]); }
       return [a, high ? j : back(J), c, ...rest];
     });
     /* the smallest width for which one lean clears the front and the back */
@@ -619,14 +652,15 @@ const Body = (() => {
     /* small things cast no shadow, and are left out from further away: every shape costs a draw call */
     const was = Gfx.far, e = Gfx.cam.eye, d2 = (B[12] - e[0]) ** 2 + (B[13] - e[1]) ** 2 + (B[14] - e[2]) ** 2, photo = Gfx.cam.base < .6, gone = Gfx.coarse || d2 > 260 && !photo, tiny = gone || d2 > 50 && !photo; /* tiny: laces, clasps and the like */
     const drop = F && dropOf(F), hung = drop && !r.sit ? hang(r, drop) : [1, 1, 0, 1, 1, r.legs, [r.sit, r.sit]], legs = hung[5]; if (drop || r.sit === 1) clearArms(r, drop, hung[0]);
-    for (const [a, j, b, f] of legs) { bone(B, 'b.limb', a, near(j, a), .205, thigh); bone(B, 'b.low', j, b, boot ? .235 : .195, shin, boot && Array.isArray(F.shoe) ? em : 0);
-      if (L.kicks) { shoe1(Mat.mul(B, T(...b, 1.2, 1.2, 1.2, 0, f)), L.kicks, tm, tiny); continue; }
-      const S = Mat.mul(B, T(...b, 1, 1, 1, 0, f)); if (F && F.bare) { D('b.foot', S, skin); continue; }
-      D('b.shoe', S, shoe, Array.isArray(F && F.shoe) ? em : 0); D('b.sole', S, F ? '#d9d6cf' : col); }
+    const slim = drop && !r.sit && HANG.test(drop[3][0]) ? .8 : 1; /* thighs stay clear of a skirt */
+    for (const [a, j, b, f] of legs) { const to = bent(a, j, b, [0, 0, 1]); part(B, 'b.thigh', a, j, to, LEG, thigh, 0, slim); part(B, 'b.shin', j, b, to, LEG, shin, boot && Array.isArray(F.shoe) ? em : 0, boot ? 1.18 : other(thigh, shin) ? 1.08 : 1);
+      if (L.kicks) { /* the leg goes into the middle of the collar */ shoe1(Mat.mul(B, Mat.mul(T(...b, 1.2, 1.2, 1.2, 0, f), T(0, 0, .036))), L.kicks, tm, tiny); continue; }
+      const S = Mat.mul(B, Mat.mul(T(...b, 1, 1, 1, 0, f), T(0, 0, .026))); if (F && F.bare) { D('b.foot', S, skin); continue; }
+      D('b.shoe', S, shoe, Array.isArray(F && F.shoe) ? em : 0); if (!gone) D('b.sole', S, F ? '#d9d6cf' : col); }
     D('b.hips', U, r.sit && drop ? tint(drop[3][1], tm) : F && F.leg === 0 ? top : thigh); D('b.torso', U, top, 0);
     if (drop && (r.sit ? drop[3][0] !== 'flaps' : hung[6][0] || hung[6][1])) { const h = r.sit && F.parts.find(p => HEMS.test(p[0])); for (const [i, [a, j]] of legs.entries()) { if (!hung[6][i]) continue; bone(B, 'c.lap', a, j, .27, tint(drop[3][1], tm), drop[3][2] || 0); Gfx.far = true; if (h && !gone) bone(B, 'c.laph', a, j, .27, tint(h[1], tm), h[2] || 0); Gfx.far = was; } }
     for (const [a, j, b] of hands(U, r, look, ci, tm, palm)) {
-      bone(U, 'b.limb', a, near(j, a), .165, sleeve); bone(U, 'b.low', j, b, .155, fore, Array.isArray(F && F.fore) ? em : 0); if (F && F.bell) { const e = j.map((v, i) => lerp(v, b[i], .84)); bone(U, 'c.bell', j, e, .2, tint(F.bell, tm)); }
+      const to = bent(a, j, b, [Math.sign(a[0]) * .4, 0, -1]); part(U, 'b.arm', a, j, to, ARM, sleeve, 0, other(sleeve, fore) ? 1.09 : 1); part(U, 'b.fore', j, b, to, .2, fore, Array.isArray(F && F.fore) ? em : 0); if (F && F.bell) { const e = j.map((v, i) => lerp(v, b[i], .84)); bone(U, 'c.bell', j, e, .2, tint(F.bell, tm)); }
     }
     /* a cape hangs still under a backpack, and both stay out of a car's seat */
     const seat = r.sit === 3, bag = !seat && L.bag, push = drop && !r.sit ? max(0, (.15 + drop[0] + (drop[2] - .02) * drop[1]) * hung[4] + .03 - .135 - .17 * min(1, (.44 + drop[2]) / .92)) / (.42 + min(drop[2], .48)) : 0, swing = Mat.mul(U, T(0, .42, F ? -.15 : -.1, 1, r.sit ? .62 : 1, 1, 0, max(push, bag ? .02 : (r.wind || 0) * .95 + sin(tm * 2.1) * .04)));
@@ -665,10 +699,10 @@ const Body = (() => {
   function far(x, y, z, ang, ci, look, tm, st, sc) {
     const L = read(look), F = L.fit, col = paintOf(ci), own = skinOf(L, ci), D = Gfx.draw, B = T(x, y, z, sc, sc, sc, ang, st.tilt || 0, st.roll || 0), hip = st.sit ? SIT : HIP, q = (a, b, c, d, e, f, rx, co) => D('box', Mat.mul(B, T(a, hip + b, c, d, e, f, 0, rx)), co);
     const run = st.sit ? 0 : st.run || 0, sw = sin(tm * 13) * run, up = st.cheer || st.air || st.show, top = F ? tint(F.top, tm) : shade(col, -.32), wide = F && F.parts.find(p => /coat|robe|skirt|tutu|cape/.test(p[0])), arm = F && F.arm ? tint(F.arm, tm) : F ? L.skin ? own : shade(col, .35) : top;
-    q(0, HEAD, 0, .84, .68, .72, 0, own); if (L.hair) q(0, HEAD + .3, -.05, .94, /blaze|spiky|mane/.test(L.hair.s) ? .62 : .32, .9, 0, tint(L.hair.c, tm)); else if (L.hat) q(0, HEAD + .42, 0, .5, .24, .5, 0, ['', '#ffc91f', '#12b5b0', '#2b1736', '#ff5a4e', '#fff3dc', '#ff5a4e'][L.hat]);
+    q(0, HEAD, 0, .7, .57, .6, 0, own); if (L.hair) q(0, HEAD + .25, -.04, .78, /blaze|spiky|mane/.test(L.hair.s) ? .52 : .27, .75, 0, tint(L.hair.c, tm)); else if (L.hat) q(0, HEAD + .35, 0, .42, .2, .42, 0, ['', '#ffc91f', '#12b5b0', '#2b1736', '#ff5a4e', '#fff3dc', '#ff5a4e'][L.hat]);
     q(0, .18, 0, .46, .52, .3, 0, top); for (const s of [-1, 1]) q(s * .33, up ? .6 : .12, up ? .04 : 0, .13, .52, .14, up ? 0 : s * sw * .7, arm);
     if (st.sit !== 3) { if (L.cape) q(0, st.sit ? .15 : -.02, -.24, .6, st.sit ? .5 : .85, .06, .12, tint(L.cape.c, tm)); if (L.bag) q(0, .2, L.cape ? -.36 : -.27, .36, .42, .18, 0, tint(L.bag[0][1], tm)); }
-    if (st.sit) q(0, -.1, .22, .4, .22, .5, .5, F && F.leg ? tint(F.leg, tm) : '#2e3440'); else q(0, -.36, sw * .06, wide ? .52 : .34, .68, wide ? .36 : .22 + abs(sw) * .22, 0, wide ? tint(wide[1], tm) : F ? tint(F.shin, tm) : '#2e3440');
+    if (st.sit) q(0, -.1, .22, .4, .22, .5, .5, F && F.leg ? tint(F.leg, tm) : '#2e3440'); else q(0, -.41, sw * .06, wide ? .52 : .34, .78, wide ? .36 : .22 + abs(sw) * .22, 0, wide ? tint(wide[1], tm) : F ? tint(F.shin, tm) : '#2e3440');
   }
   const out = { far, HIP, SH, ARM, LEG, HEAD, HS, SIT, HAIR, FITS, EXTRAS, EYES, CAPES, KICKS, BAGS, GLOVES, SKINTONES, HEADS, PRINTS, PAINTS, MAX, crateHead, skinOf, wear, shaped, worn, kicks, joint, arm, leg, grip, draw, dress, clean, pack, read, tint, tones, hand, holding };
   return out;
@@ -705,10 +739,10 @@ const Motion = (() => {
 })();
 
 /* With st.hold it returns the hand as a matrix, for heldGun in armory.js to put the gun or knife in, so it goes wherever the hand goes.
-   st: run 0..1, air, sad, cheer, show (arms up, feet on the ground), hand 0..1 (the arm on +x up to the mouth), grab: that hand is round something, hold (something in the
+   st: run 0..1, air, sad, cheer, show (arms up, feet on the ground), hand 0..1 (the arm on +x up to the mouth), grab: that hand is round something, fire: 1 at a shot, held: the gesture of a right hand that holds something else than a weapon (see fingers.js), hold (something in the
    hand on -x; 2 aims it with both, also in the air), item: which kind of weapon that is, so the hands fit it, point: [turn, tilt] it points exactly, put: H => the matrix it is drawn with when that
    isn't the usual heldAt(item, H, .5), for moves in the hand, aim: how far up they point it, punch 1 the arm on +x, -1 the other (both: both arms), tilt, roll,
-   inspect: 0..1, the hand on -x held up in front of the chest to look at what is in it (see inspect.js), id: any object that stays with the person, for moving fluidly (see Motion). cloth: the same, only for a cape that moves (see flow),
+   strike: [x, y, z], where the hand on -x is during a swing, from the hips, inspect: 0..1, the hand on -x held up in front of the chest to look at what is in it (see inspect.js), id: any object that stays with the person, for moving fluidly (see Motion). cloth: the same, only for a cape that moves (see flow),
    far: drawn as six boxes, for people too far away to see more. sit: y is the seat, 1 on a chair, 2 astride a mount or a bike, 3 at the wheel; board: sideways on a skateboard */
 function drawChar(x, y, z, ang, ci, look, tm, st = {}, sc = 1) {
   if (st.far) { Body.far(x, y, z, ang, ci, look, tm, st, sc); return null; }
@@ -733,11 +767,12 @@ function drawChar(x, y, z, ang, ci, look, tm, st = {}, sc = 1) {
   }
   if (st.inspect && !sit && !up) { if (aims) a = mix(a, [.32, .02, .2], st.inspect); }
   if (st.hand) a = mix(a, [.13, .6, .5], st.hand);
+  if (st.strike && !sit) b = st.strike; /* a knife swing, see shoot.js */
   /* the whole pose in numbers: place, angle, tilt, roll, head up and down, hips, lean, twist, roll of the hips, head turned, feet, hands */
   const head0 = (st.sad ? .3 : -.04) - lean0 * .8 + (st.inspect || 0) * .16, twist = st.punch && !st.both ? -.35 * st.punch : -sw * .15 * cz; if (q) q.sat = sit;
   const P = Motion.blend(q, [sit, air ? 1 : 0, st.board ? 1 : 0, up ? 1 : 0, st.hold || 0, st.sad ? 1 : 0, st.cheer ? 1 : 0, Math.sign(jab), (st.tilt || 0) < -1 ? 1 : 0].join(), [x, y, z, ang, st.tilt || 0, (st.roll || 0) - bank, head0, hip0, lean0, twist, cos(ph) * run * .035, sw * .12 + (q ? clamp(q.w * .05, -.35, .35) : 0), ...foot(1), ...foot(-1), ...a, ...b, hop]);
   const wind = max(run, air ? .5 : 0, st.board || sit === 2 ? .35 : 0), B = T(P[0], P[1] + P[28] * sc, P[2], sc, sc, sc, P[3], P[4], P[5]), hip = P[7], leg = (s, i) => Body.leg(s, 0, hip, 0, P[i], P[i + 1], P[i + 2], P[i + 3], P[i + 4]); if (q) q.wind += (wind - q.wind) * .15;
-  const rig = { Up: T(0, hip, 0, 1, 1, 1, P[9], P[8], P[10]), legs: [leg(1, 12), leg(-1, 17)], arms: [Body.arm(1, P[22], P[23], P[24]), Body.arm(-1, P[25], P[26], P[27])], sit, wind: q ? q.wind : wind, bib: st.bib, id: st.id || st.cloth, item: st.hold ? st.item || '' : undefined, both: aims && !sit, point: st.point, put: !sit && !up && st.put, let: st.inspect || 0, fist: sit > 1 || !!st.punch, grab: st.grab }, U = Body.draw(B, rig, ci, look, tm);
+  const rig = { Up: T(0, hip, 0, 1, 1, 1, P[9], P[8], P[10]), legs: [leg(1, 12), leg(-1, 17)], arms: [Body.arm(1, P[22], P[23], P[24]), Body.arm(-1, P[25], P[26], P[27])], sit, wind: q ? q.wind : wind, bib: st.bib, id: st.id || st.cloth, item: st.hold ? st.item || '' : undefined, both: aims && !sit, point: st.point, put: !sit && !up && st.put, let: st.inspect || 0, fire: st.fire, hold: st.hold && st.held, fingers: () => Fingers.mood({ ...st, sit, air, fall, run, ph, t: tm + (+ci || 0) * 1.7 }), fist: sit > 1 || !!st.punch, grab: st.grab }, U = Body.draw(B, rig, ci, look, tm);
   drawHead(Mat.mul(U, T(0, Body.HEAD - (st.sad ? .05 : 0), st.sad ? .05 : 0, 1, 1, 1, P[11], P[6], 0)), ci, look, tm, st);
   return st.hold ? st.point || rig.H && rig.H.weapon ? rig.H : Body.grip(U, rig.arms[1]) : null;
 }

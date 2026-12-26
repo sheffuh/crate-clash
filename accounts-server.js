@@ -34,7 +34,7 @@ const shop = json(o => obj(o) && (o.coins === undefined || Number.isFinite(o.coi
 const SAVES = {
   ccInv: [1.2e6, inventory], ccShop: [2e4, shop], ccDaily: [500, plain], ccCasino: [4e4, plain], ccPoker: [4e4, plain], ccSwapKey: [32, like(/^[0-9a-f]{32}$/)],
   ccUse: [4000, plain], ccStand: [4e4, json(v => v === null || Array.isArray(v))], ccFriends: [4e4, json(o => obj(o) && /^[a-z0-9]{32}$/.test(o.s))], ccHide: [4e4, json(Array.isArray)],
-  crateClash: [2000, plain], ccLap: [20, like(/^\d+(\.\d+)?$/)], ccSky: [20, like(/^\d+(\.\d+)?$/)]
+  crateClash: [2000, plain], ccLap: [20, like(/^\d+(\.\d+)?$/)], ccSky: [20, like(/^\d+(\.\d+)?$/)], ccCross: [400, plain]
 };
 function check(data) {
   if (!obj(data)) return null; const out = {};

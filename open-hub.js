@@ -13,7 +13,7 @@
 const cleanName = require('./names.js');
 const TICK = 50, SEE = +process.env.HUB_SEE || 24, REACH = 150, LOOK = 800, STANDS = 10, MAX_STATE = 9000, MAX_KEYS = 48, BUDGET = (+process.env.HUB_KB || 50) * 1024, LONGEST = 1500, WHO = 200;
 /* people who share one of these are doing something together: they always see each other, at full speed */
-const TOGETHER = ['xbb', 'xfb', 'xpong', 'xchess', 'xrace', 'xpk', 'xdap', 'xlive', 'xsofa', 'xsit'];
+const TOGETHER = ['xbb', 'xfb', 'xpong', 'xchess', 'xrace', 'xpk', 'xdap', 'xlive', 'xsofa', 'xsit', 'xdu'];
 const obj = v => !!v && typeof v === 'object' && !Array.isArray(v), clip = (v, m) => Math.max(-m, Math.min(m, Math.round(v)));
 
 module.exports = (name, send) => {
